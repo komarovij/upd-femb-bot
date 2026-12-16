@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#140b1d" />
+    <title>Фембойское подземелье</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  </head>
+  <body>
+    <div id="app">
+      <section class="screen active" id="screen-loading">
+        <div class="card center-card">
+          <div class="spinner"></div>
+          <h2 id="loading-title">Загрузка подземелья...</h2>
+          <p class="muted" id="loading-desc">Проверяем пропуск в лобби</p>
+          <button type="button" class="btn secondary hidden" id="btn-retry-load">
+            Повторить
+          </button>
+        </div>
+      </section>
+
+      <section class="screen" id="screen-prep">
+        <header class="prep-header">
+          <div>
+            <span class="badge" id="prep-dungeon-badge">ДАНЖ</span>
+            <h1 id="prep-dungeon-title">Подземелье</h1>
+          </div>
+          <div class="player-pill">
+            <strong id="prep-player-name">Герой</strong>
+            <span class="muted" id="prep-player-stats">Ур. 1</span>
+          </div>
+        </header>
+
+        <div class="notice hidden" id="prep-training-note">
+          🎓 Режим обучения: в бою будут подсказки, а смерти не отнимают монеты.
+        </div>
+        <div class="notice danger hidden" id="prep-hardcore-note">
+          💀 Хардкор A: возрождений нет! Поражение спишет штраф фемкоинами.
+        </div>
+
+        <div class="prep-scroll">
+          <div class="card">
+            <div class="section-head">
+              <h3>🗺 Карта данжа</h3>
+            </div>
+            <div class="choice-grid" id="map-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="section-head">
+              <h3>🌸 Класс героя</h3>
+            </div>
+            <div class="choice-grid" id="class-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="section-head">
+              <h3>⚔️ Оружие и экипировка</h3>
+              <button type="button" class="btn secondary small" id="btn-optimize">
+                ✨ Оптимизировать
+              </button>
+            </div>
+            <div class="choice-grid" id="weapon-list"></div>
+            <div class="gear-summary muted" id="gear-bonus-line"></div>
+          </div>
+        </div>
+
+        <button type="button" class="btn primary full" id="btn-start-run">
+          ⚔️ Начать забег
+        </button>
+      </section>
+
+      <section class="screen" id="screen-game">
+        <canvas id="game-canvas"></canvas>
+
+        <div class="hud-top">
+          <div class="bars-col">
+            <div class="bar-wrap">
+              <div class="bar-fill hp" id="hud-hp-fill"></div>
+              <div class="bar-label" id="hud-hp-text">HP 100/100</div>
+            </div>
+            <div class="bar-wrap">
+              <div class="bar-fill mp" id="hud-mp-fill"></div>
+              <div class="bar-label" id="hud-mp-text">MP 60/60</div>
+            </div>
+          </div>
+          <div class="hud-meta">
+            <span class="pill" id="hud-room">Комната 1/4</span>
+            <span class="pill" id="hud-lives">❤️ ∞</span>
+            <span class="pill" id="hud-coins">🪙 0</span>
+          </div>
+        </div>
+
+        <div class="training-banner hidden" id="training-banner"></div>
+
+        <div class="controls-layer">
+          <div class="joystick-zone" id="joystick-zone">
+            <div class="joystick-base">
+              <div class="joystick-knob" id="joystick-knob"></div>
+            </div>
+          </div>
+          <div class="actions-zone">
+            <button type="button" class="action-btn loot hidden" id="btn-loot">
+              🎁<small>Лут</small>
+            </button>
+            <button type="button" class="action-btn dash" id="btn-dash">
+              💨<small>Рывок</small>
+            </button>
+            <button type="button" class="action-btn skill" id="btn-skill">
+              ✨<small>Навык</small>
+            </button>
+            <button type="button" class="action-btn attack" id="btn-attack">
+              ⚔️<small>Атака</small>
+            </button>
+          </div>
+        </div>
+
+        <div class="modal hidden" id="modal-artifacts">
+          <div class="modal-card">
+            <h3>✨ Комната зачищена!</h3>
+            <p class="muted">Выбери 1 артефакт — остальные 2 сгорят:</p>
+            <div class="artifact-grid" id="artifact-choices"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen" id="screen-result">
+        <div class="card result-card">
+          <div class="result-icon" id="result-icon">🏆</div>
+          <h2 id="result-title">Победа!</h2>
+          <p class="muted" id="result-subtitle"></p>
+
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span class="muted">⏱ Время</span>
+              <strong id="res-time">0:00</strong>
+            </div>
+            <div class="stat-box">
+              <span class="muted">⚔️ Урон</span>
+              <strong id="res-dmg-dealt">0</strong>
+            </div>
+            <div class="stat-box">
+              <span class="muted">🛡 Получено</span>
+              <strong id="res-dmg-taken">0</strong>
+            </div>
+            <div class="stat-box">
+              <span class="muted">🪙 Монеты</span>
+              <strong id="res-coins">+0</strong>
+            </div>
+          </div>
+
+          <div class="loot-box" id="res-loot-box">
+            <span class="muted">🎁 Добытый лут:</span>
+            <div id="res-loot-list"></div>
+          </div>
+
+          <button type="button" class="btn primary full" id="btn-close-app">
+            Вернуться в чат
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <script src="/static/game.js"></script>
+  </body>
+</html>
