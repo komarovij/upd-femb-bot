@@ -22,10 +22,10 @@ from utils import command_is, esc
 router = Router()
 logger = logging.getLogger("femboy_bot.ai")
 
-REQUEST_TIMEOUT = 60
+REQUEST_TIMEOUT = 120
 WEB_TIMEOUT = 8
 HISTORY_SIZE = 6
-MAX_REPLY_CHARS = 3800
+MESSAGE_LIMIT = 3800
 CHAT_COOLDOWN = 2.0
 TRIGGER_WORDS = ("helix", "хеликс", "хеликс1", "хеликс 1")
 NAME_PROMPT = (
@@ -166,6 +166,39 @@ def _plain_text(text: str) -> str:
         kept.append(sentence)
 
     return " ".join(kept).strip()
+
+
+def split_message(text: str, limit: int = MESSAGE_LIMIT) -> list[str]:
+    if len(text) <= limit:
+        return [text]
+
+    parts: list[str] = []
+    current: list[str] = []
+    open_fence: str | None = None
+    size = 0
+
+    for line in text.splitlines():
+        closing = 4 if open_fence else 0
+        if size + len(line) + 1 + closing > limit and current:
+            parts.append("\n".join(current) + ("\n```" if open_fence else ""))
+            current = [open_fence] if open_fence else []
+            size = len(open_fence) + 1 if open_fence else 0
+
+        current.append(line)
+        size += len(line) + 1
+
+        markers = line.count("```")
+        if markers % 2:
+            if open_fence:
+                open_fence = None
+            else:
+                language = line.split("```", 1)[1].strip()
+                open_fence = "```" + (language if language.isalpha() else "")
+
+    if current:
+        parts.append("\n".join(current))
+
+    return [part for part in parts if part.strip()]
 
 
 def _trim(text: str, limit: int) -> str:
@@ -550,6 +583,8 @@ async def _stream_answer(
         "stream": True,
         "temperature": temperature,
         "top_p": 0.95,
+        # Без этого модель уходит в размышления и возвращает пустой ответ.
+        "chat_template_kwargs": {"enable_thinking": False},
     }
     headers = {
         "Authorization": f"Bearer {config.AI_API_KEY}",
@@ -844,7 +879,9 @@ async def ai_reply(message: Message) -> None:
         await message.reply("\u26a0\ufe0f Helix \u0437\u0430\u0442\u0443\u043f\u0438\u043b, \u043f\u043e\u043f\u0440\u043e\u0431\u0443\u0439 \u0435\u0449\u0451 \u0440\u0430\u0437.")
         return
 
-    if len(answer) > MAX_REPLY_CHARS:
-        answer = answer[:MAX_REPLY_CHARS].rsplit(" ", 1)[0] + "…"
-
-    await message.reply(esc(answer))
+    chunks = split_message(answer)
+    for index, chunk in enumerate(chunks):
+        if index:
+            await message.answer(esc(chunk))
+        else:
+            await message.reply(esc(chunk))
