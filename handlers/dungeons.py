@@ -51,6 +51,8 @@ def _webapp_url() -> str:
 
 def _launch_url(dungeon_id: str) -> str:
     base = _webapp_url()
+    if base.endswith("/dungeon"):
+        base = base[: -len("/dungeon")]
     return f"{base}/dungeon?dungeon_id={dungeon_id}" if base else ""
 
 
