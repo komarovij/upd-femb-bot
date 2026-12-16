@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 import random
 import re
+import time
 
 from aiogram import F, Router
 from aiogram.enums import ChatType
@@ -341,9 +342,21 @@ async def dungeon_join_callback(callback: CallbackQuery) -> None:
         )
 
 
+MEMBERS_COOLDOWN_SECONDS = 10.0
+_members_shown_at: dict[tuple[int, str], float] = {}
+
+
 @router.callback_query(F.data.startswith("dungeon:members:"))
 async def dungeon_members_callback(callback: CallbackQuery) -> None:
     dungeon_id = (callback.data or "").removeprefix("dungeon:members:")
+
+    key = (callback.from_user.id, dungeon_id)
+    shown_at = _members_shown_at.get(key, 0.0)
+    if time.time() - shown_at < MEMBERS_COOLDOWN_SECONDS:
+        await answer_callback(callback, "\u0421\u043e\u0441\u0442\u0430\u0432 \u0443\u0436\u0435 \u0432\u044b\u0448\u0435")
+        return
+
+    _members_shown_at[key] = time.time()
     rows = await lobby_members(dungeon_id)
     real_rows = [r for r in rows if safe_int(r["user_id"]) > 0]
 

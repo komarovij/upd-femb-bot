@@ -14,6 +14,7 @@ from config import BOT_TOKEN
 from database import ensure_user, init_db, now, transaction
 from dungeon.scheduler import start_scheduler, stop_scheduler
 from handlers.admin import router as admin_router
+from handlers.antispam import antispam_middleware
 from handlers.artifacts import router as artifacts_router
 from handlers.cards import router as cards_router
 from handlers.casino import router as casino_router
@@ -46,6 +47,12 @@ bot = Bot(
     ),
 )
 dp = Dispatcher()
+
+
+@dp.message.outer_middleware()
+@dp.callback_query.outer_middleware()
+async def antispam_gate_middleware(handler, event, data):
+    return await antispam_middleware(handler, event, data)
 
 
 @dp.message.outer_middleware()
