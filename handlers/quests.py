@@ -310,12 +310,7 @@ async def quests_command(
         )
 
         if ready:
-            ready_buttons.append(
-                (
-                    safe_int(row["slot"]),
-                    True,
-                )
-            )
+            ready_buttons.append(safe_int(row["slot"]))
 
         if (
             safe_int(row["progress"])
