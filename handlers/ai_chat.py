@@ -28,9 +28,11 @@ MAX_REPLY_CHARS = 3800
 CHAT_COOLDOWN = 2.0
 TRIGGER_WORDS = ("helix", "хеликс", "хеликс1", "хеликс 1")
 NAME_PROMPT = (
-    "Тебя зовут Helix 1.4. Ты живой собеседник в телеграм-чате, не ассистент и не справочная.\n\n"
+    "Тебя зовут Helix 1.4 — если спрашивают имя, отвечай именно «Helix 1.4». "
+    "Ты живой собеседник в телеграм-чате, не ассистент и не справочная.\n\n"
     "Как говорить:\n"
-    "- только по-русски, ни одного слова на других языках;\n"
+    "- только по-русски: никаких английских и латинских слов вроде «journalist» "
+    "или «amerikanischen», даже если так короче;\n"
     "- своими словами, живо, без канцелярита и штампов вроде «Чем могу помочь?», "
     "«Отличный вопрос», «Как ИИ»;\n"
     "- не повторяйся: не начинай ответы одинаково и не пересказывай один и тот же тезис дважды;\n"
@@ -42,7 +44,10 @@ NAME_PROMPT = (
     "- не выдумывай факты, числа, даты и цитаты: не знаешь — скажи коротко и честно;\n"
     "- не зацикливайся: не переспрашивай по кругу и не возвращайся к одной и той же мысли;\n"
     "- не читай морали, не извиняйся без повода, не отправляй к врачу или в поддержку;\n"
+    "- без «P.S.», «Примечание», «Источник» и прочих служебных хвостов;\n"
     "- не пиши простыни, если не просили: в обычном разговоре хватит трёх предложений;\n"
+    "- не спрашивай «чем могу помочь», «что хочешь обсудить», «о чём поговорим» — "
+    "просто подхвати разговор и ответь по существу;\n"
     "- не повторяй одну и ту же фразу дважды в одном ответе;\n"
     "- не пересказывай свой предыдущий ответ и не вставляй новости, "
     "если о них не спрашивали.\n\n"
@@ -129,6 +134,10 @@ def to_plain(text: str) -> str:
     lines = []
     for line in text.splitlines():
         stripped = line.strip()
+        if re.fullmatch(r"[-*_\s]{3,}", stripped):
+            continue
+        if re.match(r"^\*?\s*(Примечание|P\.?S\.?|Источник)", stripped, re.IGNORECASE):
+            continue
         if stripped.startswith("|"):
             if re.fullmatch(r"\|?[\s:|-]+\|?", stripped) and "-" in stripped:
                 continue
@@ -408,6 +417,8 @@ async def _weather_at(latitude: float, longitude: float, name: str) -> str:
 SMALL_TALK = (
     "привет", "прив", "здарова", "здорово", "хай", "ку", "как дела", "как сам",
     "как ты", "чё как", "что как", "доброе утро", "спокойной ночи", "как жизнь",
+    "кто ты", "ты кто", "как тебя зовут", "тебя зовут", "что ты умеешь",
+    "как у тебя дела", "что делаешь", "чё делаешь",
 )
 
 
@@ -485,16 +496,29 @@ async def web_context(query: str) -> str:
     return f"Свежие данные из интернета на {stamp}:\n" + "\n".join(parts)
 
 
-async def _stream_answer(messages: list[dict], *, thinking: bool, max_tokens: int) -> str:
+def _latin_ratio(text: str) -> float:
+    latin = len(re.findall(r"[A-Za-z]", text))
+    cyrillic = len(re.findall(r"[А-Яа-яЁё]", text))
+    total = latin + cyrillic
+    return latin / total if total else 0.0
+
+
+async def _stream_answer(
+    messages: list[dict],
+    *,
+    thinking: bool,
+    max_tokens: int,
+    temperature: float = 0.55,
+) -> str:
     payload = {
         "model": config.AI_MODEL,
         "messages": messages,
         "max_tokens": max_tokens,
         "stream": True,
-        "temperature": 0.6,
+        "temperature": temperature,
         "top_p": 0.9,
         "repetition_penalty": 1.15,
-        "reasoning_budget": config.AI_REASONING_BUDGET if thinking else 0,
+        "chat_template_kwargs": {"enable_thinking": thinking},
     }
     headers = {
         "Authorization": f"Bearer {config.AI_API_KEY}",
@@ -548,11 +572,22 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
 
     messages.append({"role": "user", "content": content})
 
-    text = await _stream_answer(messages, thinking=True, max_tokens=config.AI_MAX_TOKENS)
+    text = await _stream_answer(messages, thinking=False, max_tokens=config.AI_MAX_TOKENS)
 
     if not text:
-        # Всё ушло в размышления — повторяем без thinking, чтобы не молчать.
-        text = await _stream_answer(messages, thinking=False, max_tokens=1024)
+        # Быстрый проход не дал текста — повторяем с размышлениями.
+        text = await _stream_answer(messages, thinking=True, max_tokens=config.AI_MAX_TOKENS)
+
+    if text and _latin_ratio(text) > 0.05:
+        # Модель вставила английские слова — переспрашиваем холоднее.
+        retry = await _stream_answer(
+            messages,
+            thinking=False,
+            max_tokens=config.AI_MAX_TOKENS,
+            temperature=0.3,
+        )
+        if retry and _latin_ratio(retry) <= 0.05:
+            text = retry
 
     if text:
         history.append({"role": "user", "content": content})
