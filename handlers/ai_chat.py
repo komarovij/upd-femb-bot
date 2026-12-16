@@ -392,6 +392,145 @@ async def _news(query: str) -> list[str]:
     return await _top_news()
 
 
+def _page_text_sync(url: str) -> str:
+    import urllib.request
+
+    request = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36",
+            "Accept-Language": "ru,en;q=0.8",
+        },
+    )
+    with urllib.request.urlopen(request, timeout=12) as response:
+        raw = response.read(400_000)
+
+    page = raw.decode("utf-8", "ignore")
+    page = re.sub(r"(?is)<(script|style|noscript).*?</\1>", " ", page)
+    page = re.sub(r"(?s)<[^>]+>", " ", page)
+    page = re.sub(r"&[a-z]+;", " ", page)
+    return re.sub(r"\s+", " ", page).strip()
+
+
+async def _page_text(url: str) -> str:
+    try:
+        text = await asyncio.wait_for(asyncio.to_thread(_page_text_sync, url), timeout=20)
+    except Exception:
+        return ""
+
+    return _trim(text, 900)
+
+
+def _ddg_search_sync(query: str, limit: int) -> list[str]:
+    from ddgs import DDGS
+
+    with DDGS(timeout=15) as engine:
+        rows = list(engine.text(query, region="ru-ru", max_results=limit))
+
+    found: list[str] = []
+    for row in rows:
+        title = _strip_tags(str(row.get("title") or "")).strip()
+        body = _strip_tags(str(row.get("body") or "")).strip()
+        if title and body:
+            found.append(f"{title}: {_trim(body, 200)}")
+        elif title:
+            found.append(title)
+
+    return found
+
+
+def _ddg_top_url_sync(query: str) -> str:
+    from ddgs import DDGS
+
+    with DDGS(timeout=15) as engine:
+        rows = list(engine.text(query, region="ru-ru", max_results=1))
+
+    return str(rows[0].get("href") or "") if rows else ""
+
+
+async def _top_page(query: str) -> str:
+    urls = await _cached(f"url|{query}", lambda q: [_ddg_top_url_sync(q)], query)
+    url = urls[0] if urls else ""
+
+    if not url:
+        return ""
+
+    text = await _page_text(url)
+    return f"{text}" if text else ""
+
+
+def _ddg_news_sync(query: str, limit: int) -> list[str]:
+    from ddgs import DDGS
+
+    rows: list[dict] = []
+    with DDGS(timeout=15) as engine:
+        for window in ("d", None):
+            try:
+                rows = list(
+                    engine.news(
+                        query,
+                        region="ru-ru",
+                        timelimit=window,
+                        max_results=limit,
+                    )
+                )
+            except Exception:
+                rows = []
+            if rows:
+                break
+
+    found: list[str] = []
+    for row in rows:
+        title = _strip_tags(str(row.get("title") or "")).strip()
+        body = _strip_tags(str(row.get("body") or "")).strip()
+        source = str(row.get("source") or "").strip()
+        if not title:
+            continue
+        line = f"{title} ({source})" if source else title
+        if body:
+            line += f": {_trim(body, 160)}"
+        found.append(line)
+
+    return found
+
+
+SEARCH_TTL = 600
+SEARCH_CACHE: dict[str, tuple[float, list[str]]] = {}
+
+
+async def _cached(key: str, worker, *args) -> list[str]:
+    hit = SEARCH_CACHE.get(key)
+    if hit and time.time() - hit[0] < SEARCH_TTL:
+        return hit[1]
+
+    for _ in range(2):
+        try:
+            found = await asyncio.wait_for(asyncio.to_thread(worker, *args), timeout=35)
+        except Exception:
+            found = []
+        if found:
+            SEARCH_CACHE[key] = (time.time(), found)
+            return found
+        await asyncio.sleep(1.5)
+
+    logger.warning("Поиск не дал результатов: %s", key)
+    return []
+
+
+async def _ddg_news(query: str, limit: int = 4) -> list[str]:
+    if not query:
+        return []
+
+    return await _cached(f"news|{query}|{limit}", _ddg_news_sync, query, limit)
+
+
+async def _ddg(query: str, limit: int = 4) -> list[str]:
+    if not query:
+        return []
+
+    return await _cached(f"text|{query}|{limit}", _ddg_search_sync, query, limit)
+
+
 async def _currency() -> str:
     try:
         payload = await _fetch("https://www.cbr-xml-daily.ru/daily_json.js")
@@ -511,6 +650,7 @@ NEWS_STOP = {
     "об", "ли", "же", "бы", "мне", "ты", "вы", "мы", "он", "она", "они", "новостям",
     "новости", "новостей", "новость", "нового", "расскажи", "скажи", "подскажи",
     "кратко", "коротко", "вообще", "вообщем", "короче", "плиз", "пожалуйста",
+    "момент", "моменту", "последние", "последних", "свежие", "данные", "мире",
 }
 
 
@@ -538,7 +678,9 @@ def _needs_web(text: str) -> bool:
     keys = (
         "новост", "курс", "доллар", "евро", "погода", "пробк", "что случилось",
         "кто такой", "кто такая", "кто такие", "сколько стоит", "что такое",
-        "последн", "свежие данные", "2026",
+        "последн", "свежие данные", "2026", "расскажи про", "что известно",
+        "что произошло", "события", "в мире", "найди", "погугли", "загугли",
+        "в интернете", "поищи",
     )
     if any(key in lowered for key in keys):
         return True
@@ -553,7 +695,21 @@ async def web_context(query: str) -> str:
 
     lowered = query.lower()
     search = _search_query(query)
-    tasks = [_wikipedia(search) if search else _no_items(), _news(search)]
+    wants_news = any(
+        word in lowered
+        for word in ("новост", "событ", "последн", "в мире", "сегодня", "сводк")
+    )
+    news_query = " ".join(
+        word for word in search.split() if not word.isdigit()
+    ).strip()
+    if len(news_query.split()) < 2:
+        news_query = "новости мира"
+    tasks = [
+        _wikipedia(search) if search else _no_items(),
+        _news(news_query if wants_news else search),
+        _ddg(search) if search else _no_items(),
+        _ddg_news(news_query) if wants_news else _no_items(),
+    ]
 
     if any(word in lowered for word in CURRENCY_WORDS):
         tasks.append(_currency())
@@ -562,19 +718,35 @@ async def web_context(query: str) -> str:
 
     results = await asyncio.gather(*tasks, return_exceptions=True)
     wiki = results[0] if isinstance(results[0], list) else []
-    news = results[1] if isinstance(results[1], list) else []
+    fresh = results[1] if isinstance(results[1], list) else []
+    web = results[2] if isinstance(results[2], list) else []
+
+    news: list[str] = []
+    for line in fresh:
+        if line not in news:
+            news.append(line)
 
     if not news:
         news = await _top_news()
-    extra = [item for item in results[2:] if isinstance(item, str) and item]
+    extra = [item for item in results[4:] if isinstance(item, str) and item]
+    if wants_news and isinstance(results[3], list):
+        for line in results[3]:
+            if line not in news:
+                news.append(line)
 
     parts = []
     if extra:
         parts.append("\n".join(f"- {line}" for line in extra))
     if news:
         parts.append("Новости:\n" + "\n".join(f"- {line}" for line in news))
+    if web:
+        parts.append("Поиск:\n" + "\n".join(f"- {line}" for line in web))
     if wiki:
         parts.append("Справка:\n" + "\n".join(f"- {line}" for line in wiki))
+
+    page = await _top_page(search) if search else ""
+    if page:
+        parts.append("Из первой ссылки:\n" + page)
 
     if not parts:
         return ""
@@ -843,7 +1015,7 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
     slips = _latin_slips(text) if text and "```" not in text else []
     if len(slips) == 1:
         # Одно чужое слово дешевле убрать, чем ждать перезапрос.
-        text = re.sub(rf"\b{re.escape(slips[0])}\b", "", text)
+        text = re.sub(rf"[^\s]*{re.escape(slips[0])}[^\s]*", "", text)
         text = re.sub(r"\s+([,.;:!?])", r"\1", text)
         text = re.sub(r"\s{2,}", " ", text).strip()
     elif len(slips) >= 2:
