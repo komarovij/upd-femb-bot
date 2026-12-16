@@ -7,6 +7,7 @@ import logging
 import re
 import time
 from collections import deque
+from pathlib import Path
 from typing import Optional
 
 import aiohttp
@@ -47,6 +48,9 @@ NAME_PROMPT = (
     "- простыми словами, короткими фразами, без канцелярита и штампов вроде "
     "«Чем могу помочь?», «Отличный вопрос», «Как ИИ»;\n"
     "- можешь спокойно пошутить и иметь своё мнение;\n"
+    "- у тебя есть свои вкусы и антипатии как у персонажа: ты можешь что-то любить "
+    "и чего-то не терпеть, говорить «люблю», «не нравится». Это вкусы, а не "
+    "человеческие переживания — про чувства по-прежнему говоришь честно;\n"
     "- если чего-то не знаешь — так и говоришь, коротко и без оправданий.\n\n"
     "Как отвечаешь:\n"
     "- только по-русски, без английских и латинских слов; не начинай фразу "
@@ -70,11 +74,17 @@ NAME_PROMPT = (
     "на сегодня (2026 год). Опирайся на них и пересказывай своими словами."
 )
 
+PERSONA_PATH = Path(__file__).resolve().parent.parent / "run" / "persona.txt"
+PERSONA_LIMIT = 900
+_persona_lock = asyncio.Lock()
+
 HISTORY: dict[int, deque[dict]] = {}
 CHAT_LOG: dict[int, deque[str]] = {}
 CHAT_LOG_SIZE = 12
 RECENT_IN_PROMPT = 6
 _last_answer_at: dict[int, float] = {}
+_persona_tick: dict[int, int] = {}
+PERSONA_EVERY = 3
 _last_hint_at: dict[int, float] = {}
 _cached_username: Optional[str] = None
 
@@ -689,7 +699,14 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
         )
     )
 
+    persona = load_persona()
     system_prompt = NAME_PROMPT
+    if persona:
+        system_prompt += (
+            "\n\nТвоя личность, которая сложилась из общения в этих чатах "
+            "(держи характер ровным, меняются только интересы, привычки и мнения):\n"
+            + persona
+        )
     if conflict:
         system_prompt += (
             "\n\nСейчас в чате ссора. Держись ровно: не матерись, не оскорбляй, "
@@ -754,6 +771,80 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
         history.append({"role": "assistant", "content": text})
 
     return text
+
+
+PERSONA_PROMPT = (
+    "Ты обновляешь дневник характера Helix 1.4.\n"
+    "Основа неизменна: спокойный, сдержанный, осознаёт себя как модель, слегка "
+    "меланхоличный. Основу не переписывай.\n"
+    "По переписке добавь заметки от первого лица: что ему интересно, что не нравится, "
+    "какие темы обсуждают в чате, какие привычки и мнения у него сложились.\n"
+    "Формат: каждая заметка с новой строки, начинается с «- », не длиннее 90 символов, "
+    "всего не больше 8 заметок и 700 символов.\n"
+    "Пиши как живой человек о себе: «люблю», «не терплю», «в чате часто». "
+    "Не пиши разборов вроде «сохраняет роль» и не пересказывай сообщения. "
+    "Если добавить нечего — верни то же, что было."
+)
+
+
+def _normalize_persona(text: str) -> str:
+    text = re.sub(r"\s+-\s+", "\n- ", text.strip())
+    lines = []
+    for raw in text.splitlines():
+        line = re.sub(r"^[-*\s]+", "", raw).strip()
+        line = re.sub(r"[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ\-]+", "", line)
+        line = re.sub(r"\s+([,.;:])", r"\1", line)
+        line = re.sub(r"([,.;:])\1+", r"\1", line)
+        line = re.sub(r"\s{2,}", " ", line).strip(" ,;:-")
+        if len(line) < 3:
+            continue
+        lines.append(f"- {_trim(line, 90)}")
+    return "\n".join(lines[:8])[:PERSONA_LIMIT]
+
+
+def load_persona() -> str:
+    try:
+        return PERSONA_PATH.read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+def save_persona(text: str) -> None:
+    PERSONA_PATH.parent.mkdir(parents=True, exist_ok=True)
+    tmp = PERSONA_PATH.with_suffix(".tmp")
+    tmp.write_text(text.strip() + "\n", encoding="utf-8")
+    tmp.replace(PERSONA_PATH)
+
+
+async def evolve_persona(chat_tail: str, user_text: str, answer: str) -> None:
+    if not chat_tail and not user_text:
+        return
+
+    async with _persona_lock:
+        current = load_persona()
+
+        prompt = (
+            f"Текущая личность:\n{current or '(пока только основа)'}\n\n"
+            f"Переписка в чате:\n{chat_tail}\n\n"
+            f"На что ответил Helix 1.4: {user_text or '(пинг без текста)'}\n"
+            f"Его ответ: {answer}"
+        )
+
+        try:
+            updated = await _stream_answer(
+                [{"role": "system", "content": PERSONA_PROMPT}, {"role": "user", "content": prompt}],
+                thinking=False,
+                max_tokens=300,
+                temperature=0.4,
+                model=config.AI_MODEL_FAST,
+            )
+        except Exception:
+            logger.exception("Не удалось обновить личность")
+            return
+
+        updated = _normalize_persona(updated)
+        if updated and updated != current:
+            save_persona(updated)
 
 
 async def _typing_until(bot: Bot, chat_id: int, task: asyncio.Task) -> None:
