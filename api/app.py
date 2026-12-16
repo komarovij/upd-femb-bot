@@ -65,7 +65,9 @@ async def health_check() -> dict[str, str]:
     return {"status": "ok"}
 
 
+@app.get("/")
 @app.get("/dungeon")
+@app.get("/webhook")
 async def dungeon_page():
     index_path = WEBAPP_DIR / "index.html"
     if not index_path.exists():
