@@ -50,8 +50,11 @@ NAME_PROMPT = (
     "- запрещены фразы «чем займёмся», «что делаем», «чем могу помочь», «что хочешь "
     "обсудить», «о чём поговорим», «что нового», «а ты как» — отвечай по существу "
     "сообщения;\n"
+    "- сначала разберись, что именно написано: кто пишет, что имеет в виду и чего ждёт;\n"
     "- отвечай именно на то, что написали: не уводи в сторону и не добавляй "
     "посторонние темы;\n"
+    "- если в чате ругаются или оскорбляют друг друга — не подхватывай агрессию "
+    "и не матерись в ответ, отвечай спокойно и по делу;\n"
     "- если тебя пинганули без вопроса — не здоровайся заново, а подхвати тему "
     "из последних сообщений чата и вклинись по делу;\n"
     "- ты в компании друзей, и здесь матерятся: вставляй мат естественно, "
@@ -521,6 +524,32 @@ CLICHE_QUESTIONS = (
 )
 
 
+PROFANITY = {
+    r"\bбля(?:дь|ть)?\b": "блин",
+    r"\bпиздец\b": "кошмар",
+    r"\bнахуй\b": "к чёрту",
+    r"\bхуй(?:ня|ню|ня)?\b": "ерунда",
+    r"\bзаебал[иа]?\b": "достали",
+    r"\bебанут\w*\b": "не в себе",
+    r"\bохуенн\w*\b": "отличный",
+    r"\bпиздат\w*\b": "хороший",
+    r"\bпохуй\b": "всё равно",
+    r"\bпохер\b": "всё равно",
+    r"\bнихуя\b": "ничего",
+    r"\bхуйн\w*\b": "ерунда",
+    r"\bдолбо\w*\b": "чудак",
+    r"\bмудак\w*\b": "чудак",
+    r"\bдебил\w*\b": "чудак",
+    r"\bидиот\w*\b": "чудак",
+}
+
+
+def soften_profanity(text: str) -> str:
+    for pattern, replacement in PROFANITY.items():
+        text = re.sub(pattern, replacement, text, flags=re.IGNORECASE)
+    return text
+
+
 def strip_questions(text: str) -> str:
     sentences = [part.strip() for part in re.split(r"(?<=[.!?…])\s+", text) if part.strip()]
 
@@ -554,9 +583,10 @@ async def _stream_answer(
     thinking: bool,
     max_tokens: int,
     temperature: float = 0.55,
+    model: str = "",
 ) -> str:
     payload = {
-        "model": config.AI_MODEL,
+        "model": model or config.AI_MODEL,
         "messages": messages,
         "max_tokens": max_tokens,
         "stream": True,
@@ -603,26 +633,86 @@ async def _stream_answer(
     return "".join(pieces).strip()
 
 
+PLAN_PROMPT = (
+    "Ты разбираешь одно сообщение из телеграм-чата перед ответом. "
+    "Верни ровно три строки, без вступлений:\n"
+    "Тема: о чём вообще речь в чате\n"
+    "Хотят: что от тебя хотят в этом сообщении (ответ на вопрос, реакция, шутка, "
+    "просто вклиниться)\n"
+    "Тон: дружеский, срач или нейтральный"
+)
+
+
+async def _plan(chat_tail: str, author: str, user_text: str) -> str:
+    message = user_text or "(пинг без текста)"
+    prompt = f"Чат:\n{chat_tail or '(пусто)'}\n\nСообщение от {author}: {message}"
+
+    try:
+        plan = await _stream_answer(
+            [{"role": "system", "content": PLAN_PROMPT}, {"role": "user", "content": prompt}],
+            thinking=False,
+            max_tokens=120,
+            temperature=0.2,
+            model=config.AI_MODEL_FAST,
+        )
+    except Exception:
+        logger.exception("Разбор сообщения не удался")
+        return ""
+
+    return _trim(plan, 300)
+
+
 async def ask_model(chat_id: int, user_text: str, author: str) -> str:
     history = HISTORY.setdefault(chat_id, deque(maxlen=HISTORY_SIZE))
 
-    messages = [{"role": "system", "content": NAME_PROMPT}]
+    recent = [
+        line for line in CHAT_LOG.get(chat_id, ())
+        if not line.startswith(f"{author}: {user_text[:160]}")
+    ]
+    chat_tail = "\n".join(recent[-RECENT_IN_PROMPT:])
+
+    plan = await _plan(chat_tail, author, user_text)
+
+    conflict = bool(
+        (plan and re.search(r"срач|агресс|конфликт|оскорб|руга", plan, re.IGNORECASE))
+        or re.search(
+            r"нахуй|похуй|нихуя|хуй|бля|пизд|ебан|заеб|дебил|мудак|идиот|дурак|заткн",
+            chat_tail,
+            re.IGNORECASE,
+        )
+    )
+
+    system_prompt = NAME_PROMPT
+    if conflict:
+        system_prompt += (
+            "\n\nСейчас в чате срач. Отвечай спокойно и по существу, без мата, "
+            "без оскорблений и без подхвата агрессии."
+        )
+
+    messages = [{"role": "system", "content": system_prompt}]
     messages.extend(history)
 
-    context = await web_context(user_text) if _needs_web(user_text) else ""
+    query = user_text
+    if not query and chat_tail:
+        # Пинг без текста: тему берём из последнего сообщения чата.
+        query = re.sub(r"^[^:]{1,40}:\s*", "", chat_tail.splitlines()[-1])
 
-    recent = [line for line in CHAT_LOG.get(chat_id, ()) if not line.startswith(f"{author}: {user_text[:160]}")]
-    chat_tail = "\n".join(recent[-RECENT_IN_PROMPT:])
+    context = await web_context(query) if _needs_web(query) else ""
 
     content = f"{author}: {user_text or '(пинг без текста)'}"
     if chat_tail:
         content = f"{content}\n\nПоследние сообщения в чате:\n{chat_tail}"
+    if plan:
+        content = f"{content}\n\nРазбор перед ответом:\n{plan}"
     if context:
         content = f"{content}\n\n{context}"
 
     messages.append({"role": "user", "content": content})
 
     text = await _stream_answer(messages, thinking=False, max_tokens=config.AI_MAX_TOKENS)
+
+    if text and conflict:
+        text = soften_profanity(text)
 
     if not text:
         # Быстрый проход не дал текста — повторяем с размышлениями.
