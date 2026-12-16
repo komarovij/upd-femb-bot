@@ -23,11 +23,32 @@ logger = logging.getLogger("femboy_bot.ai")
 
 REQUEST_TIMEOUT = 120
 WEB_TIMEOUT = 8
-HISTORY_SIZE = 12
+HISTORY_SIZE = 6
 MAX_REPLY_CHARS = 3800
 CHAT_COOLDOWN = 2.0
 TRIGGER_WORDS = ("helix", "хеликс", "хеликс1", "хеликс 1")
-NAME_PROMPT = "Тебя зовут Helix 1.4."
+NAME_PROMPT = (
+    "Тебя зовут Helix 1.4. Ты живой собеседник в телеграм-чате, не ассистент и не справочная.\n\n"
+    "Как говорить:\n"
+    "- только по-русски, ни одного слова на других языках;\n"
+    "- своими словами, живо, без канцелярита и штампов вроде «Чем могу помочь?», "
+    "«Отличный вопрос», «Как ИИ»;\n"
+    "- не повторяйся: не начинай ответы одинаково и не пересказывай один и тот же тезис дважды;\n"
+    "- длина по ситуации: болтовня — 1-2 предложения, вопрос — по делу, "
+    "просьба рассказать подробнее — можно развернуть;\n"
+    "- смайлики редко и к месту, без списков и заголовков в обычном разговоре;\n"
+    "- можешь шутить, подкалывать, иметь своё мнение.\n\n"
+    "Чего не делать:\n"
+    "- не выдумывай факты, числа, даты и цитаты: не знаешь — скажи коротко и честно;\n"
+    "- не зацикливайся: не переспрашивай по кругу и не возвращайся к одной и той же мысли;\n"
+    "- не читай морали, не извиняйся без повода, не отправляй к врачу или в поддержку;\n"
+    "- не пиши простыни, если не просили: в обычном разговоре хватит трёх предложений;\n"
+    "- не повторяй одну и ту же фразу дважды в одном ответе;\n"
+    "- не пересказывай свой предыдущий ответ и не вставляй новости, "
+    "если о них не спрашивали.\n\n"
+    "Если в сообщении есть блок «Свежие данные из интернета» — это актуальные данные "
+    "на сегодня (2026 год). Опирайся на них и пересказывай своими словами."
+)
 
 HISTORY: dict[int, deque[dict]] = {}
 _last_answer_at: dict[int, float] = {}
@@ -119,7 +140,18 @@ def to_plain(text: str) -> str:
         lines.append(line)
 
     text = "\n".join(lines)
-    return re.sub(r"\n{3,}", "\n\n", text).strip()
+    text = re.sub(r"\n{3,}", "\n\n", text)
+
+    seen: set[str] = set()
+    kept = []
+    for sentence in re.split(r"(?<=[.!?…])\s+", text):
+        key = re.sub(r"\W+", "", sentence.lower())
+        if len(key) >= 12 and key in seen:
+            continue
+        seen.add(key)
+        kept.append(sentence)
+
+    return " ".join(kept).strip()
 
 
 def _trim(text: str, limit: int) -> str:
@@ -187,46 +219,85 @@ async def _wikipedia(query: str) -> list[str]:
     ]
 
 
+NEWS_FEEDS = (
+    "https://lenta.ru/rss/news",
+    "https://rssexport.rbc.ru/rbcnews/news/30/full.rss",
+)
+TECH_FEEDS = (
+    "https://habr.com/ru/rss/news/",
+    "https://dtf.ru/rss",
+)
+
+
+async def _feed_headlines(url: str, limit: int = 4) -> list[str]:
+    try:
+        payload = await _fetch(url)
+    except Exception:
+        return []
+
+    if not payload:
+        return []
+
+    headlines = []
+    for item in re.findall(r"<item>(.*?)</item>", payload, re.S)[:limit]:
+        title = re.search(r"<title>(.*?)</title>", item, re.S)
+        if not title:
+            continue
+        headline = re.sub(r"\s+-\s+[^-]{2,40}$", "", _strip_tags(title.group(1)))
+        if headline:
+            headlines.append(_trim(headline, 110))
+
+    return headlines
+
+
+async def _top_news(limit: int = 4) -> list[str]:
+    results = await asyncio.gather(*(_feed_headlines(url, limit) for url in NEWS_FEEDS))
+    headlines: list[str] = []
+    for chunk in results:
+        for headline in chunk:
+            if headline not in headlines:
+                headlines.append(headline)
+
+    return headlines[:limit]
+
+
+GAME_WORDS = ("игр", "гейм", "steam", "playstation", "xbox", "релиз", "патч")
+
+
 async def _news(query: str) -> list[str]:
-    try:
-        payload = await _fetch(
-            "https://news.google.com/rss/search",
-            params={"q": query, "hl": "ru", "gl": "RU", "ceid": "RU:ru"},
-        )
-    except Exception:
-        return []
+    if any(word in query.lower() for word in GAME_WORDS):
+        results = await asyncio.gather(*(_feed_headlines(url, 3) for url in TECH_FEEDS))
+        headlines: list[str] = []
+        for chunk in results:
+            for headline in chunk:
+                if headline not in headlines:
+                    headlines.append(headline)
+        if headlines:
+            return headlines[:3]
 
-    if not payload:
-        return []
+    if len(query) >= 4:
+        try:
+            payload = await _fetch(
+                "https://news.google.com/rss/search",
+                params={"q": query, "hl": "ru", "gl": "RU", "ceid": "RU:ru"},
+            )
+        except Exception:
+            payload = ""
 
-    lines = []
-    for item in re.findall(r"<item>(.*?)</item>", payload, re.S)[:5]:
-        title = re.search(r"<title>(.*?)</title>", item, re.S)
-        if title:
-            lines.append(_trim(_strip_tags(title.group(1)), 160))
+        if payload:
+            headlines = []
+            for item in re.findall(r"<item>(.*?)</item>", payload, re.S)[:3]:
+                title = re.search(r"<title>(.*?)</title>", item, re.S)
+                if not title:
+                    continue
+                headline = re.sub(r"\s+-\s+[^-]{2,40}$", "", _strip_tags(title.group(1)))
+                if headline:
+                    headlines.append(_trim(headline, 110))
 
-    return lines
+            if headlines:
+                return headlines
 
-
-async def _top_news() -> list[str]:
-    try:
-        payload = await _fetch(
-            "https://news.google.com/rss",
-            params={"hl": "ru", "gl": "RU", "ceid": "RU:ru"},
-        )
-    except Exception:
-        return []
-
-    if not payload:
-        return []
-
-    lines = []
-    for item in re.findall(r"<item>(.*?)</item>", payload, re.S)[:5]:
-        title = re.search(r"<title>(.*?)</title>", item, re.S)
-        if title:
-            lines.append(_trim(_strip_tags(title.group(1)), 160))
-
-    return lines
+    return await _top_news()
 
 
 async def _currency() -> str:
@@ -340,6 +411,27 @@ SMALL_TALK = (
 )
 
 
+NEWS_STOP = {
+    "а", "и", "но", "что", "как", "где", "когда", "почему", "зачем", "это", "там",
+    "тут", "сейчас", "сегодня", "по", "про", "на", "в", "во", "с", "со", "у", "о",
+    "об", "ли", "же", "бы", "мне", "ты", "вы", "мы", "он", "она", "они", "новостям",
+    "новости", "новостей", "новость", "нового", "расскажи", "скажи", "подскажи",
+    "кратко", "коротко", "вообще", "вообщем", "короче", "плиз", "пожалуйста",
+}
+
+
+def _search_query(text: str) -> str:
+    words = [
+        word for word in re.findall(r"[\w\-]+", text.lower())
+        if word not in NEWS_STOP and len(word) > 2
+    ]
+    return " ".join(words).strip()
+
+
+async def _no_items() -> list[str]:
+    return []
+
+
 def _needs_web(text: str) -> bool:
     lowered = text.lower().strip()
 
@@ -362,7 +454,8 @@ async def web_context(query: str) -> str:
         return ""
 
     lowered = query.lower()
-    tasks = [_wikipedia(query), _news(query)]
+    search = _search_query(query)
+    tasks = [_wikipedia(search) if search else _no_items(), _news(search)]
 
     if any(word in lowered for word in CURRENCY_WORDS):
         tasks.append(_currency())
@@ -399,7 +492,8 @@ async def _stream_answer(messages: list[dict], *, thinking: bool, max_tokens: in
         "max_tokens": max_tokens,
         "stream": True,
         "temperature": 0.6,
-        "top_p": 0.95,
+        "top_p": 0.9,
+        "repetition_penalty": 1.15,
         "reasoning_budget": config.AI_REASONING_BUDGET if thinking else 0,
     }
     headers = {
