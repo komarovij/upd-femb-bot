@@ -22,7 +22,7 @@ from utils import command_is, esc
 router = Router()
 logger = logging.getLogger("femboy_bot.ai")
 
-REQUEST_TIMEOUT = 240
+REQUEST_TIMEOUT = 60
 WEB_TIMEOUT = 8
 HISTORY_SIZE = 6
 MAX_REPLY_CHARS = 3800
@@ -746,14 +746,25 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
     if text and conflict:
         text = soften_profanity(text)
 
+    if not text and config.AI_MODEL_FALLBACK:
+        # Основная модель молчит или упирается в лимит — сразу резервная,
+        # чтобы человек не ждал ещё один таймаут.
+        logger.warning("Основная модель не ответила, пробую резервную")
+        text = await _stream_answer(
+            messages,
+            thinking=False,
+            max_tokens=config.AI_MAX_TOKENS,
+            model=config.AI_MODEL_FALLBACK,
+        )
+
     if not text:
-        # Быстрый проход не дал текста — повторяем с размышлениями.
         text = await _stream_answer(messages, thinking=True, max_tokens=config.AI_MAX_TOKENS)
 
     slips = _latin_slips(text) if text else []
     if len(slips) == 1:
         # Одно чужое слово дешевле убрать, чем ждать перезапрос.
         text = re.sub(rf"\b{re.escape(slips[0])}\b", "", text)
+        text = re.sub(r"\s+([,.;:!?])", r"\1", text)
         text = re.sub(r"\s{2,}", " ", text).strip()
     elif len(slips) >= 2:
         # Модель ушла в другой язык — переспрашиваем холоднее.
