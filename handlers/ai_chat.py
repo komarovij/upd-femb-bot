@@ -629,15 +629,38 @@ def _strip_questions(text: str) -> str:
         lowered = sentence.lower().strip(" .!?…")
         if any(lowered.startswith(cliche) for cliche in CLICHE_QUESTIONS):
             continue
+        if "?" in sentence:
+            continue
         kept.append(sentence)
 
-    while kept and kept[-1].rstrip().endswith(("?", "…?")):
-        kept.pop()
-
     result = " ".join(kept).strip()
-    if result and not result.endswith((".", "!", "…")):
+    if result and not result.endswith((".", "!", "…", ":", ")", "`")):
         result += "."
     return result
+
+
+def _has_foreign(text: str) -> bool:
+    return bool(re.search(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u0590-\u05ff\u0600-\u06ff]", text))
+
+
+def _strip_foreign(text: str) -> str:
+    text = re.sub(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u0590-\u05ff\u0600-\u06ff]", "", text)
+    return re.sub(r"\s{2,}", " ", text).strip()
+
+
+def _shorten(text: str, limit: int = 420) -> str:
+    if "```" in text or len(text) <= limit:
+        return text
+
+    kept: list[str] = []
+    size = 0
+    for sentence in re.split(r"(?<=[.!?…])\s+", text):
+        if size + len(sentence) > limit and kept:
+            break
+        kept.append(sentence)
+        size += len(sentence) + 1
+
+    return " ".join(kept).strip()
 
 
 ALLOWED_LATIN = {"gta", "ai", "it", "ok", "covid", "nvidia", "steam", "fifa", "nba", "cs2"}
@@ -833,6 +856,15 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
         )
         if retry and len(_latin_slips(retry)) < len(slips):
             text = retry
+
+    if text and _has_foreign(text):
+        retry = await _stream_answer(
+            messages, max_tokens=config.AI_MAX_TOKENS, temperature=0.3
+        )
+        text = retry if retry and not _has_foreign(retry) else _strip_foreign(text)
+
+    if text:
+        text = _shorten(text)
 
     if text:
         history.append({"role": "user", "content": content})
@@ -1086,8 +1118,15 @@ async def ai_reply(message: Message) -> None:
     finally:
         typing.cancel()
 
+    if answer is None:
+        return
+
     if not answer:
         await message.reply("\u26a0\ufe0f Helix \u0437\u0430\u0442\u0443\u043f\u0438\u043b, \u043f\u043e\u043f\u0440\u043e\u0431\u0443\u0439 \u0435\u0449\u0451 \u0440\u0430\u0437.")
+        return
+
+    answer = strip_questions(to_plain(answer))
+    if not answer:
         return
 
     for index, chunk in enumerate(split_message(answer)):
