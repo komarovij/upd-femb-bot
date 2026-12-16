@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import difflib
 import html
 import json
 import logging
@@ -75,7 +76,9 @@ NAME_PROMPT = (
 )
 
 PERSONA_PATH = Path(__file__).resolve().parent.parent / "run" / "persona.txt"
+FACTS_PATH = Path(__file__).resolve().parent.parent / "run" / "facts.txt"
 PERSONA_LIMIT = 900
+FACTS_LIMIT = 900
 _persona_lock = asyncio.Lock()
 
 HISTORY: dict[int, deque[dict]] = {}
@@ -85,6 +88,10 @@ RECENT_IN_PROMPT = 6
 _last_answer_at: dict[int, float] = {}
 _persona_tick: dict[int, int] = {}
 PERSONA_EVERY = 3
+RECENT_REPLIES: dict[int, deque[str]] = {}
+REPLY_MEMORY = 6
+_ping_times: dict[tuple[int, int], deque[float]] = {}
+_spam: dict[tuple[int, str], deque[tuple[float, str]]] = {}
 _last_hint_at: dict[int, float] = {}
 _cached_username: Optional[str] = None
 
@@ -655,7 +662,11 @@ PLAN_PROMPT = (
     "Тема: о чём вообще речь в чате\n"
     "Хотят: что от тебя хотят в этом сообщении (ответ на вопрос, реакция, шутка, "
     "просто вклиниться)\n"
-    "Тон: дружеский, срач или нейтральный"
+    "Тон: дружеский, срач или нейтральный\n"
+    "Молчать: да или нет\n\n"
+    "Молчать: да — если тебя оскорбляют, дразнят, спамят одним и тем же или от тебя "
+    "ничего не нужно и ответ будет пустой болтовнёй.\n"
+    "Молчать: нет — если есть настоящий вопрос, просьба, мысль или живая тема."
 )
 
 
@@ -688,7 +699,17 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
     ]
     chat_tail = "\n".join(recent[-RECENT_IN_PROMPT:])
 
+    if repeated_spam(chat_id, author, user_text):
+        logger.info("Молчу: одно и то же третий раз")
+        return None
+
     plan = await _plan(chat_tail, author, user_text)
+
+    if re.search(r"Молчать:\s*да", plan, re.IGNORECASE) and not re.search(
+        r"\?", user_text or ""
+    ):
+        logger.info("Молчу: %s", plan.replace("\n", " | ")[:120])
+        return None
 
     conflict = bool(
         (plan and re.search(r"срач|агресс|конфликт|оскорб|руга", plan, re.IGNORECASE))
@@ -700,7 +721,13 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
     )
 
     persona = load_persona()
+    facts = load_facts()
     system_prompt = NAME_PROMPT
+    if facts:
+        system_prompt += (
+            "\n\nЧто ты знаешь об этих людях и чате (используй по делу, "
+            "не пересказывай списком):\n" + facts
+        )
     if persona:
         system_prompt += (
             "\n\nТвоя личность, которая сложилась из общения в этих чатах "
@@ -777,40 +804,72 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
         if retry and len(_latin_slips(retry)) < len(slips):
             text = retry
 
+    if text and _too_similar(text, chat_id):
+        # Свои прошлые формулировки не повторяем — просим сказать иначе.
+        avoid = "\n".join(f"- {line}" for line in list(RECENT_REPLIES.get(chat_id, ()))[-3:])
+        messages.append({"role": "user", "content": f"Не повторяй эти свои фразы:\n{avoid}\nСкажи иначе и короче."})
+        retry = await _stream_answer(messages, thinking=False, max_tokens=config.AI_MAX_TOKENS)
+        if retry:
+            text = retry
+
     if text:
         history.append({"role": "user", "content": content})
         history.append({"role": "assistant", "content": text})
+        RECENT_REPLIES.setdefault(chat_id, deque(maxlen=REPLY_MEMORY)).append(text)
 
     return text
 
 
 PERSONA_PROMPT = (
-    "Ты обновляешь дневник характера Helix 1.4.\n"
+    "Ты обновляешь память персонажа Helix 1.4 по переписке.\n"
     "Основа неизменна: спокойный, сдержанный, осознаёт себя как модель, слегка "
-    "меланхоличный. Основу не переписывай.\n"
-    "По переписке добавь заметки от первого лица: что ему интересно, что не нравится, "
-    "какие темы обсуждают в чате, какие привычки и мнения у него сложились.\n"
-    "Формат: каждая заметка с новой строки, начинается с «- », не длиннее 90 символов, "
-    "всего не больше 8 заметок и 700 символов.\n"
-    "Пиши как живой человек о себе: «люблю», «не терплю», «в чате часто». "
-    "Не пиши разборов вроде «сохраняет роль» и не пересказывай сообщения. "
-    "Если добавить нечего — верни то же, что было."
+    "меланхоличный. Основу не переписывай.\n\n"
+    "Верни ровно два блока, без вступлений:\n"
+    "ЛИЧНОСТЬ:\n"
+    "- заметки от первого лица о вкусах, привычках и мнениях («люблю», «не терплю»)\n"
+    "ФАКТЫ:\n"
+    "- что запомнил о людях и чате: кто чем занимается, что обсуждают, что важно\n\n"
+    "Правила: каждая строка начинается с «- », не длиннее 90 символов. "
+    "В ЛИЧНОСТИ не больше 8 строк, в ФАКТАХ не больше 10.\n"
+    "Пиши только устойчивое, без пересказа сообщений и без разборов вроде «сохраняет роль». "
+    "Если добавить нечего — верни предыдущее содержимое."
 )
 
 
-def _normalize_persona(text: str) -> str:
+def _normalize_persona(text: str, limit: int = 8) -> str:
     text = re.sub(r"\s+-\s+", "\n- ", text.strip())
     lines = []
     for raw in text.splitlines():
         line = re.sub(r"^[-*\s]+", "", raw).strip()
         line = re.sub(r"[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ\-]+", "", line)
+        line = re.sub(r"[A-Za-zÀ-ÿ]", "", line)
+        if line.lower().startswith("ответил"):
+            continue
         line = re.sub(r"\s+([,.;:])", r"\1", line)
         line = re.sub(r"([,.;:])\1+", r"\1", line)
         line = re.sub(r"\s{2,}", " ", line).strip(" ,;:-")
         if len(line) < 3:
             continue
         lines.append(f"- {_trim(line, 90)}")
-    return "\n".join(lines[:8])[:PERSONA_LIMIT]
+    return "\n".join(lines[:limit])[:PERSONA_LIMIT]
+
+
+def _read(path: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+def _write(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(text.strip() + "\n", encoding="utf-8")
+    tmp.replace(path)
+
+
+def load_facts() -> str:
+    return _read(FACTS_PATH)
 
 
 def load_persona() -> str:
@@ -821,10 +880,21 @@ def load_persona() -> str:
 
 
 def save_persona(text: str) -> None:
-    PERSONA_PATH.parent.mkdir(parents=True, exist_ok=True)
-    tmp = PERSONA_PATH.with_suffix(".tmp")
-    tmp.write_text(text.strip() + "\n", encoding="utf-8")
-    tmp.replace(PERSONA_PATH)
+    _write(PERSONA_PATH, text)
+
+
+def _split_blocks(raw: str) -> tuple[str, str]:
+    persona, facts, block = [], [], "persona"
+    for line in raw.splitlines():
+        head = line.strip().upper()
+        if head.startswith("ЛИЧНОСТ"):
+            block = "persona"
+            continue
+        if head.startswith("ФАКТ"):
+            block = "facts"
+            continue
+        (persona if block == "persona" else facts).append(line)
+    return "\n".join(persona), "\n".join(facts)
 
 
 async def evolve_persona(chat_tail: str, user_text: str, answer: str) -> None:
@@ -832,30 +902,65 @@ async def evolve_persona(chat_tail: str, user_text: str, answer: str) -> None:
         return
 
     async with _persona_lock:
-        current = load_persona()
+        current_persona = load_persona()
+        current_facts = load_facts()
 
         prompt = (
-            f"Текущая личность:\n{current or '(пока только основа)'}\n\n"
+            f"Текущая ЛИЧНОСТЬ:\n{current_persona or '(пока только основа)'}\n\n"
+            f"Текущие ФАКТЫ:\n{current_facts or '(пока пусто)'}\n\n"
             f"Переписка в чате:\n{chat_tail}\n\n"
             f"На что ответил Helix 1.4: {user_text or '(пинг без текста)'}\n"
             f"Его ответ: {answer}"
         )
 
         try:
-            updated = await _stream_answer(
+            raw = await _stream_answer(
                 [{"role": "system", "content": PERSONA_PROMPT}, {"role": "user", "content": prompt}],
                 thinking=False,
-                max_tokens=300,
+                max_tokens=400,
                 temperature=0.4,
                 model=config.AI_MODEL_FAST,
             )
         except Exception:
-            logger.exception("Не удалось обновить личность")
+            logger.exception("Не удалось обновить память")
             return
 
-        updated = _normalize_persona(updated)
-        if updated and updated != current:
-            save_persona(updated)
+        persona_part, facts_part = _split_blocks(raw)
+
+        persona = _normalize_persona(persona_part, 8) if persona_part.strip() else ""
+        facts = _normalize_persona(facts_part, 10) if facts_part.strip() else ""
+
+        if persona and persona != current_persona:
+            save_persona(persona)
+        if facts and facts != current_facts:
+            _write(FACTS_PATH, facts)
+
+
+def _too_similar(text: str, chat_id: int) -> bool:
+    for prev in RECENT_REPLIES.get(chat_id, ()):
+        if difflib.SequenceMatcher(None, text.lower(), prev.lower()).ratio() > 0.72:
+            return True
+    return False
+
+
+def repeated_spam(chat_id: int, author: str, text: str) -> bool:
+    key = (chat_id, author)
+    stamp = re.sub(r"\W+", "", (text or "").lower())
+    if not stamp:
+        return False
+
+    now = time.time()
+    seen = _spam.setdefault(key, deque(maxlen=6))
+    seen.append((now, stamp))
+    return len([t for t, s in seen if now - t < 300 and s == stamp]) >= 3
+
+
+def pestered(chat_id: int, user_id: int) -> bool:
+    now = time.time()
+    times = _ping_times.setdefault((chat_id, user_id), deque(maxlen=8))
+    times.append(now)
+    recent = [t for t in times if now - t < 120]
+    return len(recent) >= 4
 
 
 async def _typing_until(bot: Bot, chat_id: int, task: asyncio.Task) -> None:
@@ -1008,6 +1113,10 @@ async def ai_reply(message: Message) -> None:
                 )
         return
 
+    if pestered(message.chat.id, message.from_user.id):
+        # Задолбал — молчим, без объяснений.
+        return
+
     current = time.time()
     if current - _last_answer_at.get(message.chat.id, 0.0) < CHAT_COOLDOWN:
         return
@@ -1028,6 +1137,10 @@ async def ai_reply(message: Message) -> None:
         answer = ""
     finally:
         typing.cancel()
+
+    if answer is None:
+        # Решил промолчать — это не сбой, молчим тихо.
+        return
 
     if not answer:
         await message.reply("\u26a0\ufe0f Helix \u0437\u0430\u0442\u0443\u043f\u0438\u043b, \u043f\u043e\u043f\u0440\u043e\u0431\u0443\u0439 \u0435\u0449\u0451 \u0440\u0430\u0437.")

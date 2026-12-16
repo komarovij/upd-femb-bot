@@ -20,3 +20,4 @@ __pycache__/
 run/logs/
 run/DISABLED
 run/persona.txt
+run/facts.txt
