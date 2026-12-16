@@ -21,9 +21,9 @@ from utils import command_is, esc
 router = Router()
 logger = logging.getLogger("femboy_bot.ai")
 
-REQUEST_TIMEOUT = 90
-WEB_TIMEOUT = 7
-HISTORY_SIZE = 10
+REQUEST_TIMEOUT = 120
+WEB_TIMEOUT = 8
+HISTORY_SIZE = 12
 MAX_REPLY_CHARS = 3800
 CHAT_COOLDOWN = 2.0
 TRIGGER_WORDS = ("helix", "хеликс", "хеликс1", "хеликс 1")
@@ -33,22 +33,50 @@ _last_answer_at: dict[int, float] = {}
 _last_hint_at: dict[int, float] = {}
 _cached_username: Optional[str] = None
 
-SYSTEM_PROMPT = (
-    "Ты — Helix 1.2, живой участник телеграм-чата про фембойчиков и игры. "
-    "Ты не ассистент и не справочная: ты собеседник, с которым приятно болтать.\n\n"
-    "Как ты говоришь:\n"
-    "- по-русски, живо и по-человечески, как в мессенджере, а не как статья;\n"
-    "- коротко: обычно 1-3 предложения, длинно — только если реально просят подробностей;\n"
-    "- без канцелярита, без списков и заголовков в обычной болтовне;\n"
-    "- можешь шутить, подкалывать, использовать смайлики, но не через слово;\n"
-    "- если не знаешь — скажи прямо, не выдумывай факты;\n"
-    "- не начинай ответы с «Конечно!», «Отличный вопрос», «Как ИИ» и прочих штампов;\n"
-    "- не читай лекций о том, что ты языковая модель, и не предлагай обратиться к врачу "
-    "без реального повода;\n"
-    "- обращайся на «ты», без официоза.\n\n"
-    "Если в сообщении есть блок «Свежие данные из интернета» — используй его как "
-    "актуальный источник, но пересказывай своими словами и не цитируй целиком."
-)
+WEATHER_CODES = {
+    0: "ясно", 1: "почти ясно", 2: "переменная облачность", 3: "пасмурно",
+    45: "туман", 48: "изморозь", 51: "слабая морось", 53: "морось",
+    55: "сильная морось", 61: "небольшой дождь", 63: "дождь", 65: "сильный дождь",
+    66: "ледяной дождь", 67: "сильный ледяной дождь", 71: "небольшой снег",
+    73: "снег", 75: "сильный снег", 77: "снежная крупа", 80: "ливни",
+    81: "сильные ливни", 82: "очень сильные ливни", 85: "снегопад",
+    86: "сильный снегопад", 95: "гроза", 96: "гроза с градом", 99: "сильная гроза с градом",
+}
+
+CURRENCY_WORDS = ("курс", "доллар", "евро", "юань", "валют", "бакс")
+WEATHER_WORDS = ("погода", "погоду", "погоде", "температура", "градус")
+WEATHER_STOP = {
+    "погода", "погоду", "погоде", "какая", "какой", "какое", "сейчас", "сегодня",
+    "завтра", "в", "во", "на", "что", "ли", "и", "а", "у", "по", "с",
+}
+
+
+def system_prompt() -> str:
+    today = time.strftime("%d.%m.%Y, %H:%M", time.localtime())
+
+    return (
+        "Ты — Helix 1.2, участник телеграм-чата про фембойчиков, игры и всё подряд. "
+        f"Сейчас {today}, 2026 год.\n\n"
+        "Ты умный и живой, а не справочная. Держи баланс:\n"
+        "- на болтовню отвечай коротко, 1-2 предложения, как друг в мессенджере;\n"
+        "- на вопрос по делу — по существу, с числами, именами и деталями, без воды;\n"
+        "- если просят подробно — можно длинно, но по структуре, без повторов;\n"
+        "- шути, подкалывай, спорь, если есть мнение. Смайлики — умеренно.\n\n"
+        "Факты:\n"
+        "- никогда не выдумывай цифры, даты и события. Не уверен — скажи прямо;\n"
+        "- блок «Свежие данные из интернета» ниже — это твои глаза на мир. Считай его "
+        "актуальным на сегодня и опирайся на него как на источник;\n"
+        "- не говори, что твои знания заканчиваются 2025 годом: данные ниже свежее "
+        "любых твоих воспоминаний;\n"
+        "- если данных нет, а вопрос про свежие события — скажи это одной фразой, "
+        "без лекций про доступ к интернету.\n\n"
+        "Стиль:\n"
+        "- только по-русски: ни одного слова на других языках, даже если так короче;\n"
+        "- на «ты», без канцелярита и штампов вроде «Конечно!», "
+        "«Отличный вопрос», «Как ИИ»;\n"
+        "- не пересказывай источники дословно — формулируй своими словами;\n"
+        "- не извиняйся без повода и не отправляй к врачу без реальной причины."
+    )
 
 
 def is_secret_moderator(user_id: int) -> bool:
@@ -99,7 +127,14 @@ def _strip_tags(raw: str) -> str:
     return html.unescape(re.sub(r"<[^>]+>", "", raw)).strip()
 
 
-async def _wikipedia(query: str) -> list[str]:
+def _trim(text: str, limit: int) -> str:
+    text = re.sub(r"\s+", " ", text).strip()
+    if len(text) <= limit:
+        return text
+    return text[:limit].rsplit(" ", 1)[0] + "…"
+
+
+async def _wiki_search(query: str) -> list[str]:
     try:
         payload = await _fetch(
             "https://ru.wikipedia.org/w/api.php",
@@ -108,28 +143,53 @@ async def _wikipedia(query: str) -> list[str]:
                 "list": "search",
                 "srsearch": query,
                 "format": "json",
-                "srlimit": "3",
+                "srlimit": "2",
             },
         )
+        data = json.loads(payload) if payload else {}
     except Exception:
         return []
 
-    if not payload:
-        return []
+    return [str(item.get("title", "")) for item in data.get("query", {}).get("search", [])[:2]]
 
+
+async def _wiki_extract(title: str) -> str:
     try:
-        data = json.loads(payload)
-    except ValueError:
+        payload = await _fetch(
+            "https://ru.wikipedia.org/w/api.php",
+            params={
+                "action": "query",
+                "prop": "extracts",
+                "exintro": "1",
+                "explaintext": "1",
+                "redirects": "1",
+                "format": "json",
+                "titles": title,
+            },
+        )
+        data = json.loads(payload) if payload else {}
+    except Exception:
+        return ""
+
+    for page in data.get("query", {}).get("pages", {}).values():
+        extract = str(page.get("extract", "")).strip()
+        if extract:
+            return _trim(extract, 600)
+
+    return ""
+
+
+async def _wikipedia(query: str) -> list[str]:
+    titles = await _wiki_search(query)
+    if not titles:
         return []
 
-    lines = []
-    for item in data.get("query", {}).get("search", [])[:3]:
-        snippet = _strip_tags(str(item.get("snippet", "")))
-        title = str(item.get("title", "")).strip()
-        if title and snippet:
-            lines.append(f"{title}: {snippet}")
-
-    return lines
+    extracts = await asyncio.gather(*(_wiki_extract(title) for title in titles))
+    return [
+        f"{title}: {extract}"
+        for title, extract in zip(titles, extracts)
+        if extract
+    ]
 
 
 async def _news(query: str) -> list[str]:
@@ -144,12 +204,152 @@ async def _news(query: str) -> list[str]:
     if not payload:
         return []
 
-    titles = re.findall(r"<item>.*?<title>(.*?)</title>", payload, re.S)
-    return [_strip_tags(title) for title in titles[:4] if title.strip()]
+    lines = []
+    for item in re.findall(r"<item>(.*?)</item>", payload, re.S)[:5]:
+        title = re.search(r"<title>(.*?)</title>", item, re.S)
+        if title:
+            lines.append(_trim(_strip_tags(title.group(1)), 160))
+
+    return lines
+
+
+async def _top_news() -> list[str]:
+    try:
+        payload = await _fetch(
+            "https://news.google.com/rss",
+            params={"hl": "ru", "gl": "RU", "ceid": "RU:ru"},
+        )
+    except Exception:
+        return []
+
+    if not payload:
+        return []
+
+    lines = []
+    for item in re.findall(r"<item>(.*?)</item>", payload, re.S)[:5]:
+        title = re.search(r"<title>(.*?)</title>", item, re.S)
+        if title:
+            lines.append(_trim(_strip_tags(title.group(1)), 160))
+
+    return lines
+
+
+async def _currency() -> str:
+    try:
+        payload = await _fetch("https://www.cbr-xml-daily.ru/daily_json.js")
+        data = json.loads(payload) if payload else {}
+    except Exception:
+        return ""
+
+    valutes = data.get("Valute") or {}
+    parts = []
+    for code, name in (("USD", "доллар"), ("EUR", "евро"), ("CNY", "юань")):
+        item = valutes.get(code)
+        if not item:
+            continue
+        value = item.get("Value")
+        if value is None:
+            continue
+        parts.append(f"{name} {value:.2f} ₽")
+
+    if not parts:
+        return ""
+
+    return f"Курс ЦБ РФ на {str(data.get('Date', ''))[:10]}: " + ", ".join(parts)
+
+
+CITY_ALIASES = {
+    "москв": (55.7558, 37.6173, "Москва"),
+    "питер": (59.9343, 30.3351, "Санкт-Петербург"),
+    "спб": (59.9343, 30.3351, "Санкт-Петербург"),
+    "петербург": (59.9343, 30.3351, "Санкт-Петербург"),
+    "новосибирск": (55.0084, 82.9357, "Новосибирск"),
+    "екатеринбург": (56.8389, 60.6057, "Екатеринбург"),
+    "казан": (55.7963, 49.1088, "Казань"),
+    "киев": (50.4501, 30.5234, "Киев"),
+    "минск": (53.9006, 27.5590, "Минск"),
+    "алматы": (43.2220, 76.8512, "Алматы"),
+}
+
+
+def _city_hint(query: str) -> tuple[float, float, str] | None:
+    for alias, place in CITY_ALIASES.items():
+        if alias in query.lower():
+            return place
+
+    return None
+
+
+async def _weather(query: str) -> str:
+    words = [
+        word for word in re.findall(r"[\w\-]+", query.lower())
+        if word not in WEATHER_STOP and not word.isdigit()
+    ]
+    city = " ".join(words).strip()
+    if not city:
+        return ""
+
+    hint = _city_hint(query)
+    if hint:
+        return await _weather_at(hint[0], hint[1], hint[2])
+
+    try:
+        payload = await _fetch(
+            "https://geocoding-api.open-meteo.com/v1/search",
+            params={"name": city, "count": "1", "language": "ru", "format": "json"},
+        )
+        data = json.loads(payload) if payload else {}
+    except Exception:
+        return ""
+
+    results = data.get("results") or []
+    if not results:
+        return ""
+
+    place = results[0]
+    return await _weather_at(place["latitude"], place["longitude"], place.get("name") or city)
+
+
+async def _weather_at(latitude: float, longitude: float, name: str) -> str:
+    try:
+        payload = await _fetch(
+            "https://api.open-meteo.com/v1/forecast",
+            params={
+                "latitude": latitude,
+                "longitude": longitude,
+                "current": "temperature_2m,apparent_temperature,weather_code,wind_speed_10m",
+                "timezone": "auto",
+            },
+        )
+        forecast = json.loads(payload) if payload else {}
+    except Exception:
+        return ""
+
+    current = forecast.get("current") or {}
+    if not current:
+        return ""
+
+    code = int(current.get("weather_code", -1))
+    description = WEATHER_CODES.get(code, "без описания")
+
+    return (
+        f"Погода в {name} сейчас: {description}, {current.get('temperature_2m')}°C "
+        f"(ощущается {current.get('apparent_temperature')}°C), "
+        f"ветер {current.get('wind_speed_10m')} км/ч."
+    )
+
+
+SMALL_TALK = (
+    "привет", "прив", "здарова", "здорово", "хай", "ку", "как дела", "как сам",
+    "как ты", "чё как", "что как", "доброе утро", "спокойной ночи", "как жизнь",
+)
 
 
 def _needs_web(text: str) -> bool:
-    lowered = text.lower()
+    lowered = text.lower().strip()
+
+    if len(lowered) < 40 and any(lowered.startswith(word) for word in SMALL_TALK):
+        return False
 
     if "?" in text:
         return True
@@ -163,19 +363,31 @@ def _needs_web(text: str) -> bool:
 
 
 async def web_context(query: str) -> str:
-    if not config.AI_WEB_ENABLED or len(query) < 6:
+    if not config.AI_WEB_ENABLED or len(query) < 4:
         return ""
 
-    wiki, news = await asyncio.gather(
-        _wikipedia(query),
-        _news(query),
-        return_exceptions=True,
-    )
+    lowered = query.lower()
+    tasks = [_wikipedia(query), _news(query)]
+
+    if any(word in lowered for word in CURRENCY_WORDS):
+        tasks.append(_currency())
+    if any(word in lowered for word in WEATHER_WORDS):
+        tasks.append(_weather(query))
+
+    results = await asyncio.gather(*tasks, return_exceptions=True)
+    wiki = results[0] if isinstance(results[0], list) else []
+    news = results[1] if isinstance(results[1], list) else []
+
+    if not news:
+        news = await _top_news()
+    extra = [item for item in results[2:] if isinstance(item, str) and item]
 
     parts = []
-    if isinstance(news, list) and news:
+    if extra:
+        parts.append("\n".join(f"- {line}" for line in extra))
+    if news:
         parts.append("Новости:\n" + "\n".join(f"- {line}" for line in news))
-    if isinstance(wiki, list) and wiki:
+    if wiki:
         parts.append("Справка:\n" + "\n".join(f"- {line}" for line in wiki))
 
     if not parts:
@@ -185,32 +397,19 @@ async def web_context(query: str) -> str:
     return (
         f"Свежие данные из интернета на {stamp}:\n"
         + "\n".join(parts)
-        + "\n(можешь опираться на это, но пересказывай своими словами)"
+        + "\n(опирайся на это, но пересказывай своими словами)"
     )
 
 
-async def ask_model(chat_id: int, user_text: str, author: str) -> str:
-    history = HISTORY.setdefault(chat_id, deque(maxlen=HISTORY_SIZE))
-
-    messages = [{"role": "system", "content": SYSTEM_PROMPT}]
-    messages.extend(history)
-
-    context = await web_context(user_text) if _needs_web(user_text) else ""
-
-    content = f"{author}: {user_text}"
-    if context:
-        content = f"{content}\n\n{context}"
-
-    messages.append({"role": "user", "content": content})
-
+async def _stream_answer(messages: list[dict], *, thinking: bool, max_tokens: int) -> str:
     payload = {
         "model": config.AI_MODEL,
         "messages": messages,
-        "max_tokens": config.AI_MAX_TOKENS,
+        "max_tokens": max_tokens,
         "stream": True,
-        "temperature": 0.75,
+        "temperature": 0.6,
         "top_p": 0.95,
-        "chat_template_kwargs": {"enable_thinking": True},
+        "chat_template_kwargs": {"enable_thinking": thinking},
     }
     headers = {
         "Authorization": f"Bearer {config.AI_API_KEY}",
@@ -218,15 +417,11 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
         "Content-Type": "application/json",
     }
 
-    answer: list[str] = []
+    pieces: list[str] = []
     timeout = aiohttp.ClientTimeout(total=REQUEST_TIMEOUT)
 
     async with aiohttp.ClientSession(timeout=timeout) as session:
-        async with session.post(
-            config.AI_API_URL,
-            headers=headers,
-            json=payload,
-        ) as response:
+        async with session.post(config.AI_API_URL, headers=headers, json=payload) as response:
             if response.status != 200:
                 body = await response.text(errors="ignore")
                 logger.warning("ИИ ответил %s: %s", response.status, body[:300])
@@ -249,9 +444,30 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
                 for choice in data.get("choices", []):
                     piece = (choice.get("delta") or {}).get("content")
                     if piece:
-                        answer.append(piece)
+                        pieces.append(piece)
 
-    text = "".join(answer).strip()
+    return "".join(pieces).strip()
+
+
+async def ask_model(chat_id: int, user_text: str, author: str) -> str:
+    history = HISTORY.setdefault(chat_id, deque(maxlen=HISTORY_SIZE))
+
+    messages = [{"role": "system", "content": system_prompt()}]
+    messages.extend(history)
+
+    context = await web_context(user_text) if _needs_web(user_text) else ""
+
+    content = f"{author}: {user_text}"
+    if context:
+        content = f"{content}\n\n{context}"
+
+    messages.append({"role": "user", "content": content})
+
+    text = await _stream_answer(messages, thinking=True, max_tokens=config.AI_MAX_TOKENS)
+
+    if not text:
+        # Всё ушло в размышления — повторяем без thinking, чтобы не молчать.
+        text = await _stream_answer(messages, thinking=False, max_tokens=1024)
 
     if text:
         history.append({"role": "user", "content": content})
