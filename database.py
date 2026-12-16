@@ -191,6 +191,13 @@ async def init_db() -> None:
                 added_at REAL NOT NULL DEFAULT 0
             );
 
+            CREATE TABLE IF NOT EXISTS chat_permission_locks (
+                chat_id INTEGER PRIMARY KEY,
+                previous TEXT NOT NULL DEFAULT '',
+                restore_at REAL NOT NULL DEFAULT 0,
+                created_at REAL NOT NULL DEFAULT 0
+            );
+
             CREATE TABLE IF NOT EXISTS mutes (
                 user_id INTEGER PRIMARY KEY,
                 muted_until REAL NOT NULL DEFAULT 0,

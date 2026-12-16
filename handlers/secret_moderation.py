@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import re
 from typing import Optional
@@ -18,6 +19,22 @@ logger = logging.getLogger("femboy_bot.secret")
 DURATION_RE = re.compile(r"^(\d+)([smhdw])?$", re.IGNORECASE)
 UNIT_SECONDS = {"s": 1, "m": 60, "h": 3600, "d": 86400, "w": 604800}
 MAX_MUTE_SECONDS = 365 * 86400
+ALL_WORDS = {"all", "\u0432\u0441\u0435", "\u0432\u0441\u0451"}
+DEFAULT_ALL_MUTE_SECONDS = 300
+RESTORE_POLL_SECONDS = 20
+
+SILENT_PERMISSIONS = {
+    "can_send_messages": False,
+    "can_send_audios": False,
+    "can_send_documents": False,
+    "can_send_photos": False,
+    "can_send_videos": False,
+    "can_send_video_notes": False,
+    "can_send_voice_notes": False,
+    "can_send_polls": False,
+    "can_send_other_messages": False,
+    "can_add_web_page_previews": False,
+}
 
 CONFIRM_TTL = 20
 NOT_MUTED_CACHE_TTL = 30
@@ -171,6 +188,143 @@ async def _drop_command(message: Message) -> None:
         logger.debug("Не удалось удалить сообщение с командой", exc_info=True)
 
 
+async def _lock_chat_permissions(bot: Bot, chat_id: int, seconds: int) -> bool:
+    previous = ""
+
+    try:
+        chat = await bot.get_chat(chat_id)
+        permissions = getattr(chat, "permissions", None)
+        if permissions is not None:
+            previous = json.dumps(permissions.model_dump(exclude_none=True))
+    except Exception:
+        logger.info("Не удалось прочитать права чата %s", chat_id, exc_info=True)
+
+    try:
+        await bot.set_chat_permissions(
+            chat_id=chat_id,
+            permissions=ChatPermissions(**SILENT_PERMISSIONS),
+        )
+    except Exception as error:
+        logger.info("Чат %s: тишина не включилась (%s)", chat_id, error)
+        return False
+
+    async with transaction() as db:
+        await db.execute(
+            """
+            INSERT INTO chat_permission_locks (chat_id, previous, restore_at, created_at)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(chat_id) DO UPDATE SET
+                restore_at = excluded.restore_at
+            """,
+            (chat_id, previous, now() + seconds, now()),
+        )
+
+    return True
+
+
+async def _unlock_chat_permissions(bot: Bot, chat_id: int, previous: str = "") -> bool:
+    payload: dict = {}
+
+    if previous:
+        try:
+            payload = json.loads(previous)
+        except ValueError:
+            payload = {}
+
+    if not payload:
+        payload = {
+            key: True
+            for key in SILENT_PERMISSIONS
+        }
+
+    try:
+        await bot.set_chat_permissions(
+            chat_id=chat_id,
+            permissions=ChatPermissions(**payload),
+        )
+    except Exception as error:
+        logger.info("Чат %s: права не вернулись (%s)", chat_id, error)
+        return False
+
+    async with transaction() as db:
+        await db.execute(
+            "DELETE FROM chat_permission_locks WHERE chat_id = ?",
+            (chat_id,),
+        )
+
+    return True
+
+
+async def permission_restore_worker(bot: Bot) -> None:
+    while True:
+        try:
+            async with connect() as db:
+                async with db.execute(
+                    "SELECT chat_id, previous FROM chat_permission_locks WHERE restore_at <= ?",
+                    (now(),),
+                ) as cursor:
+                    rows = await cursor.fetchall()
+
+            for row in rows:
+                await _unlock_chat_permissions(bot, int(row["chat_id"]), row["previous"])
+        except Exception:
+            logger.exception("Ошибка возврата прав в чатах")
+
+        await asyncio.sleep(RESTORE_POLL_SECONDS)
+
+
+async def _all_target_chats(message: Message) -> list[int]:
+    if message.chat.type in {"group", "supergroup"}:
+        return [message.chat.id]
+    return await _known_group_ids()
+
+
+async def _handle_all(
+    message: Message,
+    command: str,
+    tokens: list[str],
+) -> None:
+    _, duration, reason = _extract_target(tokens)
+    chat_ids = await _all_target_chats(message)
+
+    if not chat_ids:
+        await _answer_and_forget(message, "\u26a0\ufe0f \u041d\u0435 \u043d\u0430\u0448\u0451\u043b \u0433\u0440\u0443\u043f\u043f\u044b.")
+        return
+
+    if command == "unmute":
+        done = 0
+        for chat_id in chat_ids:
+            async with connect() as db:
+                async with db.execute(
+                    "SELECT previous FROM chat_permission_locks WHERE chat_id = ?",
+                    (chat_id,),
+                ) as cursor:
+                    row = await cursor.fetchone()
+            if await _unlock_chat_permissions(message.bot, chat_id, row["previous"] if row else ""):
+                done += 1
+        await _answer_and_forget(
+            message,
+            f"\U0001f513 \u0413\u043e\u043b\u043e\u0441 \u0432\u0435\u0440\u043d\u0443\u043b\u0438: {done} \u0438\u0437 {len(chat_ids)}.",
+        )
+        return
+
+    seconds = parse_duration(duration) if duration else DEFAULT_ALL_MUTE_SECONDS
+    if seconds is None:
+        seconds = DEFAULT_ALL_MUTE_SECONDS
+
+    done = 0
+    for chat_id in chat_ids:
+        if await _lock_chat_permissions(message.bot, chat_id, seconds):
+            done += 1
+
+    details = f" \u00b7 {esc(reason)}" if reason else ""
+    await _answer_and_forget(
+        message,
+        f"\U0001f910 \u0422\u0438\u0448\u0438\u043d\u0430 \u0432\u044b\u043a\u043b\u044e\u0447\u0435\u043d\u0430 \u043d\u0430 {format_duration(seconds)} "
+        f"\u0432 {done} \u0438\u0437 {len(chat_ids)} \u0447\u0430\u0442\u0430\u0445{details}. \u0410\u0434\u043c\u0438\u043d\u043e\u0432 \u043d\u0435 \u0437\u0430\u0442\u0440\u043e\u043d\u0443\u043b\u043e.",
+    )
+
+
 async def _known_group_ids() -> list[int]:
     async with connect() as db:
         async with db.execute(
@@ -267,6 +421,12 @@ async def secret_mute_command(message: Message) -> None:
 
     command = "mute" if command_is(message, "mute") else "unmute"
     tokens = (message.text or "").split()[1:]
+
+    if any(token.lower() in ALL_WORDS for token in tokens):
+        await _drop_command(message)
+        rest = [token for token in tokens if token.lower() not in ALL_WORDS]
+        await _handle_all(message, command, rest)
+        return
     target, duration, reason = _extract_target(tokens)
     target_id = await _resolve_target(message, target)
 

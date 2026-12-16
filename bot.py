@@ -25,8 +25,9 @@ from handlers.dungeons import ensure_chat_registered, router as dungeons_router
 from handlers.economy import router as economy_router
 from handlers.quests import router as quests_router
 from handlers.secret_moderation import (
-    notify_muted,
     mute_until,
+    notify_muted,
+    permission_restore_worker,
     router as secret_moderation_router,
 )
 from handlers.trading import router as trading_router
@@ -178,6 +179,10 @@ async def main() -> None:
         name="inactivity_worker",
     )
     start_scheduler(bot)
+    restore_task = asyncio.create_task(
+        permission_restore_worker(bot),
+        name="permission_restore_worker",
+    )
 
     try:
         await bot.delete_webhook(drop_pending_updates=True)
@@ -188,11 +193,13 @@ async def main() -> None:
         )
     finally:
         await stop_scheduler()
+        restore_task.cancel()
         cleanup_task.cancel()
         inactivity_task.cancel()
         await asyncio.gather(
             cleanup_task,
             inactivity_task,
+            restore_task,
             return_exceptions=True,
         )
         await bot.session.close()
