@@ -22,7 +22,7 @@ from utils import command_is, esc
 router = Router()
 logger = logging.getLogger("femboy_bot.ai")
 
-REQUEST_TIMEOUT = 120
+REQUEST_TIMEOUT = 240
 WEB_TIMEOUT = 8
 HISTORY_SIZE = 6
 MAX_REPLY_CHARS = 3800
