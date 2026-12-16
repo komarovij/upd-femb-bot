@@ -30,6 +30,7 @@ TRIGGER_WORDS = ("helix", "хеликс", "хеликс1", "хеликс 1")
 
 HISTORY: dict[int, deque[dict]] = {}
 _last_answer_at: dict[int, float] = {}
+_last_hint_at: dict[int, float] = {}
 _cached_username: Optional[str] = None
 
 SYSTEM_PROMPT = (
@@ -321,9 +322,6 @@ async def ai_reply(message: Message) -> None:
     if message.from_user is None or message.from_user.is_bot:
         return
 
-    if not await ai_enabled(message.chat.id):
-        return
-
     username = await bot_username(message.bot)
     lowered = text.lower()
 
@@ -337,6 +335,16 @@ async def ai_reply(message: Message) -> None:
     is_private = message.chat.type == "private"
 
     if not (is_private or mentioned or replied_to_bot or by_name):
+        return
+
+    if not await ai_enabled(message.chat.id):
+        if (mentioned or replied_to_bot or by_name) and is_secret_moderator(message.from_user.id):
+            moment = time.time()
+            if moment - _last_hint_at.get(message.chat.id, 0.0) > 60:
+                _last_hint_at[message.chat.id] = moment
+                await message.reply(
+                    "\u0418\u0418 \u0432\u044b\u043a\u043b\u044e\u0447\u0435\u043d \u0432 \u044d\u0442\u043e\u043c \u0447\u0430\u0442\u0435. \u0412\u043a\u043b\u044e\u0447\u0438: <code>/ai on</code>"
+                )
         return
 
     current = time.time()
