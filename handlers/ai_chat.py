@@ -285,6 +285,55 @@ async def bot_username(bot: Bot) -> str:
     return _cached_username
 
 
+async def known_chat_ids() -> list[int]:
+    async with connect() as db:
+        async with db.execute("SELECT chat_id FROM chats") as cursor:
+            rows = await cursor.fetchall()
+
+    return [int(row["chat_id"]) for row in rows]
+
+
+async def ai_chat_ids() -> list[int]:
+    async with connect() as db:
+        async with db.execute("SELECT chat_id FROM ai_chats") as cursor:
+            rows = await cursor.fetchall()
+
+    return [int(row["chat_id"]) for row in rows]
+
+
+async def reachable_chats(bot: Bot, chat_ids: list[int]) -> tuple[list[int], list[str], int]:
+    reachable: list[int] = []
+    titles: list[str] = []
+    skipped = 0
+
+    for chat_id in chat_ids:
+        try:
+            chat = await bot.get_chat(chat_id)
+        except Exception:
+            skipped += 1
+            continue
+
+        reachable.append(chat_id)
+        titles.append(chat.title or chat.full_name or str(chat_id))
+
+    return reachable, titles, skipped
+
+
+def toggle_report(enabled: bool, titles: list[str], skipped: int) -> str:
+    head = (
+        "\U0001f9e0 Helix 1.2 \u0432\u043a\u043b\u044e\u0447\u0451\u043d"
+        if enabled
+        else "\U0001f634 Helix 1.2 \u0432\u044b\u043a\u043b\u044e\u0447\u0435\u043d"
+    )
+    lines = [f"{head} \u2014 \u0447\u0430\u0442\u043e\u0432: {len(titles)}"]
+    lines.extend(f"\u2022 {esc(title)}" for title in titles)
+
+    if skipped:
+        lines.append(f"\u26d4 \u041f\u0440\u043e\u043f\u0443\u0449\u0435\u043d\u043e {skipped}: \u0431\u043e\u0442 \u043d\u0435 \u0432 \u0447\u0430\u0442\u0435")
+
+    return "\n".join(lines)
+
+
 @router.message(lambda message: command_is(message, "ai"))
 async def ai_toggle(message: Message) -> None:
     user = message.from_user
@@ -293,23 +342,33 @@ async def ai_toggle(message: Message) -> None:
 
     tokens = (message.text or "").split()[1:]
     mode = tokens[0].lower() if tokens else ""
+    scope = tokens[1].lower() if len(tokens) > 1 else "all"
 
-    if mode not in {"on", "off", "вкл", "выкл"}:
+    if mode not in {"on", "off", "\u0432\u043a\u043b", "\u0432\u044b\u043a\u043b"}:
         await message.answer(
-            "\u2139\ufe0f <code>/ai on</code> \u0438\u043b\u0438 <code>/ai off</code>"
+            "<code>/ai on</code> \u2014 \u0432\u043a\u043b\u044e\u0447\u0438\u0442\u044c \u0432\u043e \u0432\u0441\u0435\u0445 \u0447\u0430\u0442\u0430\u0445\n"
+            "<code>/ai off</code> \u2014 \u0432\u044b\u043a\u043b\u044e\u0447\u0438\u0442\u044c \u0432\u043e \u0432\u0441\u0435\u0445 \u0447\u0430\u0442\u0430\u0445\n"
+            "<code>/ai on here</code> \u2014 \u0442\u043e\u043b\u044c\u043a\u043e \u0432 \u044d\u0442\u043e\u043c \u0447\u0430\u0442\u0435"
         )
         return
 
-    enabled = mode in {"on", "вкл"}
-    await set_ai_enabled(message.chat.id, enabled, user.id)
+    enabled = mode in {"on", "\u0432\u043a\u043b"}
 
-    if enabled:
-        await message.answer(
-            "\U0001f9e0 Helix 1.2 \u0432 \u0447\u0430\u0442\u0435. \u041f\u0438\u043d\u0433\u0430\u043d\u0438 "
-            "\u0447\u0435\u0440\u0435\u0437 @\u0443\u043f\u043e\u043c\u0438\u043d\u0430\u043d\u0438\u0435 \u0438\u043b\u0438 reply."
-        )
+    if scope == "here":
+        candidates = [message.chat.id]
     else:
-        await message.answer("\U0001f634 Helix 1.2 \u0443\u0448\u0451\u043b \u0432 \u0442\u0438\u0448\u0438\u043d\u0443.")
+        candidates = list(
+            dict.fromkeys(
+                [message.chat.id, *await known_chat_ids(), *await ai_chat_ids()]
+            )
+        )
+
+    target_ids, titles, skipped = await reachable_chats(message.bot, candidates)
+
+    for chat_id in target_ids:
+        await set_ai_enabled(chat_id, enabled, user.id)
+
+    await message.answer(toggle_report(enabled, titles, skipped))
 
 
 @router.message(lambda message: message.text is not None)
