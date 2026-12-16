@@ -46,8 +46,12 @@ NAME_PROMPT = (
     "- не читай морали, не извиняйся без повода, не отправляй к врачу или в поддержку;\n"
     "- без «P.S.», «Примечание», «Источник» и прочих служебных хвостов;\n"
     "- не пиши простыни, если не просили: в обычном разговоре хватит трёх предложений;\n"
-    "- не спрашивай «чем могу помочь», «что хочешь обсудить», «о чём поговорим» — "
-    "просто подхвати разговор и ответь по существу;\n"
+    "- никогда не заканчивай ответ вопросом и не задавай встречных вопросов вообще;\n"
+    "- запрещены фразы «чем займёмся», «что делаем», «чем могу помочь», «что хочешь "
+    "обсудить», «о чём поговорим», «что нового», «а ты как» — отвечай по существу "
+    "сообщения;\n"
+    "- отвечай именно на то, что написали: не уводи в сторону и не добавляй "
+    "посторонние темы;\n"
     "- не повторяй одну и ту же фразу дважды в одном ответе;\n"
     "- не пересказывай свой предыдущий ответ и не вставляй новости, "
     "если о них не спрашивали.\n\n"
@@ -446,18 +450,22 @@ async def _no_items() -> list[str]:
 def _needs_web(text: str) -> bool:
     lowered = text.lower().strip()
 
-    if len(lowered) < 40 and any(lowered.startswith(word) for word in SMALL_TALK):
+    if any(word in lowered for word in SMALL_TALK):
         return False
 
-    if "?" in text:
-        return True
+    if re.search(r"\d\s*[-+*/]\s*\d", text):
+        return False
 
     keys = (
-        "новост", "курс", "погода", "сегодня", "вчера", "сейчас", "2026",
-        "что случилось", "кто такой", "кто такая", "сколько стоит",
-        "когда", "где", "почему", "как сейчас",
+        "новост", "курс", "доллар", "евро", "погода", "пробк", "что случилось",
+        "кто такой", "кто такая", "кто такие", "сколько стоит", "что такое",
+        "последн", "свежие данные", "2026",
     )
-    return any(key in lowered for key in keys)
+    if any(key in lowered for key in keys):
+        return True
+
+    question_words = ("что", "кто", "где", "когда", "почему", "зачем", "сколько", "какой", "какая")
+    return "?" in text and any(word in lowered.split() for word in question_words)
 
 
 async def web_context(query: str) -> str:
@@ -496,11 +504,39 @@ async def web_context(query: str) -> str:
     return f"Свежие данные из интернета на {stamp}:\n" + "\n".join(parts)
 
 
-def _latin_ratio(text: str) -> float:
-    latin = len(re.findall(r"[A-Za-z]", text))
-    cyrillic = len(re.findall(r"[А-Яа-яЁё]", text))
-    total = latin + cyrillic
-    return latin / total if total else 0.0
+CLICHE_QUESTIONS = (
+    "чем займёмся", "чем займемся", "что делаем", "что будем делать", "чем заняться",
+    "о чём поговорим", "о чем поговорим", "чем могу помочь", "что хочешь обсудить",
+    "что нового", "как сам", "как дела", "а ты как", "что скажешь", "чем помочь",
+    "как настроение", "что происходит",
+)
+
+
+def strip_questions(text: str) -> str:
+    sentences = [part.strip() for part in re.split(r"(?<=[.!?…])\s+", text) if part.strip()]
+
+    kept = []
+    for sentence in sentences:
+        lowered = sentence.lower().strip(" .!?…")
+        if any(lowered.startswith(cliche) for cliche in CLICHE_QUESTIONS):
+            continue
+        kept.append(sentence)
+
+    while kept and kept[-1].rstrip().endswith(("?", "…?")):
+        kept.pop()
+
+    result = " ".join(kept).strip()
+    if result and not result.endswith((".", "!", "…")):
+        result += "."
+    return result
+
+
+ALLOWED_LATIN = {"gta", "ai", "it", "ok", "covid", "nvidia", "steam", "fifa", "nba", "cs2"}
+
+
+def _latin_slips(text: str) -> list[str]:
+    words = re.findall(r"[A-Za-z][A-Za-z\-]{1,}", text)
+    return [word for word in words if word.lower() not in ALLOWED_LATIN]
 
 
 async def _stream_answer(
@@ -578,7 +614,7 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
         # Быстрый проход не дал текста — повторяем с размышлениями.
         text = await _stream_answer(messages, thinking=True, max_tokens=config.AI_MAX_TOKENS)
 
-    if text and _latin_ratio(text) > 0.05:
+    if text and _latin_slips(text):
         # Модель вставила английские слова — переспрашиваем холоднее.
         retry = await _stream_answer(
             messages,
@@ -586,7 +622,7 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
             max_tokens=config.AI_MAX_TOKENS,
             temperature=0.3,
         )
-        if retry and _latin_ratio(retry) <= 0.05:
+        if retry and not _latin_slips(retry):
             text = retry
 
     if text:
