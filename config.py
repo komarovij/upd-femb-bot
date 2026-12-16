@@ -33,8 +33,8 @@ AI_API_URL = os.getenv(
     "AI_API_URL",
     "https://integrate.api.nvidia.com/v1/chat/completions",
 ).strip()
-AI_MODEL = os.getenv("AI_MODEL", "nvidia/nemotron-3-ultra-550b-a55b").strip()
-AI_MAX_TOKENS = int(os.getenv("AI_MAX_TOKENS", "1600") or 1600)
+AI_MODEL = os.getenv("AI_MODEL", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning").strip()
+AI_MAX_TOKENS = int(os.getenv("AI_MAX_TOKENS", "600") or 600)
 AI_WEB_ENABLED = os.getenv("AI_WEB_ENABLED", "1").strip().lower() not in {
     "0", "false", "no", "off",
 }

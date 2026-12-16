@@ -52,30 +52,9 @@ WEATHER_STOP = {
 
 
 def system_prompt() -> str:
-    today = time.strftime("%d.%m.%Y, %H:%M", time.localtime())
-
     return (
-        "Ты — Helix 1.2, участник телеграм-чата про фембойчиков, игры и всё подряд. "
-        f"Сейчас {today}, 2026 год.\n\n"
-        "Ты умный и живой, а не справочная. Держи баланс:\n"
-        "- на болтовню отвечай коротко, 1-2 предложения, как друг в мессенджере;\n"
-        "- на вопрос по делу — по существу, с числами, именами и деталями, без воды;\n"
-        "- если просят подробно — можно длинно, но по структуре, без повторов;\n"
-        "- шути, подкалывай, спорь, если есть мнение. Смайлики — умеренно.\n\n"
-        "Факты:\n"
-        "- никогда не выдумывай цифры, даты и события. Не уверен — скажи прямо;\n"
-        "- блок «Свежие данные из интернета» ниже — это твои глаза на мир. Считай его "
-        "актуальным на сегодня и опирайся на него как на источник;\n"
-        "- не говори, что твои знания заканчиваются 2025 годом: данные ниже свежее "
-        "любых твоих воспоминаний;\n"
-        "- если данных нет, а вопрос про свежие события — скажи это одной фразой, "
-        "без лекций про доступ к интернету.\n\n"
-        "Стиль:\n"
-        "- только по-русски: ни одного слова на других языках, даже если так короче;\n"
-        "- на «ты», без канцелярита и штампов вроде «Конечно!», "
-        "«Отличный вопрос», «Как ИИ»;\n"
-        "- не пересказывай источники дословно — формулируй своими словами;\n"
-        "- не извиняйся без повода и не отправляй к врачу без реальной причины."
+        "Ты Helix 1.5, модель на базе nemotron-3-nano, работаешь в ultra-скорости, "
+        "у тебя есть доступ в интернет."
     )
 
 
@@ -125,6 +104,28 @@ async def _fetch(url: str, *, params: Optional[dict] = None) -> str:
 
 def _strip_tags(raw: str) -> str:
     return html.unescape(re.sub(r"<[^>]+>", "", raw)).strip()
+
+
+def to_plain(text: str) -> str:
+    text = re.sub(r"\*\*(.+?)\*\*", r"\1", text)
+    text = re.sub(r"`([^`]+)`", r"\1", text)
+    text = re.sub(r"^#{1,6}\s*", "", text, flags=re.M)
+
+    lines = []
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("|"):
+            if re.fullmatch(r"\|?[\s:|-]+\|?", stripped) and "-" in stripped:
+                continue
+            cells = [cell.strip() for cell in stripped.strip("|").split("|")]
+            cells = [cell for cell in cells if cell]
+            if cells:
+                lines.append("• " + " — ".join(cells))
+            continue
+        lines.append(line)
+
+    text = "\n".join(lines)
+    return re.sub(r"\n{3,}", "\n\n", text).strip()
 
 
 def _trim(text: str, limit: int) -> str:
@@ -394,11 +395,7 @@ async def web_context(query: str) -> str:
         return ""
 
     stamp = time.strftime("%d.%m.%Y %H:%M", time.localtime())
-    return (
-        f"Свежие данные из интернета на {stamp}:\n"
-        + "\n".join(parts)
-        + "\n(опирайся на это, но пересказывай своими словами)"
-    )
+    return f"Свежие данные из интернета на {stamp}:\n" + "\n".join(parts)
 
 
 async def _stream_answer(messages: list[dict], *, thinking: bool, max_tokens: int) -> str:
@@ -407,7 +404,7 @@ async def _stream_answer(messages: list[dict], *, thinking: bool, max_tokens: in
         "messages": messages,
         "max_tokens": max_tokens,
         "stream": True,
-        "temperature": 0.6,
+        "temperature": 0.5,
         "top_p": 0.95,
         "chat_template_kwargs": {"enable_thinking": thinking},
     }
@@ -537,9 +534,9 @@ async def reachable_chats(bot: Bot, chat_ids: list[int]) -> tuple[list[int], lis
 
 def toggle_report(enabled: bool, titles: list[str], skipped: int) -> str:
     head = (
-        "\U0001f9e0 Helix 1.2 \u0432\u043a\u043b\u044e\u0447\u0451\u043d"
+        "\U0001f9e0 Helix 1.5 \u0432\u043a\u043b\u044e\u0447\u0451\u043d"
         if enabled
-        else "\U0001f634 Helix 1.2 \u0432\u044b\u043a\u043b\u044e\u0447\u0435\u043d"
+        else "\U0001f634 Helix 1.5 \u0432\u044b\u043a\u043b\u044e\u0447\u0435\u043d"
     )
     lines = [f"{head} \u2014 \u0447\u0430\u0442\u043e\u0432: {len(titles)}"]
     lines.extend(f"\u2022 {esc(title)}" for title in titles)
