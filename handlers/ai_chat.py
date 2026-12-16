@@ -73,7 +73,10 @@ NAME_PROMPT = (
     "Про мат: в чате матерятся, и ты можешь вставить мат для интонации — но спокойно "
     "и редко, не через слово и не в ответ на грубость.\n\n"
     "Если в сообщении есть блок «Свежие данные из интернета» — это актуальные данные "
-    "на сегодня (2026 год). Опирайся на них и пересказывай своими словами."
+    "на сегодня (2026 год). Опирайся на них и пересказывай своими словами.\n"
+    "У тебя есть поиск в интернете: никогда не говори, что у тебя нет доступа к сети "
+    "или что знания заканчиваются каким-то годом. Если данных не хватает — скажи, "
+    "что по этой теме ничего свежего не нашлось."
 )
 
 PERSONA_PATH = Path(__file__).resolve().parent.parent / "run" / "persona.txt"
@@ -653,6 +656,9 @@ NEWS_STOP = {
     "новости", "новостей", "новость", "нового", "расскажи", "скажи", "подскажи",
     "кратко", "коротко", "вообще", "вообщем", "короче", "плиз", "пожалуйста",
     "момент", "моменту", "последние", "последних", "свежие", "данные", "мире",
+    "поищи", "поискать", "найди", "найти", "погугли", "загугли", "глянь", "чекни",
+    "инет", "инете", "интернет", "интернете", "сеть", "сети", "плиз", "будь",
+    "добр", "можешь", "давай", "ну", "вот", "это", "сам", "ещё", "еще",
 }
 
 
@@ -671,8 +677,10 @@ async def _no_items() -> list[str]:
 def _needs_web(text: str) -> bool:
     lowered = text.lower().strip()
 
-    if any(word in lowered for word in SMALL_TALK):
-        return False
+    tokens = set(re.findall(r"[\w\-]+", lowered))
+    for phrase in SMALL_TALK:
+        if (" " in phrase and phrase in lowered) or (" " not in phrase and phrase in tokens):
+            return False
 
     if re.search(r"\d\s*[-+*/]\s*\d", text):
         return False
@@ -999,6 +1007,14 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
         # Пинг без текста: тему берём из последнего сообщения чата.
         query = re.sub(r"^[^:]{1,40}:\s*", "", chat_tail.splitlines()[-1])
 
+    if len(_search_query(query).split()) < 2 and chat_tail:
+        # Короткая реплика вроде «в инете поищи» — ищем по теме из чата.
+        for line in reversed(chat_tail.splitlines()):
+            topic = re.sub(r"^[^:]{1,40}:\s*", "", line)
+            if len(_search_query(topic).split()) >= 2:
+                query = f"{topic} {query}".strip()
+                break
+
     context = await web_context(query) if _needs_web(query) else ""
 
     if user_text:
@@ -1013,7 +1029,10 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
     if plan:
         content = f"{content}\n\nРазбор перед ответом:\n{plan}"
     if context:
-        content = f"{content}\n\n{context}"
+        content = (
+            f"{content}\n\n{context}\n\n"
+            "Ответь по этим свежим данным и не говори, что твои знания ограничены."
+        )
 
     messages.append({"role": "user", "content": content})
 
