@@ -51,13 +51,6 @@ WEATHER_STOP = {
 }
 
 
-def system_prompt() -> str:
-    return (
-        "Ты Helix 1.5, модель на базе nemotron-3-nano, работаешь в ultra-скорости, "
-        "у тебя есть доступ в интернет."
-    )
-
-
 def is_secret_moderator(user_id: int) -> bool:
     return user_id in SECRET_MODERATOR_IDS
 
@@ -404,9 +397,9 @@ async def _stream_answer(messages: list[dict], *, thinking: bool, max_tokens: in
         "messages": messages,
         "max_tokens": max_tokens,
         "stream": True,
-        "temperature": 0.5,
+        "temperature": 0.6,
         "top_p": 0.95,
-        "chat_template_kwargs": {"enable_thinking": thinking},
+        "reasoning_budget": config.AI_REASONING_BUDGET if thinking else 0,
     }
     headers = {
         "Authorization": f"Bearer {config.AI_API_KEY}",
@@ -449,8 +442,7 @@ async def _stream_answer(messages: list[dict], *, thinking: bool, max_tokens: in
 async def ask_model(chat_id: int, user_text: str, author: str) -> str:
     history = HISTORY.setdefault(chat_id, deque(maxlen=HISTORY_SIZE))
 
-    messages = [{"role": "system", "content": system_prompt()}]
-    messages.extend(history)
+    messages = list(history)
 
     context = await web_context(user_text) if _needs_web(user_text) else ""
 
@@ -534,9 +526,9 @@ async def reachable_chats(bot: Bot, chat_ids: list[int]) -> tuple[list[int], lis
 
 def toggle_report(enabled: bool, titles: list[str], skipped: int) -> str:
     head = (
-        "\U0001f9e0 Helix 1.5 \u0432\u043a\u043b\u044e\u0447\u0451\u043d"
+        "\U0001f9e0 Helix 1.4 \u0432\u043a\u043b\u044e\u0447\u0451\u043d"
         if enabled
-        else "\U0001f634 Helix 1.5 \u0432\u044b\u043a\u043b\u044e\u0447\u0435\u043d"
+        else "\U0001f634 Helix 1.4 \u0432\u044b\u043a\u043b\u044e\u0447\u0435\u043d"
     )
     lines = [f"{head} \u2014 \u0447\u0430\u0442\u043e\u0432: {len(titles)}"]
     lines.extend(f"\u2022 {esc(title)}" for title in titles)
