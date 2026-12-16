@@ -1,0 +1,21 @@
+[Unit]
+Description=Femboy bot (aiogram long polling)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=femboy
+Group=femboy
+WorkingDirectory=/opt/femboy_bot
+EnvironmentFile=/opt/femboy_bot/.env
+ExecStart=/opt/femboy_bot/.venv/bin/python bot.py
+Restart=always
+RestartSec=5
+TimeoutStopSec=20
+KillSignal=SIGINT
+StandardOutput=append:/var/log/femboy/bot.log
+StandardError=append:/var/log/femboy/bot.log
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,96 @@
+# Деплой на VPS (systemd + nginx)
+
+Инструкция для Ubuntu/Debian на `fm-fem-boy.online`. Даёт два постоянных
+сервиса: бот (long polling) и API Mini App за nginx с HTTPS.
+
+## 1. Код и зависимости
+
+```bash
+sudo useradd -r -m -d /opt/femboy_bot -s /usr/sbin/nologin femboy
+sudo -u femboy git clone https://github.com/komarovij/upd-femb-bot.git /opt/femboy_bot
+cd /opt/femboy_bot
+sudo -u femboy python3 -m venv .venv
+sudo -u femboy .venv/bin/pip install -r requirements.txt
+```
+
+## 2. `.env`
+
+```bash
+sudo -u femboy cp .env.example /opt/femboy_bot/.env
+sudo -u femboy nano /opt/femboy_bot/.env
+sudo chmod 600 /opt/femboy_bot/.env
+```
+
+`WEBAPP_URL` — публичный HTTPS-адрес Mini App. Под эту инструкцию:
+
+```
+WEBAPP_URL=https://fm-fem-boy.online/dungeon
+```
+
+Если хочется оставить `/webhook` — nginx ниже отдаёт ту же страницу по этому
+пути, оба варианта рабочие.
+
+## 3. Логи и права
+
+```bash
+sudo mkdir -p /var/log/femboy
+sudo chown femboy:femboy /var/log/femboy
+sudo chown -R femboy:femboy /opt/femboy_bot
+```
+
+## 4. systemd
+
+```bash
+sudo cp /opt/femboy_bot/deploy/femboy-bot.service /etc/systemd/system/
+sudo cp /opt/femboy_bot/deploy/femboy-api.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now femboy-api femboy-bot
+systemctl status femboy-bot femboy-api --no-pager
+journalctl -u femboy-bot -n 50 --no-pager
+```
+
+Оба юнита с `Restart=always`: упавший процесс поднимается через 5 секунд,
+после ребута сервера всё стартует само.
+
+## 5. nginx и сертификат
+
+```bash
+sudo apt install -y nginx certbot python3-certbot-nginx
+sudo cp /opt/femboy_bot/deploy/nginx.conf /etc/nginx/sites-available/fm-fem-boy.online
+sudo ln -sf /etc/nginx/sites-available/fm-fem-boy.online /etc/nginx/sites-enabled/
+sudo rm -f /etc/nginx/sites-enabled/default
+sudo nginx -t
+```
+
+Сертификат нужно выпустить до включения конфига с `ssl_certificate`, поэтому:
+
+```bash
+sudo certbot certonly --nginx -d fm-fem-boy.online
+sudo systemctl reload nginx
+```
+
+Проверка:
+
+```bash
+curl -I https://fm-fem-boy.online/health
+curl -I https://fm-fem-boy.online/dungeon
+```
+
+## 6. Обновление кода
+
+```bash
+cd /opt/femboy_bot
+sudo -u femboy git pull
+sudo -u femboy .venv/bin/pip install -r requirements.txt
+sudo systemctl restart femboy-bot femboy-api
+```
+
+## Заметки
+
+- Один токен — один процесс. Если бот уже запущен где-то ещё (в том числе в
+  режиме webhook), второй экземпляр получит конфликт: `bot.py` при старте
+  делает `deleteWebhook`, то есть забирает апдейты себе.
+- База `fem_bot.db` лежит в рабочей папке. Бэкап — обычное копирование файла
+  (лучше через `sqlite3 fem_bot.db ".backup backup.db"`).
+- Логи растут: при желании добавьте `/etc/logrotate.d/femboy` с
+  `rotate 7` и `daily`.
