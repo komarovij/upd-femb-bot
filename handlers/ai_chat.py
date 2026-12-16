@@ -27,6 +27,7 @@ HISTORY_SIZE = 12
 MAX_REPLY_CHARS = 3800
 CHAT_COOLDOWN = 2.0
 TRIGGER_WORDS = ("helix", "хеликс", "хеликс1", "хеликс 1")
+NAME_PROMPT = "Тебя зовут Helix 1.4."
 
 HISTORY: dict[int, deque[dict]] = {}
 _last_answer_at: dict[int, float] = {}
@@ -442,7 +443,8 @@ async def _stream_answer(messages: list[dict], *, thinking: bool, max_tokens: in
 async def ask_model(chat_id: int, user_text: str, author: str) -> str:
     history = HISTORY.setdefault(chat_id, deque(maxlen=HISTORY_SIZE))
 
-    messages = list(history)
+    messages = [{"role": "system", "content": NAME_PROMPT}]
+    messages.extend(history)
 
     context = await web_context(user_text) if _needs_web(user_text) else ""
 
