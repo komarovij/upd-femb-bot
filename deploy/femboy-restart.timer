@@ -1,0 +1,16 @@
+[Unit]
+Description=Daily restart of the femboy bot at 00:00 Moscow time
+
+[Timer]
+# 21:00 UTC == 00:00 MSK (Москва = UTC+3, перехода на летнее время нет).
+# UTC указан намеренно: суффикс зоны в OnCalendar появился только в systemd 252,
+# на Ubuntu 22.04 (systemd 249) строка с "Europe/Moscow" не распарсится.
+# Если TZ сервера уже Europe/Moscow, можно писать 00:00:00 без суффикса.
+OnCalendar=*-*-* 21:00:00 UTC
+AccuracySec=1s
+RandomizedDelaySec=0
+Persistent=true
+Unit=femboy-restart.service
+
+[Install]
+WantedBy=timers.target

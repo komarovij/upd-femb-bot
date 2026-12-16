@@ -52,7 +52,35 @@ journalctl -u femboy-bot -n 50 --no-pager
 Оба юнита с `Restart=always`: упавший процесс поднимается через 5 секунд,
 после ребута сервера всё стартует само.
 
-## 5. nginx и сертификат
+## 5. Ежедневный перезапуск в 00:00 МСК
+
+Таймер перезапускает оба сервиса каждую ночь: `systemctl restart` идёт через
+systemd, поэтому простой — около секунды, и после рестарта сервисы поднимаются
+сами (`Restart=always`).
+
+```bash
+sudo cp /opt/femboy_bot/deploy/femboy-restart.service /etc/systemd/system/
+sudo cp /opt/femboy_bot/deploy/femboy-restart.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now femboy-restart.timer
+systemctl list-timers femboy-restart.timer --no-pager
+```
+
+`systemctl list-timers` покажет `NEXT` — это и есть ближайшие 00:00 по Москве.
+Проверить руками, не дожидаясь ночи:
+
+```bash
+sudo systemctl start femboy-restart.service
+systemctl status femboy-bot femboy-api --no-pager
+```
+
+Если хочется не мгновенный рестарт, а паузу (остановка в 23:58, старт в 00:00),
+добавьте второй таймер с `OnCalendar=*-*-* 20:58:00 UTC` и
+`ExecStart=/bin/systemctl stop femboy-api.service femboy-bot.service`, а в
+`femboy-restart.timer` поставьте `OnCalendar=*-*-* 21:00:00 UTC`. Две минуты
+простоя при этом ничего не чинят — обычный рестарт надёжнее.
+
+## 6. nginx и сертификат
 
 ```bash
 sudo apt install -y nginx certbot python3-certbot-nginx

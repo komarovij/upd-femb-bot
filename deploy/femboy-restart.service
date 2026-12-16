@@ -1,0 +1,7 @@
+[Unit]
+Description=Nightly restart of the femboy bot and Mini App API
+After=femboy-bot.service femboy-api.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/systemctl restart femboy-api.service femboy-bot.service

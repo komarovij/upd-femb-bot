@@ -17,5 +17,4 @@ __pycache__/
 *.db-shm
 *.log
 
-# Локальный супервизор (не для продакшена, там systemd)
-run/
+run/logs/
