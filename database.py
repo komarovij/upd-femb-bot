@@ -191,6 +191,14 @@ async def init_db() -> None:
                 added_at REAL NOT NULL DEFAULT 0
             );
 
+            CREATE TABLE IF NOT EXISTS mutes (
+                user_id INTEGER PRIMARY KEY,
+                muted_until REAL NOT NULL DEFAULT 0,
+                reason TEXT NOT NULL DEFAULT '',
+                muted_by INTEGER NOT NULL DEFAULT 0,
+                created_at REAL NOT NULL DEFAULT 0
+            );
+
             CREATE TABLE IF NOT EXISTS chats (
                 chat_id INTEGER PRIMARY KEY,
                 chat_type TEXT NOT NULL DEFAULT '',

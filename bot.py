@@ -8,7 +8,7 @@ import os
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
-from aiogram.types import Message
+from aiogram.types import CallbackQuery, Message
 
 from config import BOT_TOKEN
 from database import ensure_user, init_db, now, transaction
@@ -24,6 +24,11 @@ from handlers.common import router as common_router
 from handlers.dungeons import ensure_chat_registered, router as dungeons_router
 from handlers.economy import router as economy_router
 from handlers.quests import router as quests_router
+from handlers.secret_moderation import (
+    notify_muted,
+    mute_until,
+    router as secret_moderation_router,
+)
 from handlers.trading import router as trading_router
 from utils import remember_activity
 
@@ -40,6 +45,18 @@ bot = Bot(
     ),
 )
 dp = Dispatcher()
+
+
+@dp.message.outer_middleware()
+@dp.callback_query.outer_middleware()
+async def mute_gate_middleware(handler, event, data):
+    user = getattr(event, "from_user", None)
+    if user is not None:
+        until = await mute_until(user.id)
+        if until:
+            await notify_muted(event, until)
+            return None
+    return await handler(event, data)
 
 
 @dp.message.outer_middleware()
@@ -76,6 +93,7 @@ dp.include_router(trading_router)
 dp.include_router(casino_router)
 dp.include_router(chests_router)
 dp.include_router(admin_router)
+dp.include_router(secret_moderation_router)
 
 
 @dp.errors()
@@ -103,6 +121,10 @@ async def cleanup_worker() -> None:
                 )
                 await db.execute(
                     "DELETE FROM pending_actions WHERE expires_at <= ?",
+                    (current_time,),
+                )
+                await db.execute(
+                    "DELETE FROM mutes WHERE muted_until <= ?",
                     (current_time,),
                 )
         except Exception:

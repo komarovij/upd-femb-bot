@@ -12,6 +12,7 @@ from urllib.parse import parse_qsl
 from fastapi import Header, HTTPException, status
 
 import config
+from handlers.secret_moderation import mute_until
 
 MAX_AUTH_AGE_SECONDS = 86400
 
@@ -120,4 +121,12 @@ def verify_telegram_init_data(init_data: str) -> TelegramWebAppUser:
 async def get_current_webapp_user(
     x_telegram_init_data: Optional[str] = Header(default=None, alias="X-Telegram-Init-Data"),
 ) -> TelegramWebAppUser:
-    return verify_telegram_init_data(x_telegram_init_data or "")
+    user = verify_telegram_init_data(x_telegram_init_data or "")
+
+    if await mute_until(user.user_id) > 0:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="\u0414\u043e\u0441\u0442\u0443\u043f \u043a Mini App \u043e\u0433\u0440\u0430\u043d\u0438\u0447\u0435\u043d",
+        )
+
+    return user
