@@ -34,7 +34,7 @@ AI_API_URL = os.getenv(
     "https://integrate.api.nvidia.com/v1/chat/completions",
 ).strip()
 AI_MODEL = os.getenv("AI_MODEL", "nvidia/nemotron-3.5-super-vl-120b-a12b").strip()
-AI_MAX_TOKENS = int(os.getenv("AI_MAX_TOKENS", "400") or 400)
+AI_MAX_TOKENS = int(os.getenv("AI_MAX_TOKENS", "900") or 900)
 AI_MODEL_FAST = os.getenv("AI_MODEL_FAST", "nvidia/nemotron-3.5-lightning-30b-a3b").strip()
 AI_MODEL_FALLBACK = os.getenv("AI_MODEL_FALLBACK", "nvidia/nemotron-3.5-lightning-30b-a3b").strip()
 AI_REASONING_BUDGET = int(os.getenv("AI_REASONING_BUDGET", "2048") or 2048)
