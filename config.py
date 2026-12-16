@@ -27,6 +27,18 @@ SECRET_MODERATOR_IDS = {
 }
 WEBAPP_URL = os.getenv("WEBAPP_URL", "").strip().rstrip("/")
 
+# Нейросеть для /ai on: ключ живёт только в .env, в репозиторий не попадает.
+AI_API_KEY = os.getenv("AI_API_KEY", "").strip()
+AI_API_URL = os.getenv(
+    "AI_API_URL",
+    "https://integrate.api.nvidia.com/v1/chat/completions",
+).strip()
+AI_MODEL = os.getenv("AI_MODEL", "qwen/qwen4-35b-a3b").strip()
+AI_MAX_TOKENS = int(os.getenv("AI_MAX_TOKENS", "1600") or 1600)
+AI_WEB_ENABLED = os.getenv("AI_WEB_ENABLED", "1").strip().lower() not in {
+    "0", "false", "no", "off",
+}
+
 
 if not BOT_TOKEN:
     raise RuntimeError("BOT_TOKEN is missing in .env")

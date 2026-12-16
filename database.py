@@ -191,6 +191,13 @@ async def init_db() -> None:
                 added_at REAL NOT NULL DEFAULT 0
             );
 
+            CREATE TABLE IF NOT EXISTS ai_chats (
+                chat_id INTEGER PRIMARY KEY,
+                enabled INTEGER NOT NULL DEFAULT 0,
+                updated_by INTEGER NOT NULL DEFAULT 0,
+                updated_at REAL NOT NULL DEFAULT 0
+            );
+
             CREATE TABLE IF NOT EXISTS chat_permission_locks (
                 chat_id INTEGER PRIMARY KEY,
                 previous TEXT NOT NULL DEFAULT '',

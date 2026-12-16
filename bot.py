@@ -14,6 +14,7 @@ from config import BOT_TOKEN
 from database import ensure_user, init_db, now, transaction
 from dungeon.scheduler import start_scheduler, stop_scheduler
 from handlers.admin import router as admin_router
+from handlers.ai_chat import router as ai_chat_router
 from handlers.antispam import antispam_middleware
 from handlers.artifacts import router as artifacts_router
 from handlers.cards import router as cards_router
@@ -102,6 +103,8 @@ dp.include_router(casino_router)
 dp.include_router(chests_router)
 dp.include_router(admin_router)
 dp.include_router(secret_moderation_router)
+# Последним: ИИ отвечает только на пинги и не должен перехватывать команды.
+dp.include_router(ai_chat_router)
 
 
 @dp.errors()
