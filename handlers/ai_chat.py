@@ -23,6 +23,8 @@ router = Router()
 logger = logging.getLogger("femboy_bot.ai")
 
 REQUEST_TIMEOUT = 120
+RETRIES = 3
+RETRY_STATUSES = {408, 429, 500, 502, 503, 504}
 WEB_TIMEOUT = 8
 HISTORY_SIZE = 6
 MESSAGE_LIMIT = 3800
@@ -846,7 +848,7 @@ def _latin_slips(text: str) -> list[str]:
 async def _stream_answer(
     messages: list[dict],
     *,
-    thinking: bool,
+    thinking: bool = False,
     max_tokens: int,
     temperature: float = 0.55,
     model: str = "",
@@ -868,36 +870,59 @@ async def _stream_answer(
         "Content-Type": "application/json",
     }
 
-    pieces: list[str] = []
     timeout = aiohttp.ClientTimeout(total=REQUEST_TIMEOUT)
 
-    async with aiohttp.ClientSession(timeout=timeout) as session:
-        async with session.post(config.AI_API_URL, headers=headers, json=payload) as response:
-            if response.status != 200:
-                body = await response.text(errors="ignore")
-                logger.warning("ИИ ответил %s: %s", response.status, body[:300])
-                return ""
+    for attempt in range(RETRIES):
+        pieces: list[str] = []
+        try:
+            async with aiohttp.ClientSession(timeout=timeout) as session:
+                async with session.post(
+                    config.AI_API_URL, headers=headers, json=payload
+                ) as response:
+                    if response.status != 200:
+                        body = await response.text(errors="ignore")
+                        logger.warning(
+                            "ИИ ответил %s (попытка %d): %s",
+                            response.status,
+                            attempt + 1,
+                            body[:200],
+                        )
+                        if response.status not in RETRY_STATUSES:
+                            return ""
+                        await asyncio.sleep(1.5 * (attempt + 1))
+                        continue
 
-            async for raw in response.content:
-                line = raw.decode("utf-8", "ignore").strip()
-                if not line.startswith("data:"):
-                    continue
+                    async for raw in response.content:
+                        line = raw.decode("utf-8", "ignore").strip()
+                        if not line.startswith("data:"):
+                            continue
 
-                chunk = line[5:].strip()
-                if chunk == "[DONE]":
-                    break
+                        chunk = line[5:].strip()
+                        if chunk == "[DONE]":
+                            break
 
-                try:
-                    data = json.loads(chunk)
-                except ValueError:
-                    continue
+                        try:
+                            data = json.loads(chunk)
+                        except ValueError:
+                            continue
 
-                for choice in data.get("choices", []):
-                    piece = (choice.get("delta") or {}).get("content")
-                    if piece:
-                        pieces.append(piece)
+                        for choice in data.get("choices", []):
+                            piece = (choice.get("delta") or {}).get("content")
+                            if piece:
+                                pieces.append(piece)
+        except Exception:
+            logger.warning("Обрыв связи с моделью (попытка %d)", attempt + 1, exc_info=True)
+            await asyncio.sleep(1.5 * (attempt + 1))
+            continue
 
-    return "".join(pieces).strip()
+        text = "".join(pieces).strip()
+        if text:
+            return text
+
+        logger.warning("Модель вернула пустой ответ (попытка %d)", attempt + 1)
+        await asyncio.sleep(1.0 * (attempt + 1))
+
+    return ""
 
 
 PLAN_PROMPT = (
@@ -1009,7 +1034,9 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
         )
 
     if not text:
-        text = await _stream_answer(messages, thinking=True, max_tokens=config.AI_MAX_TOKENS)
+        text = await _stream_answer(
+            messages, thinking=False, max_tokens=config.AI_MAX_TOKENS, temperature=0.85
+        )
 
     # В блоках кода латиница — норма, там её не трогаем.
     slips = _latin_slips(text) if text and "```" not in text else []
