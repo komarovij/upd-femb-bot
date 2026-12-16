@@ -171,7 +171,17 @@ async def _drop_command(message: Message) -> None:
         logger.debug("Не удалось удалить сообщение с командой", exc_info=True)
 
 
-async def _apply_chat_restriction(
+async def _known_group_ids() -> list[int]:
+    async with connect() as db:
+        async with db.execute(
+            "SELECT chat_id FROM chats WHERE chat_type IN ('group', 'supergroup')"
+        ) as cursor:
+            rows = await cursor.fetchall()
+
+    return [int(row["chat_id"]) for row in rows]
+
+
+async def _apply_chat_restrictions(
     bot: Bot,
     message: Message,
     user_id: int,
@@ -179,7 +189,12 @@ async def _apply_chat_restriction(
     seconds: int = 0,
     allowed: bool = False,
 ) -> str:
-    if message.chat.type not in {"group", "supergroup"}:
+    chat_ids = await _known_group_ids()
+
+    if message.chat.type in {"group", "supergroup"} and message.chat.id not in chat_ids:
+        chat_ids.append(message.chat.id)
+
+    if not chat_ids:
         return ""
 
     permissions = ChatPermissions(
@@ -195,18 +210,23 @@ async def _apply_chat_restriction(
         can_add_web_page_previews=allowed,
     )
 
-    try:
-        await bot.restrict_chat_member(
-            chat_id=message.chat.id,
-            user_id=user_id,
-            permissions=permissions,
-            until_date=int(now() + seconds) if seconds else None,
-        )
-    except Exception as error:
-        logger.info("Ограничение в чате не применено: %s", error)
-        return "\n<i>В чате Telegram ограничение не применилось (нужны права админа).</i>"
+    applied = 0
+    for chat_id in chat_ids:
+        try:
+            await bot.restrict_chat_member(
+                chat_id=chat_id,
+                user_id=user_id,
+                permissions=permissions,
+                until_date=int(now() + seconds) if seconds else None,
+            )
+            applied += 1
+        except Exception as error:
+            logger.info("Чат %s: ограничение не применено (%s)", chat_id, error)
 
-    return ""
+    if not applied:
+        return "\n<i>В группах не применилось \u2014 \u0431\u043e\u0442 \u043d\u0435 \u0430\u0434\u043c\u0438\u043d?</i>"
+
+    return f"\n<i>\u0412 \u0433\u0440\u0443\u043f\u043f\u0430\u0445: {applied} \u0438\u0437 {len(chat_ids)}.</i>"
 
 
 def _extract_target(tokens: list[str]) -> tuple[Optional[str], Optional[str], str]:
@@ -263,7 +283,7 @@ async def secret_mute_command(message: Message) -> None:
 
     if command == "unmute":
         removed = await clear_mute(target_id)
-        note = await _apply_chat_restriction(
+        note = await _apply_chat_restrictions(
             message.bot,
             message,
             target_id,
@@ -304,7 +324,7 @@ async def secret_mute_command(message: Message) -> None:
         return
 
     until = await set_mute(target_id, seconds, reason, user.id)
-    note = await _apply_chat_restriction(
+    note = await _apply_chat_restrictions(
         message.bot,
         message,
         target_id,
