@@ -52,6 +52,12 @@ NAME_PROMPT = (
     "сообщения;\n"
     "- отвечай именно на то, что написали: не уводи в сторону и не добавляй "
     "посторонние темы;\n"
+    "- если тебя пинганули без вопроса — не здоровайся заново, а подхвати тему "
+    "из последних сообщений чата и вклинись по делу;\n"
+    "- ты в компании друзей, и здесь матерятся: вставляй мат естественно, "
+    "как в живой речи — «бля», «хуй», «пиздец», «нахер», «охуенно». "
+    "Ответ совсем без мата звучит фальшиво, но мат не для хамства "
+    "в адрес собеседника;\n"
     "- не повторяй одну и ту же фразу дважды в одном ответе;\n"
     "- не пересказывай свой предыдущий ответ и не вставляй новости, "
     "если о них не спрашивали.\n\n"
@@ -60,6 +66,9 @@ NAME_PROMPT = (
 )
 
 HISTORY: dict[int, deque[dict]] = {}
+CHAT_LOG: dict[int, deque[str]] = {}
+CHAT_LOG_SIZE = 12
+RECENT_IN_PROMPT = 6
 _last_answer_at: dict[int, float] = {}
 _last_hint_at: dict[int, float] = {}
 _cached_username: Optional[str] = None
@@ -602,7 +611,12 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
 
     context = await web_context(user_text) if _needs_web(user_text) else ""
 
-    content = f"{author}: {user_text}"
+    recent = [line for line in CHAT_LOG.get(chat_id, ()) if not line.startswith(f"{author}: {user_text[:160]}")]
+    chat_tail = "\n".join(recent[-RECENT_IN_PROMPT:])
+
+    content = f"{author}: {user_text or '(пинг без текста)'}"
+    if chat_tail:
+        content = f"{content}\n\nПоследние сообщения в чате:\n{chat_tail}"
     if context:
         content = f"{content}\n\n{context}"
 
@@ -646,7 +660,7 @@ def _clean_incoming(text: str, bot_username: str) -> str:
     cleaned = re.sub(rf"\bhelix\b|\bхеликс\b", " ", cleaned, flags=re.IGNORECASE)
     cleaned = re.sub(r"\s+", " ", cleaned).strip()
     cleaned = re.sub(r"^[,.:;!?\-\s]+", "", cleaned)
-    return cleaned or text.strip()
+    return cleaned
 
 
 async def bot_username(bot: Bot) -> str:
@@ -753,6 +767,10 @@ async def ai_reply(message: Message) -> None:
     if message.from_user is None or message.from_user.is_bot:
         return
 
+    author_name = message.from_user.first_name or "кто-то"
+    log = CHAT_LOG.setdefault(message.chat.id, deque(maxlen=CHAT_LOG_SIZE))
+    log.append(f"{author_name}: {text[:160]}")
+
     username = await bot_username(message.bot)
     lowered = text.lower()
 
@@ -784,7 +802,9 @@ async def ai_reply(message: Message) -> None:
     _last_answer_at[message.chat.id] = current
 
     question = _clean_incoming(text, username) if username else text
-    author = message.from_user.first_name or "кто-то"
+    if question.strip() in {"", "."}:
+        question = ""
+    author = author_name
 
     task = asyncio.create_task(ask_model(message.chat.id, question, author))
     typing = asyncio.create_task(_typing_until(message.bot, message.chat.id, task))
