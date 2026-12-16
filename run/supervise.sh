@@ -14,6 +14,8 @@ LOG_MAX_BYTES=$((5 * 1024 * 1024))
 
 log() { echo "[$(date -Is)] $*" >> "$LOGS/supervisor.log"; }
 
+echo $$ > "$LOGS/supervisor.pid"
+
 rotate() {
   local f="$1"
   if [ -f "$f" ] && [ "$(stat -c%s "$f")" -gt "$LOG_MAX_BYTES" ]; then
