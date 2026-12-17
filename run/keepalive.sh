@@ -19,6 +19,7 @@ echo $$ > "$LOGS/keepalive.pid"
 log "старт, интервал ${INTERVAL}s"
 
 tick=0
+fails=0
 while true; do
   tick=$((tick + 1))
 
@@ -31,8 +32,19 @@ while true; do
 
   code=$(curl -s -o /dev/null -m 10 -w "%{http_code}" "$API_URL" 2>/dev/null) || code="000"
   if [ "$code" != "200" ]; then
-    log "локальный API ответил ${code}"
+    fails=$((fails + 1))
+    log "локальный API ответил ${code} (подряд ${fails})"
     bash run/ensure.sh
+    # Супервизор и сторож не помогли три круга подряд — перезапускаем связку целиком.
+    if [ "$fails" -ge 3 ]; then
+      log "API не поднимается, полный перезапуск связки"
+      setsid nohup bash run/full_restart.sh >/dev/null 2>&1 </dev/null &
+      fails=0
+      sleep 30
+      continue
+    fi
+  else
+    fails=0
   fi
 
   if [ $((tick % PUBLIC_EVERY)) -eq 0 ]; then

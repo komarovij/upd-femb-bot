@@ -217,6 +217,28 @@ async def _delayed_stop() -> None:
 async def _delayed_restart() -> None:
     await asyncio.sleep(0.3)
     await _kill_bot()
+    # Если связка жива, бота поднимет супервизор. Если нет — поднимаем всё.
+    if not _alive("run/supervise.sh") or not _alive("run/watchdog.sh"):
+        _spawn_full_restart()
+    else:
+        await _run("bash run/ensure.sh")
+
+
+def _alive(pattern: str) -> bool:
+    return subprocess.run(
+        ["pgrep", "-f", pattern], capture_output=True, timeout=5
+    ).returncode == 0
+
+
+def _spawn_full_restart() -> None:
+    """Отвязанный перезапуск всей связки: переживает смерть того, кто позвал."""
+    subprocess.Popen(
+        ["setsid", "bash", "run/full_restart.sh"],
+        cwd=str(BASE_DIR),
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
 
 
 @router.post("/action")
@@ -248,6 +270,14 @@ async def action_view(
                 flag.unlink()
         asyncio.create_task(_delayed_restart())
         return {"ok": True, "action": action, "running": _running_tasks()}
+
+    if action == "full":
+        # Полное подключение: гасим и поднимаем заново все сервисы.
+        for flag in (DISABLED, BOT_OFF):
+            if flag.exists():
+                flag.unlink()
+        _spawn_full_restart()
+        return {"ok": True, "action": action, "restarting": "all"}
 
     if action == "autostart_on":
         if BOT_OFF.exists():

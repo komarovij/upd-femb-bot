@@ -278,6 +278,8 @@ impl App {
                 let guard = client.lock().unwrap();
                 guard.action(action)
             };
+            // Полный перезапуск гасит и сам API: обрыв связи здесь ожидаем.
+            let result = if action == "full" { result.or(Ok(())) } else { result };
             let _ = sender.send(Msg::Action(result.map(|_| label)));
         });
     }
@@ -746,6 +748,17 @@ impl eframe::App for App {
                                     self.run_action("restart", "Рестарт");
                                 }
                             });
+                            ui.add_space(6.0);
+                            let full_width = ui.available_width();
+                            if action_button(
+                                ui,
+                                full_width,
+                                "ПОЛНОЕ ПОДКЛЮЧЕНИЕ: ПОДНЯТЬ ВСЕ СЕРВИСЫ",
+                                PANEL_HI,
+                                self.busy == Some("full"),
+                            ) {
+                                self.run_action("full", "Полное подключение");
+                            }
                             ui.add_space(6.0);
                             let autostart = status.as_ref().map(|s| !s.paused).unwrap_or(false);
                             ui.horizontal(|ui| {

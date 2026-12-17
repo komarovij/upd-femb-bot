@@ -155,6 +155,7 @@
           <button class="primary" onclick="act('start')">ЗАПУСТИТЬ</button>
           <button class="danger" onclick="act('stop')">ВЫКЛЮЧИТЬ</button>
           <button class="quiet wide" onclick="act('restart')">РЕСТАРТ</button>
+          <button class="quiet wide" onclick="act('full')">ПОЛНОЕ ПОДКЛЮЧЕНИЕ</button>
         </div>
         <div class="switch" onclick="toggleAuto()">
           <span>Автовключение после падения</span>
@@ -311,11 +312,31 @@ async function api(path, method = "GET", body = null){
 }
 
 async function act(action){
+  if (action === "full") {
+    toast("Поднимаю все сервисы…");
+    try { await api("/api/control/action?action=full", "POST"); } catch (error) {}
+    return waitBack();
+  }
   try {
     await api("/api/control/action?action=" + action, "POST");
     toast({start: "Запускаю", stop: "Выключаю", restart: "Перезапускаю"}[action] || action);
     setTimeout(tick, 2500);
   } catch (error) { toast("Ошибка: " + error.message); }
+}
+
+async function waitBack(){
+  $("dot").className = "dot";
+  $("sub").textContent = "восстанавливаю связь…";
+  for (let attempt = 0; attempt < 20; attempt++) {
+    await new Promise((r) => setTimeout(r, 2000));
+    try {
+      await api("/api/control/status");
+      toast("Все сервисы подняты");
+      tick();
+      return;
+    } catch (error) {}
+  }
+  toast("Не поднялось: проверь хост");
 }
 
 async function toggleAuto(){
