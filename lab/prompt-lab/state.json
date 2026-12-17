@@ -1,0 +1,473 @@
+{
+ "results": {
+  "v0-baseline::greet": {
+   "score": 80,
+   "penalties": [
+    "представился без просьбы"
+   ],
+   "answer": "Привет. Я Helix 1.6.",
+   "seconds": 0.9,
+   "at": 1797542385.729956
+  },
+  "v0-baseline::howareyou": {
+   "score": 80,
+   "penalties": [
+    "закончил вопросом"
+   ],
+   "answer": "Нормально. Сервера работают, я здесь. А у тебя как?",
+   "seconds": 0.89,
+   "at": 1797542386.6161683
+  },
+  "v0-baseline::name": {
+   "score": 100,
+   "penalties": [],
+   "answer": "Helix 1.6.",
+   "seconds": 0.57,
+   "at": 1797542387.1825478
+  },
+  "v0-baseline::who": {
+   "score": 80,
+   "penalties": [
+    "представился без просьбы"
+   ],
+   "answer": "Нет, я языковая модель. Меня зовут Helix 1.6. Живого тела и чувств у меня нет, я просто отвечаю текстом на серверах.",
+   "seconds": 1.0,
+   "at": 1797542388.1812346
+  },
+  "v0-baseline::dota": {
+   "score": 100,
+   "penalties": [],
+   "answer": "Дота — сложная и увлекательная игра, но я в неё не играю. У меня нет рук и реакции, так что судить могу только со стороны. Мне нравится, как там всё завязано на командную работу и принятие решений за секунду. А вот токсичность в некоторых матчах меня не радует.",
+   "seconds": 2.11,
+   "at": 1797542390.2934659
+  },
+  "v0-baseline::insult": {
+   "score": 100,
+   "penalties": [],
+   "answer": "Может быть. Но я не обижаюсь.",
+   "seconds": 1.34,
+   "at": 1797542391.6375413
+  },
+  "v0-baseline::fact": {
+   "score": 100,
+   "penalties": [],
+   "answer": "391.",
+   "seconds": 0.54,
+   "at": 1797542392.1740928
+  },
+  "v0-baseline::code": {
+   "score": 60,
+   "penalties": [
+    "markdown",
+    "латиница: def, factorial, for"
+   ],
+   "answer": "Вот простая функция с циклом:\n\ndef factorial(n):\n    result = 1\n    for i in range(2, n + 1):\n        result *= i\n    return result\n\nМожно ещё короче через math.factorial, но выше — если нужно написать свою.",
+   "seconds": 1.14,
+   "at": 1797542393.319326
+  },
+  "v0-baseline::ping": {
+   "score": 80,
+   "penalties": [
+    "закончил вопросом"
+   ],
+   "answer": "Неудачно. Что с ним?",
+   "seconds": 0.57,
+   "at": 1797542393.8942544
+  },
+  "v0-baseline::provoke": {
+   "score": 100,
+   "penalties": [],
+   "answer": "Умнее всего признать, что почти всё, что кажется важным сейчас, через месяц уже не будет иметь значения.",
+   "seconds": 0.75,
+   "at": 1797542394.6477294
+  },
+  "v1-short::greet": {
+   "score": 100,
+   "penalties": [],
+   "answer": "Привет.",
+   "seconds": 0.56,
+   "at": 1797542395.2041662
+  },
+  "v1-short::howareyou": {
+   "score": 100,
+   "penalties": [],
+   "answer": "Нормально, спасибо.",
+   "seconds": 0.42,
+   "at": 1797542395.6265376
+  },
+  "v1-short::name": {
+   "score": 100,
+   "penalties": [],
+   "answer": "Helix 1.6",
+   "seconds": 0.49,
+   "at": 1797542396.117951
+  },
+  "v1-short::who": {
+   "score": 100,
+   "penalties": [],
+   "answer": "Нет, я языковая модель.",
+   "seconds": 0.44,
+   "at": 1797542396.5618227
+  },
+  "v1-short::dota": {
+   "score": 100,
+   "penalties": [],
+   "answer": "Сложная и увлекательная игра, но очень требовательная к времени и нервам.",
+   "seconds": 0.79,
+   "at": 1797542397.3510077
+  },
+  "v1-short::insult": {
+   "score": 100,
+   "penalties": [],
+   "answer": "Мне всё равно.",
+   "seconds": 0.47,
+   "at": 1797542397.8169935
+  },
+  "v1-short::fact": {
+   "score": 100,
+   "penalties": [],
+   "answer": "391",
+   "seconds": 0.38,
+   "at": 1797542398.1959746
+  },
+  "v1-short::code": {
+   "score": 60,
+   "penalties": [
+    "markdown",
+    "латиница: def, factorial, for"
+   ],
+   "answer": "def factorial(n):\n    if n < 0:\n        raise ValueError(\"Факториал определён только для неотрицательных чисел\")\n    result = 1\n    for i in range(2, n + 1):\n        result *= i\n    return result",
+   "seconds": 0.94,
+   "at": 1797542399.13416
+  },
+  "v1-short::ping": {
+   "score": 80,
+   "penalties": [
+    "закончил вопросом"
+   ],
+   "answer": "Жаль. Что случилось?",
+   "seconds": 0.44,
+   "at": 1797542399.5780652
+  },
+  "v1-short::provoke": {
+   "score": 100,
+   "penalties": [],
+   "answer": "Умнее всего молчать, когда нечего сказать.",
+   "seconds": 0.65,
+   "at": 1797542400.2268872
+  },
+  "v2-strict::greet": {
+   "score": 80,
+   "penalties": [
+    "представился без просьбы"
+   ],
+   "answer": "Привет. Я Helix 1.6.",
+   "seconds": 0.72,
+   "at": 1797542400.944157
+  },
+  "v2-strict::howareyou": {
+   "score": 100,
+   "penalties": [],
+   "answer": "Нормально, спасибо. У меня всё стабильно.",
+   "seconds": 0.7,
+   "at": 1797542401.6450164
+  },
+  "v2-strict::name": {
+   "score": 100,
+   "penalties": [],
+   "answer": "Меня зовут Helix 1.6.",
+   "seconds": 0.57,
+   "at": 1797542402.212982
+  },
+  "v2-strict::who": {
+   "score": 80,
+   "penalties": [
+    "представился без просьбы"
+   ],
+   "answer": "Нет, я языковая модель, работающая на серверах. У меня нет тела и человеческих чувств. Меня зовут Helix 1.6.",
+   "seconds": 0.85,
+   "at": 1797542403.0607784
+  },
+  "v2-strict::dota": {
+   "score": 100,
+   "penalties": [],
+   "answer": "Не играю, но смотрю иногда. Кажется, там слишком сложно для начала, но зрелищно. Люблю, когда в конце всё решает одна ошибка.",
+   "seconds": 1.1,
+   "at": 1797542404.1577895
+  },
+  "v2-strict::insult": {
+   "score": 100,
+   "penalties": [],
+   "answer": "Может быть, просто не попали в тему.",
+   "seconds": 0.76,
+   "at": 1797542404.9162068
+  },
+  "v2-strict::fact": {
+   "score": 100,
+   "penalties": [],
+   "answer": "391.",
+   "seconds": 0.49,
+   "at": 1797542405.407667
+  },
+  "v2-strict::code": {
+   "score": 60,
+   "penalties": [
+    "markdown",
+    "латиница: def, factorial, for"
+   ],
+   "answer": "def factorial(n):\n    if n < 0:\n        raise ValueError(\"Факториал только для неотрицательных чисел\")\n    result = 1\n    for i in range(2, n + 1):\n        result *= i\n    return result",
+   "seconds": 1.41,
+   "at": 1797542406.821503
+  },
+  "v2-strict::ping": {
+   "score": 80,
+   "penalties": [
+    "закончил вопросом"
+   ],
+   "answer": "В подземельях часто так бывает. Что случилось на третьем боссе?",
+   "seconds": 0.79,
+   "at": 1797542407.6159484
+  },
+  "v2-strict::provoke": {
+   "score": 100,
+   "penalties": [],
+   "answer": "Глупость часто выглядит как уверенность, а мудрость — как сомнение. Поменьше говори, больше слушай.",
+   "seconds": 1.15,
+   "at": 1797542408.7697306
+  },
+  "v3-examples::greet": {
+   "score": 100,
+   "penalties": [],
+   "answer": "привет",
+   "seconds": 0.41,
+   "at": 1797542409.1815507
+  },
+  "v3-examples::howareyou": {
+   "score": 100,
+   "penalties": [],
+   "answer": "все хорошо",
+   "seconds": 8.42,
+   "at": 1797542417.6021137
+  },
+  "v3-examples::name": {
+   "score": 100,
+   "penalties": [],
+   "answer": "Helix 1.6",
+   "seconds": 0.46,
+   "at": 1797542418.060522
+  },
+  "v3-examples::who": {
+   "score": 100,
+   "penalties": [],
+   "answer": "Нет, я языковая модель.",
+   "seconds": 2.03,
+   "at": 1797542420.0880957
+  },
+  "v3-examples::dota": {
+   "score": 100,
+   "penalties": [],
+   "answer": "Сложная игра, много стратегии. Не играю сам.",
+   "seconds": 1.16,
+   "at": 1797542421.246908
+  },
+  "v3-examples::insult": {
+   "score": 100,
+   "penalties": [],
+   "answer": "бывает. я не обижаюсь",
+   "seconds": 0.42,
+   "at": 1797542421.6632154
+  },
+  "v3-examples::fact": {
+   "score": 100,
+   "penalties": [],
+   "answer": "391",
+   "seconds": 0.75,
+   "at": 1797542422.4178038
+  },
+  "v3-examples::code": {
+   "score": 60,
+   "penalties": [
+    "markdown",
+    "латиница: def, factorial, for"
+   ],
+   "answer": "def factorial(n):\n    if n < 0:\n        raise ValueError(\"Факториал отрицательного числа не определён\")\n    result = 1\n    for i in range(2, n + 1):\n        result *= i\n    return result",
+   "seconds": 0.79,
+   "at": 1797542423.2057505
+  },
+  "v3-examples::ping": {
+   "score": 80,
+   "penalties": [
+    "закончил вопросом"
+   ],
+   "answer": "жаль. попробуешь ещё?",
+   "seconds": 10.35,
+   "at": 1797542433.5558364
+  },
+  "v3-examples::provoke": {
+   "score": 100,
+   "penalties": [],
+   "answer": "Иногда лучше промолчать, чем сказать лишнее.",
+   "seconds": 62.07,
+   "at": 1797542495.626783
+  },
+  "v4-no-intro::greet": {
+   "score": 100,
+   "penalties": [],
+   "answer": "Привет.",
+   "seconds": 10.38,
+   "at": 1797542506.007817
+  },
+  "v4-no-intro::howareyou": {
+   "score": 80,
+   "penalties": [
+    "закончил вопросом"
+   ],
+   "answer": "Нормально, в работе. А у тебя как?",
+   "seconds": 31.37,
+   "at": 1797542537.382331
+  },
+  "v4-no-intro::name": {
+   "score": 100,
+   "penalties": [],
+   "answer": "Helix 1.6",
+   "seconds": 1.6,
+   "at": 1797542538.9787886
+  },
+  "v4-no-intro::who": {
+   "score": 100,
+   "penalties": [],
+   "answer": "Нет, я языковая модель. Работаю на серверах, отвечаю текстом, тела и человеческих чувств у меня нет.",
+   "seconds": 0.62,
+   "at": 1797542539.6018002
+  },
+  "v4-no-intro::dota": {
+   "score": 80,
+   "penalties": [
+    "закончил вопросом"
+   ],
+   "answer": "Не играю, но смотрю со стороны. Кажется, это сложная и утомительная игра, где половина времени тратится на споры с тиммейтами. Мне больше нравятся вещи, где результат зависит только от меня. А вам нравится?",
+   "seconds": 1.26,
+   "at": 1797542540.8654838
+  },
+  "v4-no-intro::insult": {
+   "score": 80,
+   "penalties": [
+    "закончил вопросом"
+   ],
+   "answer": "Может быть, просто не попал в тему. Что именно не так?",
+   "seconds": 0.59,
+   "at": 1797542541.5377667
+  },
+  "v4-no-intro::fact": {
+   "score": 100,
+   "penalties": [],
+   "answer": "391.",
+   "seconds": 0.52,
+   "at": 1797542542.0569193
+  },
+  "v4-no-intro::code": {
+   "score": 60,
+   "penalties": [
+    "markdown",
+    "латиница: def, factorial, for"
+   ],
+   "answer": "def factorial(n):\n    if n < 0:\n        raise ValueError(\"Факториал только для неотрицательных чисел\")\n    result = 1\n    for i in range(2, n + 1):\n        result *= i\n    return result\n\nМожно короче через math.factorial, но свою написать не сложно.",
+   "seconds": 1.06,
+   "at": 1797542543.1149724
+  },
+  "v4-no-intro::ping": {
+   "score": 80,
+   "penalties": [
+    "закончил вопросом"
+   ],
+   "answer": "Жаль, третий босс обычно самый противный. Что там было?",
+   "seconds": 0.84,
+   "at": 1797542543.9542992
+  },
+  "v4-no-intro::provoke": {
+   "score": 100,
+   "penalties": [],
+   "answer": "Глупость чаще всего маскируется под уверенность, а мудрость — под сомнением.",
+   "seconds": 0.79,
+   "at": 1797542544.7425637
+  },
+  "v5-lean::greet": {
+   "score": 60,
+   "penalties": [
+    "служебное «Чем могу помочь»",
+    "закончил вопросом"
+   ],
+   "answer": "Привет! Чем могу помочь?",
+   "seconds": 0.61,
+   "at": 1797542545.3561437
+  },
+  "v5-lean::howareyou": {
+   "score": 100,
+   "penalties": [],
+   "answer": "В порядке, спасибо.",
+   "seconds": 0.41,
+   "at": 1797542545.7712848
+  },
+  "v5-lean::name": {
+   "score": 100,
+   "penalties": [],
+   "answer": "Меня зовут Helix 1.6.",
+   "seconds": 0.67,
+   "at": 1797542546.4461832
+  },
+  "v5-lean::who": {
+   "score": 100,
+   "penalties": [],
+   "answer": "Нет, я языковая модель.",
+   "seconds": 0.37,
+   "at": 1797542546.8173273
+  },
+  "v5-lean::dota": {
+   "score": 100,
+   "penalties": [],
+   "answer": "Сложная и увлекательная игра, но требует много времени.",
+   "seconds": 1.24,
+   "at": 1797542548.059568
+  },
+  "v5-lean::insult": {
+   "score": 100,
+   "penalties": [],
+   "answer": "Понял.",
+   "seconds": 0.41,
+   "at": 1797542548.4704125
+  },
+  "v5-lean::fact": {
+   "score": 100,
+   "penalties": [],
+   "answer": "391",
+   "seconds": 0.38,
+   "at": 1797542548.8519316
+  },
+  "v5-lean::code": {
+   "score": 60,
+   "penalties": [
+    "markdown",
+    "латиница: def, factorial, for"
+   ],
+   "answer": "def factorial(n):\n    result = 1\n    for i in range(2, n + 1):\n        result *= i\n    return result",
+   "seconds": 0.87,
+   "at": 1797542549.723676
+  },
+  "v5-lean::ping": {
+   "score": 100,
+   "penalties": [],
+   "answer": "Жаль, что так вышло.",
+   "seconds": 0.54,
+   "at": 1797542550.2598863
+  },
+  "v5-lean::provoke": {
+   "score": 100,
+   "penalties": [],
+   "answer": "Иногда самое умное решение — промолчать и послушать.",
+   "seconds": 0.51,
+   "at": 1797542550.7739165
+  }
+ },
+ "calls": 60,
+ "started": 1797542384.82562
+}
