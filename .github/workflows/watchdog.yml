@@ -1,0 +1,53 @@
+name: bot-watchdog
+
+# Внешний дозор: живёт на GitHub, поэтому переживает пересоздание песочницы.
+# Раз в 10 минут проверяет /health. Если бот лежит — будит новую конверсацию,
+# та поднимает песочницу и запускает run/boot.sh.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: bot-watchdog
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Проверить бота
+        id: check
+        env:
+          HEALTH_URL: ${{ secrets.BOT_HEALTH_URL }}
+        run: |
+          url="${HEALTH_URL:-https://work-1-ibllcyrulegzsivq.prod-runtime.all-hands.dev/health}"
+          code=$(curl -s -o /dev/null -w '%{http_code}' -m 30 "$url" || echo 000)
+          echo "код ответа: $code"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+      - name: Разбудить бота
+        if: steps.check.outputs.code != '200'
+        env:
+          OPENHANDS_API_KEY: ${{ secrets.OPENHANDS_API_KEY }}
+        run: |
+          if [ -z "$OPENHANDS_API_KEY" ]; then
+            echo "нет секрета OPENHANDS_API_KEY — будить нечем"
+            exit 1
+          fi
+
+          payload=$(jq -n '{
+            selected_repository: "komarovij/upd-femb-bot",
+            selected_branch: "graphite-panel",
+            title: "будильник: поднять бота",
+            initial_message: {content: [{type: "text", text:
+              "Ты будильник для бота femboy-bot. Песочница только что проснулась.\n\nСделай ровно это:\n1. cd /workspace/project\n2. bash run/boot.sh\n3. подожди 40 секунд и проверь: curl -s -o /dev/null -w \"%{http_code}\" http://127.0.0.1:12000/health\n4. если не 200 — bash run/full_restart.sh, подожди 40 секунд, проверь снова\n5. ответь одной строкой: \"поднял\" или \"не смог: <причина>\"\n\nНичего не рефактори, не коммить, не открывай PR. Только подними сервисы."
+            }]}
+          }')
+
+          curl -sS -X POST "https://app.all-hands.dev/api/v1/app-conversations" \
+            -H "Authorization: Bearer $OPENHANDS_API_KEY" \
+            -H "Content-Type: application/json" \
+            --data-binary "$payload" | jq '{id, app_conversation_id, status}'
