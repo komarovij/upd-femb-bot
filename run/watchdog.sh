@@ -13,10 +13,18 @@ STUCK_SECONDS="${STUCK_SECONDS:-1500}"
 log() { echo "[$(date -Is)] $*" >> "$LOGS/watchdog.log"; }
 
 # Один сторож на хост: второй экземпляр только мешает и плодит лишние рестарты.
-exec 9> "$LOGS/watchdog.lock"
-if ! flock -n 9; then
-  exit 0
+# Проверяем pid-файл, а не flock: файловую блокировку наследуют дети (sleep,
+# супервизор) и держат её уже после смерти сторожа.
+pidfile="$LOGS/watchdog.pid"
+if [ -f "$pidfile" ]; then
+  old="$(cat "$pidfile" 2>/dev/null || true)"
+  if [ -n "$old" ] && [ -d "/proc/$old" ] \
+    && tr '\0' ' ' < "/proc/$old/cmdline" 2>/dev/null | grep -q "watchdog.sh"; then
+    exit 0
+  fi
 fi
+echo $$ > "$pidfile"
+trap 'rm -f "$pidfile"' EXIT
 
 while true; do
   if [ -f run/DISABLED ]; then
