@@ -21,3 +21,6 @@ run/logs/
 run/DISABLED
 run/persona.txt
 run/facts.txt
+dist_win/
+build_win/
+webapp/*.exe

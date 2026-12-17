@@ -219,6 +219,24 @@ class App(tk.Tk):
             return
         self.after(0, lambda: self._apply(status, stats, logs))
 
+    def _toast(self, text: str, color: str = TEXT) -> None:
+        """Некликабельная плашка снизу: не блокирует опрос, в отличие от messagebox."""
+        previous = getattr(self, "_toast_window", None)
+        if previous is not None and previous.winfo_exists():
+            previous.destroy()
+        window = tk.Toplevel(self)
+        window.overrideredirect(True)
+        window.attributes("-topmost", True)
+        tk.Label(
+            window, text=text, bg=PANEL2, fg=color, font=("Segoe UI", 9), padx=14, pady=9,
+        ).pack(padx=1, pady=1)
+        window.update_idletasks()
+        x = self.winfo_rootx() + self.winfo_width() - window.winfo_width() - 26
+        y = self.winfo_rooty() + self.winfo_height() - window.winfo_height() - 26
+        window.geometry(f"+{max(x, 0)}+{max(y, 0)}")
+        self._toast_window = window
+        self.after(6000, lambda: window.winfo_exists() and window.destroy())
+
     def _offline(self, reason: str) -> None:
         self.status_line.config(text=f"нет связи: {reason}", fg=BAD)
         for label in self.pill_labels.values():
@@ -282,10 +300,10 @@ class App(tk.Tk):
 
         if not healthy and not self.was_down:
             self.was_down = True
-            messagebox.showwarning("Helix Control", "Бот упал: часть сервисов не работает")
+            self._toast("Бот упал: часть сервисов не работает", BAD)
         elif healthy and self.was_down:
             self.was_down = False
-            messagebox.showinfo("Helix Control", "Бот снова работает")
+            self._toast("Бот снова работает", OK)
 
     def draw_chart(self) -> None:
         canvas = self.canvas
