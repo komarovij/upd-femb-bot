@@ -118,9 +118,17 @@ while :; do
   case " $SERVICES " in
     *" api "*)
       if [ -z "$API_PID" ] || ! kill -0 "$API_PID" 2>/dev/null; then
-        log "api not running, restarting"
-        sleep 5
-        start_api
+        # Порт мог занять процесс, запущенный не нами: подхватываем, а не
+        # плодим близнецов, которые падают на «address already in use».
+        existing=$(pgrep -f "[u]vicorn api\.app" | head -1)
+        if [ -n "$existing" ]; then
+          API_PID="$existing"
+          log "api уже работает (pid $API_PID), подхватил"
+        else
+          log "api not running, restarting"
+          sleep 5
+          start_api
+        fi
       fi
       ;;
   esac
