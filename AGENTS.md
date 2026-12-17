@@ -26,3 +26,10 @@
 
 - `origin` = `komarovij/upd-femb-bot`. Токен в окружении сейчас read-only: push отвечает 403.
   Для публикации нужен токен с правом Contents: read & write.
+
+## Как отдавать доступ
+
+- Когда даёшь ссылку на пульт, сразу прикладывай ключ хоста: адрес `https://work-1-ibllcyrulegzsivq.prod-runtime.all-hands.dev`,
+  панель `/control`, ключ лежит в `.env` как `CONTROL_TOKEN`. Владелец просил не заставлять его искать ключ отдельно.
+- Сборки для скачивания: `/static/HelixControl.exe`, `/static/HelixControl.apk`, `/static/HelixControl-linux`
+  плюс те же файлы в релизах `control-v4` и `android-v1`.
