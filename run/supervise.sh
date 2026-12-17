@@ -45,6 +45,9 @@ BOT_PID=""
 API_PID=""
 
 start_bot() {
+  # Второй экземпляр ломает long-polling: Telegram отвечает Conflict.
+  pkill -f "[b]ot.py" 2>/dev/null
+  sleep 1
   rotate "$LOGS/bot.log"
   log "start bot"
   "$PY" bot.py >> "$LOGS/bot.log" 2>&1 &

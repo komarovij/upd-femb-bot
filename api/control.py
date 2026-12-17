@@ -195,7 +195,15 @@ async def _stop_all() -> None:
 
 
 async def _kill_bot() -> None:
-    subprocess.run(["pkill", "-f", "[b]ot.py"], timeout=10)
+    """Гасим бота и ждём, пока он отпустит long-polling Telegram."""
+    subprocess.run(["pkill", "-TERM", "-f", "[b]ot.py"], timeout=10)
+    for _ in range(20):
+        if subprocess.run(
+            ["pgrep", "-f", "[b]ot.py"], capture_output=True, timeout=5
+        ).returncode != 0:
+            return
+        await asyncio.sleep(0.25)
+    subprocess.run(["pkill", "-KILL", "-f", "[b]ot.py"], timeout=10)
 
 
 async def _delayed_stop() -> None:
