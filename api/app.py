@@ -94,7 +94,7 @@ async def count_health_pings(request, call_next):
     response = await call_next(request)
     if request.url.path in {"/health", "/ping"}:
         client = request.client.host if request.client else ""
-        if client not in {"127.0.0.1", "::1"}:
+        if client not in {"127.0.0.1", "::1"} and not request.headers.get("X-Helix-Chain"):
             _record_ping(client)
             # Внешний сторож — ещё и повод проверить, живы ли сервисы:
             # если API поднялся, а бота нет, пинг его вернёт.

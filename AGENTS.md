@@ -126,3 +126,20 @@
 Новые эндпоинты: `/services`, `action=restart_service`, `action=pull`, `/git`,
 `/db/backup`, `/ai`, `/ai/toggle`, `/ai/test`, `/pings`.
 Пинги считает middleware в `api/app.py`, пишет в `run/logs/pings.json`.
+
+## Цепь дозора (run/chain.sh + run/revive.py + deploy/github-workflows/watchdog.yml)
+
+Три слоя, которые держат бота живым без человека:
+
+1. `run/chain.sh` — цикл каждые 5 минут (`CHAIN_INTERVAL`), запускается из `run/ensure.sh`.
+   Зовёт `run/revive.py`: проверяет публичный `/health` и процесс `bot.py`.
+2. `run/revive.py` — если бот мёртв, поднимает `run/boot.sh`; если не помогло —
+   создаёт конверсацию-будильник через OpenHands API (`POST /api/v1/app-conversations`).
+   Кулдаун субагентов 30 минут (`SUBAGENT_COOLDOWN`), чтобы не жёг кредиты.
+3. `deploy/github-workflows/watchdog.yml` — внешний слой на GitHub Actions:
+   каждые 10 минут проверяет `/health` и будит конверсацию, если бот лежит.
+   Это единственный слой, переживающий пересоздание контейнера.
+   Требует секрет `OPENHANDS_API_KEY` (и опционально `BOT_HEALTH_URL`).
+
+Стоп-кран: `touch run/CHAIN_OFF` — цепь выходит на следующем круге.
+Свои проверки цепи идут с заголовком `X-Helix-Chain` и не считаются внешними пингами.
