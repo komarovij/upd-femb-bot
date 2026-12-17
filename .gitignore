@@ -27,3 +27,5 @@ webapp/*.exe
 control/rust/target/
 android/build/
 webapp/*.apk
+
+webapp/HelixControl*

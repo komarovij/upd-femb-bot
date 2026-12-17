@@ -128,6 +128,7 @@ struct App {
     fun_text: String,
     console: Vec<(String, String, bool)>,
     chats: Vec<ChatInfo>,
+    send_armed: Option<Instant>,
     tray: Option<tray_icon::TrayIcon>,
 }
 
@@ -205,6 +206,7 @@ impl App {
             fun_text: String::new(),
             console: Vec::new(),
             chats: Vec::new(),
+            send_armed: None,
             tray,
         }
     }
@@ -234,6 +236,7 @@ impl App {
                 .push((stamp(), "сначала укажи чат".into(), false));
             return;
         }
+        self.send_armed = None;
         self.console
             .push((stamp(), format!("→ {chat_id}: {text}"), true));
         self.busy = Some("say");
@@ -736,10 +739,10 @@ impl eframe::App for App {
                                 if action_button(ui, button_width, "ЗАПУСТИТЬ", OK, busy == Some("start")) {
                                     self.run_action("start", "Запуск");
                                 }
-                                if action_button(ui, button_width, "ВЫКЛЮЧИТЬ", BAD, busy == Some("stop")) {
+                                if action_button(ui, button_width, "ВЫКЛЮЧИТЬ", DANGER_FILL, busy == Some("stop")) {
                                     self.run_action("stop", "Выключение");
                                 }
-                                if action_button(ui, button_width, "РЕСТАРТ", ACCENT, busy == Some("restart")) {
+                                if action_button(ui, button_width, "РЕСТАРТ", PANEL_HI, busy == Some("restart")) {
                                     self.run_action("restart", "Рестарт");
                                 }
                             });
@@ -935,14 +938,17 @@ impl eframe::App for App {
                             );
                             ui.add_space(6.0);
                             ui.horizontal(|ui| {
-                                if action_button(
-                                    ui,
-                                    210.0,
-                                    "ОТПРАВИТЬ КАК БОТ",
-                                    ACCENT,
-                                    self.busy == Some("say"),
-                                ) {
-                                    self.send_as_bot();
+                                let armed = self
+                                    .send_armed
+                                    .map(|at| at.elapsed().as_secs_f32() < 4.0)
+                                    .unwrap_or(false);
+                                let title = if armed { "ТОЧНО ОТПРАВИТЬ?" } else { "ОТПРАВИТЬ КАК БОТ" };
+                                if action_button(ui, 210.0, title, ACCENT, self.busy == Some("say")) {
+                                    if armed {
+                                        self.send_as_bot();
+                                    } else {
+                                        self.send_armed = Some(Instant::now());
+                                    }
                                 }
                                 if ui.button("Вставить").clicked() {
                                     paste_into(&mut self.fun_text);
@@ -959,7 +965,7 @@ impl eframe::App for App {
                             ui.add_space(4.0);
                             egui::ScrollArea::vertical()
                                 .stick_to_bottom(true)
-                                .auto_shrink([false, false])
+                                .auto_shrink([false, true])
                                 .max_height(190.0)
                                 .show(ui, |ui| {
                                     if self.console.is_empty() {
@@ -1105,9 +1111,11 @@ fn metric_card(
 
 fn action_button(ui: &mut egui::Ui, width: f32, title: &str, color: Color32, busy: bool) -> bool {
     let label = if busy { "…".to_string() } else { title.to_string() };
+    let luminance = 0.299 * color.r() as f32 + 0.587 * color.g() as f32 + 0.114 * color.b() as f32;
+    let ink = if luminance > 140.0 { Color32::BLACK } else { TEXT };
     ui.add_sized(
         [width, 40.0],
-        egui::Button::new(RichText::new(label).size(12.5).strong().color(Color32::BLACK))
+        egui::Button::new(RichText::new(label).size(12.5).strong().color(ink))
             .fill(color)
             .corner_radius(8),
     )
