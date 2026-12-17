@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import logging
 import re
+import subprocess
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -28,9 +30,33 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 WEBAPP_DIR = BASE_DIR / "webapp"
 
 
+def _ensure_bot_running() -> None:
+    """Песочница проснулась вместе с API — значит и бота надо поднять."""
+    marker = BASE_DIR / "run" / "logs" / "boot.marker"
+    try:
+        if subprocess.run(["pgrep", "-f", "[b]ot.py"], capture_output=True).returncode == 0:
+            return
+        if marker.exists() and time.time() - marker.stat().st_mtime < 90:
+            return
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.touch()
+        subprocess.Popen(
+            ["setsid", "nohup", "bash", str(BASE_DIR / "run" / "boot.sh")],
+            cwd=str(BASE_DIR),
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+        logger.info("бота не было — запустил run/boot.sh")
+    except Exception as exc:
+        logger.warning("не смог поднять бота: %s", exc)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_db()
+    _ensure_bot_running()
     yield
 
 
