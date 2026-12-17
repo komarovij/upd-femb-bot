@@ -448,7 +448,11 @@ async function tick(){
     drawChart();
 
     const errors = status.errors_in_tail || 0;
-    $("lastupd").textContent = fmtAge(status.last_update_age);
+    // Тишина в апдейтах при живом боте — это не поломка, так и пишем.
+    const idle = status.last_update_age || 0;
+    $("lastupd").textContent = status.alive && status.alive.bot && idle > 300
+      ? "нет новых · бот на связи"
+      : fmtAge(idle);
     $("errs").textContent = errors;
     $("errbar").style.width = Math.min(100, errors * 8) + "%";
     $("log").textContent = (logs.lines || []).join("\n") || "пусто";

@@ -12,6 +12,12 @@ STUCK_SECONDS="${STUCK_SECONDS:-1500}"
 
 log() { echo "[$(date -Is)] $*" >> "$LOGS/watchdog.log"; }
 
+# Один сторож на хост: второй экземпляр только мешает и плодит лишние рестарты.
+exec 9> "$LOGS/watchdog.lock"
+if ! flock -n 9; then
+  exit 0
+fi
+
 while true; do
   if [ -f run/DISABLED ]; then
     sleep 60
