@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 import subprocess
@@ -95,6 +96,9 @@ async def count_health_pings(request, call_next):
         client = request.client.host if request.client else ""
         if client not in {"127.0.0.1", "::1"}:
             _record_ping(client)
+            # Внешний сторож — ещё и повод проверить, живы ли сервисы:
+            # если API поднялся, а бота нет, пинг его вернёт.
+            await asyncio.to_thread(_ensure_bot_running)
     return response
 
 if WEBAPP_DIR.exists():
