@@ -143,3 +143,15 @@
 
 Стоп-кран: `touch run/CHAIN_OFF` — цепь выходит на следующем круге.
 Свои проверки цепи идут с заголовком `X-Helix-Chain` и не считаются внешними пингами.
+
+## Внешний сторож в облаке (deploy/automation-watchdog)
+
+`deploy/automation-watchdog/main.py` — скрипт без LLM для сервиса автоматизаций OpenHands.
+Автоматизация «HELIX сторож» (`74eb682d-31fd-45be-b2e2-f8413b4858d8`), cron `*/10 * * * *`:
+проверяет публичный `/health`, при не-200 создаёт конверсацию-будильник
+(`POST /api/v1/app-conversations`) и отчитывается колбэком.
+Ключ берётся через `get_secret("OPENHANDS_API_KEY")` — проверено, секрет в песочнице автоматизации доступен.
+
+GitHub Actions как второй внешний слой лежит в `deploy/github-workflows/watchdog.yml`,
+но установить его нельзя: у наших токенов нет scope `workflow`.
+Включается вручную: скопировать файл в `.github/workflows/watchdog.yml` через веб-интерфейс.
