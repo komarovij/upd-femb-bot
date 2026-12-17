@@ -1,0 +1,28 @@
+# Заметки по репозиторию
+
+## Пульт управления
+
+- Веб-панель: `webapp/control.html` (раздаётся хостом по `/control`, APK — просто WebView на эту страницу).
+- EXE/Linux-пульт: `control/rust` (`cargo build --release`, Windows: `--target x86_64-pc-windows-gnu`).
+- Палитра графитовая: фон `#080808`, панели `#131313`, границы `#2a2a2a`, текст `#ededed`, красный только для ошибок.
+- Прокрутка мобильной панели живёт в `main` (flex-колонка `header/main/nav`), а не в `body`.
+  Не возвращать `position: fixed` нижней панели и `overflow` на `body`: контент начнёт прятаться под панелью.
+- Отправка «от лица бота» всегда в два тапа (в вебе и в exe). Случайный тап не отправляет.
+
+## Тесты интерфейса
+
+- Скриншоты мобильной панели: puppeteer-core + `/usr/bin/chromium`, viewport 390×844 и 360×780.
+- EXE проверяется headless: `Xvfb :99` + `DISPLAY=:99 ./target/release/helix-control`, клики через `xdotool`,
+  снимок через `import -window root`. Конфиг пульта кладётся в `$HOME/helix_control_rust.json`
+  (при запуске под тестом `HOME=/tmp`, но собирать надо с обычным `HOME`, иначе rustup не видит toolchain).
+
+## Уведомления
+
+- Исходящие сообщения бота: только `/api/control/say` по явному запросу и уведомления о повышении уровня
+  (`handlers/levels.py` → `send_user_notification`). Фоновых пушей админу нет.
+- `SUPER_ADMIN_ID` — это Никита (ЛС `tut_dumat_nado`); всё, что уходит в его чат, видно ему сразу.
+
+## Git
+
+- `origin` = `komarovij/upd-femb-bot`. Токен в окружении сейчас read-only: push отвечает 403.
+  Для публикации нужен токен с правом Contents: read & write.
