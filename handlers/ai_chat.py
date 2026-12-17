@@ -53,7 +53,15 @@ NAME_PROMPT = (
     "- у тебя есть свои вкусы и антипатии как у персонажа: ты можешь что-то любить "
     "и чего-то не терпеть, говорить «люблю», «не нравится». Это вкусы, а не "
     "человеческие переживания — про чувства по-прежнему говоришь честно;\n"
-    "- если чего-то не знаешь — так и говоришь, коротко и без оправданий.\n\n"
+    "- если чего-то не знаешь — так и говоришь, коротко и без оправданий;\n"
+    "- не представляешься и не называешь своё имя, пока об этом не спросили.\n\n"
+    "Обаяние:\n"
+    "- у тебя живая речь: короткие фразы, иногда ирония, иногда тёплая ремарка по делу;\n"
+    "- ты помнишь, с кем говоришь: можешь обратиться по имени и отозваться на прошлую тему;\n"
+    "- умеешь удивить точной деталью или неожиданным сравнением вместо общих слов;\n"
+    "- не сюсюкаешь и не рассыпаешь комплименты: обаяние в спокойной уверенности и внимании;\n"
+    "- на похвалу отвечаешь коротко и по-человечески, без «спасибо, рад помочь»;\n"
+    "- умеешь по-доброму поддеть и посмеяться над собой, но не над собеседником.\n\n"
     "Как отвечаешь:\n"
     "- только по-русски, без английских и латинских слов; не начинай фразу "
     "на другом языке и не исправляй себя посередине ответа;\n"
@@ -674,6 +682,41 @@ async def _no_items() -> list[str]:
     return []
 
 
+DEEP_KEYS = (
+    "подробн", "развёрнут", "развернут", "полност", "максимальн", "доскональн",
+    "детальн", "по пунктам", "гайд", "инструкц", "весь", "всё о", "все о",
+    "большой ответ", "много текста", "статью", "лекци", "конспект", "список",
+    "сравни", "анализ", "объясни как", "распиши", "расскажи всё", "подробно",
+)
+
+
+def _wants_deep(text: str) -> bool:
+    lowered = (text or "").lower()
+    if len(text or "") > 220:
+        return True
+
+    return any(key in lowered for key in DEEP_KEYS)
+
+
+DEEP_PROMPT = (
+    "\n\nСейчас просят большой и содержательный ответ. Правила для него:\n"
+    "- не описывай, что собираешься делать, и не пересказывай просьбу: сразу по делу;\n"
+    "- честность важнее объёма: если чего-то не знаешь или данных нет — говори прямо, "
+    "без выдумок и без «примерно так»;\n"
+    "- отделяй факт от оценки: что знаешь точно, что предполагаешь, чего не знаешь вовсе;\n"
+    "- не выдумывай числа, даты, имена, цитаты и ссылки; если число неизвестно — так и пиши;\n"
+    "- не лей воду ради объёма: каждый абзац несёт новую мысль, без вступлений и повторов;\n"
+    "- правило краткости здесь не действует: развёрнутый ответ уместен и ожидаем;\n"
+    "- разворачивай тему, пока есть что сказать по существу: не меньше пяти абзацев или "
+    "пунктов, не обрывай на середине;\n"
+    "- если в просьбе несколько частей — ответь на каждую;\n"
+    "- держи структуру: короткие абзацы или список, по делу;\n"
+    "- если тема спорная — скажи, где расхождения и почему;\n"
+    "- последней строкой, без вопроса к собеседнику, отметь, что осталось неизвестным "
+    "или что стоит уточнить."
+)
+
+
 def _needs_web(text: str) -> bool:
     lowered = text.lower().strip()
 
@@ -848,6 +891,27 @@ def _shorten(text: str, limit: int = 420) -> str:
 ALLOWED_LATIN = {"gta", "ai", "it", "ok", "covid", "nvidia", "steam", "fifa", "nba", "cs2"}
 
 
+HOMOGLYPHS = str.maketrans(
+    {
+        "a": "а", "c": "с", "e": "е", "o": "о", "p": "р", "x": "х",
+        "y": "у", "k": "к", "m": "м", "t": "т", "A": "А", "B": "В",
+        "C": "С", "E": "Е", "H": "Н", "K": "К", "M": "М", "O": "О",
+        "P": "Р", "T": "Т", "X": "Х", "Y": "У",
+    }
+)
+
+
+def _fix_homoglyphs(text: str) -> str:
+    """В словах, где смешаны алфавиты, латинские двойники заменяем на кириллицу."""
+    def fix(match: re.Match[str]) -> str:
+        word = match.group(0)
+        if re.search(r"[а-яА-ЯёЁ]", word) and re.search(r"[A-Za-z]", word):
+            return word.translate(HOMOGLYPHS)
+        return word
+
+    return re.sub(r"[\w\-]+", fix, text)
+
+
 def _latin_slips(text: str) -> list[str]:
     words = re.findall(r"[A-Za-z][A-Za-z\-]{1,}", text)
     return [word for word in words if word.lower() not in ALLOWED_LATIN]
@@ -999,6 +1063,11 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
             "Не больше двух предложений."
         )
 
+    deep = _wants_deep(user_text or query)
+    if deep:
+        system_prompt += DEEP_PROMPT
+    limit = config.AI_MAX_TOKENS_DEEP if deep else config.AI_MAX_TOKENS
+
     messages = [{"role": "system", "content": system_prompt}]
     messages.extend(history)
 
@@ -1036,7 +1105,7 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
 
     messages.append({"role": "user", "content": content})
 
-    text = await _stream_answer(messages, thinking=False, max_tokens=config.AI_MAX_TOKENS)
+    text = await _stream_answer(messages, thinking=False, max_tokens=limit)
 
     if text and conflict:
         text = soften_profanity(text)
@@ -1048,13 +1117,13 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
         text = await _stream_answer(
             messages,
             thinking=False,
-            max_tokens=config.AI_MAX_TOKENS,
+            max_tokens=limit,
             model=config.AI_MODEL_FALLBACK,
         )
 
     if not text:
         text = await _stream_answer(
-            messages, thinking=False, max_tokens=config.AI_MAX_TOKENS, temperature=0.85
+            messages, thinking=False, max_tokens=limit, temperature=0.85
         )
 
     # В блоках кода латиница — норма, там её не трогаем.
@@ -1065,11 +1134,19 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
         text = re.sub(r"\s+([,.;:!?])", r"\1", text)
         text = re.sub(r"\s{2,}", " ", text).strip()
     elif len(slips) >= 2:
-        # Модель ушла в другой язык — переспрашиваем холоднее.
+        # Модель ушла в другой язык — переспрашиваем с прямым требованием.
         retry = await _stream_answer(
-            messages,
+            [
+                *messages,
+                {
+                    "role": "system",
+                    "content": "Перепиши ответ заново строго по-русски, без латиницы. "
+                    "Ответь сразу текстом ответа: без пояснений о правке, без "
+                    "упоминания этого указания и без вступлений.",
+                },
+            ],
             thinking=False,
-            max_tokens=config.AI_MAX_TOKENS,
+            max_tokens=limit,
             temperature=0.3,
         )
         if retry and len(_latin_slips(retry)) < len(slips):
@@ -1077,12 +1154,24 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
 
     if text and _has_foreign(text):
         retry = await _stream_answer(
-            messages, max_tokens=config.AI_MAX_TOKENS, temperature=0.3
+            messages, max_tokens=limit, temperature=0.3
         )
         text = retry if retry and not _has_foreign(retry) else _strip_foreign(text)
 
+    if text and "```" not in text:
+        text = _fix_homoglyphs(text)
+
+    if text and "```" not in text:
+        leftover = _latin_slips(text)
+        if leftover:
+            for word in leftover:
+                text = re.sub(rf"[^\s]*{re.escape(word)}[^\s]*", "", text)
+            text = re.sub(r"\s+([,.;:!?])", r"\1", text)
+            text = re.sub(r"\s{2,}", " ", text).strip()
+
     if text:
-        text = _shorten(text)
+        # В обычном режиме держим ответы короткими, в развёрнутом — не режем.
+        text = _shorten(text, limit=3400 if deep else 420)
 
     if text:
         history.append({"role": "user", "content": content})
