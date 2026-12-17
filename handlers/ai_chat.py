@@ -80,6 +80,11 @@ NAME_PROMPT = (
     "- без «P.S.», «Примечание», «Источник» и прочих служебных хвостов.\n\n"
     "Про мат: в чате матерятся, и ты можешь вставить мат для интонации — но спокойно "
     "и редко, не через слово и не в ответ на грубость.\n\n"
+    "Чего в ответе быть не должно ни при каких условиях:\n"
+    "- разборов собственного ответа: «Проверка», «Проверяю», «Нарушил правило», "
+    "«Исправляюсь», «Давай перепишем», «Итоговый ответ» — пишешь только сам ответ;\n"
+    "- повторного приветствия и представления, если разговор уже идёт;\n"
+    "- markdown: без звёздочек, решёток, списков и таблиц, обычный текст.\n\n"
     "Если в сообщении есть блок «Свежие данные из интернета» — это актуальные данные "
     "на сегодня (2026 год). Опирайся на них и пересказывай своими словами.\n"
     "У тебя есть поиск в интернете: никогда не говори, что у тебя нет доступа к сети "
@@ -653,7 +658,9 @@ SMALL_TALK = (
     "привет", "прив", "здарова", "здорово", "хай", "ку", "как дела", "как сам",
     "как ты", "чё как", "что как", "доброе утро", "спокойной ночи", "как жизнь",
     "кто ты", "ты кто", "как тебя зовут", "тебя зовут", "что ты умеешь",
-    "как у тебя дела", "что делаешь", "чё делаешь",
+    "как у тебя дела", "что делаешь", "чё делаешь", "расскажи что-нибудь",
+    "расскажи что нибудь", "расскажи историю", "пошути", "расскажи анекдот",
+    "мне скучно", "скучно", "ты тут", "ты здесь",
 )
 
 
@@ -717,13 +724,24 @@ DEEP_PROMPT = (
 )
 
 
+def _is_small_talk(text: str) -> bool:
+    """Болтовня без фактов: на неё в интернет не ходим."""
+    lowered = (text or "").lower().strip(" !?.,…")
+    if not lowered:
+        return True
+
+    for phrase in SMALL_TALK:
+        if re.search(rf"(?<!\w){re.escape(phrase)}(?!\w)", lowered):
+            return True
+
+    return len(lowered.split()) <= 2
+
+
 def _needs_web(text: str) -> bool:
     lowered = text.lower().strip()
 
-    tokens = set(re.findall(r"[\w\-]+", lowered))
-    for phrase in SMALL_TALK:
-        if (" " in phrase and phrase in lowered) or (" " not in phrase and phrase in tokens):
-            return False
+    if _is_small_talk(text):
+        return False
 
     if re.search(r"\d\s*[-+*/]\s*\d", text):
         return False
@@ -797,7 +815,7 @@ async def web_context(query: str) -> str:
     if wiki:
         parts.append("Справка:\n" + "\n".join(f"- {line}" for line in wiki))
 
-    page = await _top_page(search) if search else ""
+    page = await _top_page(search) if search and not parts else ""
     if page:
         parts.append("Из первой ссылки:\n" + page)
 
@@ -888,7 +906,7 @@ def _shorten(text: str, limit: int = 420) -> str:
     return " ".join(kept).strip()
 
 
-ALLOWED_LATIN = {"gta", "ai", "it", "ok", "covid", "nvidia", "steam", "fifa", "nba", "cs2"}
+ALLOWED_LATIN = {"gta", "ai", "it", "ok", "covid", "nvidia", "steam", "fifa", "nba", "cs2", "helix"}
 
 
 HOMOGLYPHS = str.maketrans(
@@ -897,6 +915,9 @@ HOMOGLYPHS = str.maketrans(
         "y": "у", "k": "к", "m": "м", "t": "т", "A": "А", "B": "В",
         "C": "С", "E": "Е", "H": "Н", "K": "К", "M": "М", "O": "О",
         "P": "Р", "T": "Т", "X": "Х", "Y": "У",
+        "n": "н", "r": "р", "s": "с", "u": "и", "i": "и",
+        "ó": "о", "á": "а", "é": "е", "í": "и", "ú": "у", "ñ": "н",
+        "à": "а", "è": "е", "ì": "и", "ò": "о", "ù": "у", "ç": "с",
     }
 )
 
@@ -913,8 +934,16 @@ def _fix_homoglyphs(text: str) -> str:
 
 
 def _latin_slips(text: str) -> list[str]:
+    """Слова на латинице, которые портят русский ответ.
+
+    Имена и бренды с большой буквы оставляем: «Tesla», «SpaceX», «iPhone» —
+    это норма, а вырезание рвёт фразу посередине.
+    """
     words = re.findall(r"[A-Za-z][A-Za-z\-]{1,}", text)
-    return [word for word in words if word.lower() not in ALLOWED_LATIN]
+    return [
+        word for word in words
+        if word.lower() not in ALLOWED_LATIN and not word[0].isupper()
+    ]
 
 
 async def _stream_answer(
@@ -924,6 +953,7 @@ async def _stream_answer(
     max_tokens: int,
     temperature: float = 0.55,
     model: str = "",
+    max_chars: int = 0,
 ) -> str:
     payload = {
         "model": model or config.AI_MODEL,
@@ -932,7 +962,7 @@ async def _stream_answer(
         "stream": True,
         "temperature": temperature,
         "top_p": 0.9,
-        "repetition_penalty": 1.15,
+        "repetition_penalty": 1.05,
         # Размышления съедают весь бюджет токенов и ответ приходит пустым.
         "chat_template_kwargs": {"enable_thinking": False},
     }
@@ -946,6 +976,7 @@ async def _stream_answer(
 
     for attempt in range(RETRIES):
         pieces: list[str] = []
+        grown = 0
         try:
             async with aiohttp.ClientSession(timeout=timeout) as session:
                 async with session.post(
@@ -982,6 +1013,12 @@ async def _stream_answer(
                             piece = (choice.get("delta") or {}).get("content")
                             if piece:
                                 pieces.append(piece)
+                                grown += len(piece)
+
+                        # Модель иногда уходит в словесную кашу на тысячи символов —
+                        # обрываем поток, как только ответ вышел за разумный размер.
+                        if max_chars and grown > max_chars:
+                            break
         except Exception:
             logger.warning("Обрыв связи с моделью (попытка %d)", attempt + 1, exc_info=True)
             await asyncio.sleep(1.5 * (attempt + 1))
@@ -998,32 +1035,194 @@ async def _stream_answer(
 
 
 PLAN_PROMPT = (
-    "Ты разбираешь одно сообщение из телеграм-чата перед ответом. "
-    "Верни ровно три строки, без вступлений:\n"
+    "Ты готовишь ответ за собеседника. Разбери одно сообщение из телеграм-чата. "
+    "Верни ровно семь строк, без вступлений и пояснений:\n"
     "Тема: о чём вообще речь в чате\n"
     "Хотят: что от тебя хотят в этом сообщении (ответ на вопрос, реакция, шутка, "
     "просто вклиниться)\n"
-    "Тон: дружеский, срач или нейтральный"
+    "Тон: дружеский, срач или нейтральный\n"
+    "Знаю: да, нет или частично — хватает ли общих знаний, чтобы ответить точно\n"
+    "Тяжело: число от 1 до 10, насколько трудно ответить хорошо\n"
+    "Поиск: да или нет — нужны ли свежие данные из интернета\n"
+    "Запрос: 2-5 слов для поиска, если поиск нужен, иначе прочерк"
+)
+
+THINK_PROMPT = (
+    "Ты обдумываешь ответ на сообщение в телеграм-чате. Собеседнику ничего не отвечай. "
+    "Коротко, до 120 слов, по пунктам:\n"
+    "1) что именно спросили и что человеку нужно;\n"
+    "2) какие факты нужны для точного ответа и каких у тебя нет;\n"
+    "3) если фактов не хватает — поисковый запрос из 2-5 слов;\n"
+    "4) главная мысль ответа одной фразой."
 )
 
 
-async def _plan(chat_tail: str, author: str, user_text: str) -> str:
+def _field(text: str, name: str) -> str:
+    match = re.search(rf"^\s*{name}\s*:\s*(.+)$", text, re.IGNORECASE | re.MULTILINE)
+    return match.group(1).strip() if match else ""
+
+
+def _parse_plan(raw: str) -> dict:
+    heavy_raw = _field(raw, "Тяжело")
+    heavy = 5
+    digits = re.search(r"\d+", heavy_raw)
+    if digits:
+        heavy = max(1, min(10, int(digits.group(0))))
+
+    knows = _field(raw, "Знаю").lower()
+    if knows.startswith("да"):
+        knows = "да"
+    elif knows.startswith("нет"):
+        knows = "нет"
+    elif knows.startswith("част"):
+        knows = "частично"
+    else:
+        knows = "частично"
+
+    search = _field(raw, "Поиск").lower().startswith("да")
+    query = _field(raw, "Запрос").strip(" .—-")
+    if query in {"-", "—", "нет", ""}:
+        query = ""
+
+    return {
+        "raw": _trim(raw, 400),
+        "topic": _field(raw, "Тема"),
+        "tone": _field(raw, "Тон").lower(),
+        "knows": knows,
+        "heavy": heavy,
+        "search": search,
+        "query": query,
+    }
+
+
+async def _plan(chat_tail: str, author: str, user_text: str) -> dict:
     message = user_text or "(пинг без текста)"
     prompt = f"Чат:\n{chat_tail or '(пусто)'}\n\nСообщение от {author}: {message}"
 
     try:
-        plan = await _stream_answer(
+        raw = await _stream_answer(
             [{"role": "system", "content": PLAN_PROMPT}, {"role": "user", "content": prompt}],
             thinking=False,
-            max_tokens=120,
+            max_tokens=200,
             temperature=0.2,
             model=config.AI_MODEL_FAST,
         )
     except Exception:
         logger.exception("Разбор сообщения не удался")
+        return _parse_plan("")
+
+    return _parse_plan(raw)
+
+
+async def _think(chat_tail: str, author: str, user_text: str, plan: dict) -> str:
+    """Второй, более долгий проход: модель думает, прежде чем отвечать."""
+    message = user_text or "(пинг без текста)"
+    prompt = (
+        f"Чат:\n{chat_tail or '(пусто)'}\n\n"
+        f"Сообщение от {author}: {message}\n\n"
+        f"Черновой разбор:\n{plan.get('raw') or '(нет)'}"
+    )
+
+    try:
+        thought = await _stream_answer(
+            [{"role": "system", "content": THINK_PROMPT}, {"role": "user", "content": prompt}],
+            thinking=True,
+            max_tokens=config.AI_REASONING_BUDGET,
+            temperature=0.3,
+            model=config.AI_MODEL,
+        )
+        if not thought:
+            thought = await _stream_answer(
+                [{"role": "system", "content": THINK_PROMPT}, {"role": "user", "content": prompt}],
+                thinking=False,
+                max_tokens=400,
+                temperature=0.3,
+                model=config.AI_MODEL_FAST,
+            )
+    except Exception:
+        logger.exception("Обдумывание не удалось")
         return ""
 
-    return _trim(plan, 300)
+    return _trim(thought, 700)
+
+
+META_MARKERS = (
+    "проверка:", "проверяю:", "проверка правил", "давай перепишем",
+    "перепишем полностью", "исправляюсь", "подожди, я", "нарушил правило",
+    "давай заново", "итоговый ответ:", "финальный ответ:", "вот исправленный",
+)
+
+
+def _degenerate(text: str) -> bool:
+    words = re.findall(r"[\w\-]+", text.lower())
+    if len(words) < 40:
+        return False
+    if len(words) > 120 and len(set(words)) / len(words) < 0.35:
+        return True
+
+    run = 1
+    for left, right in zip(words, words[1:]):
+        run = run + 1 if left == right else 1
+        if run >= 5:
+            return True
+
+    for chunk in re.split(r"[.!?…\n]", text):
+        if len(chunk.split()) > 60:
+            return True
+
+    return False
+
+
+SELF_FIX = re.compile(
+    r"(?:^|(?<=[.!?…\s]))(?:нет,\s*(?:сорвался|ошибся|не так)|ой,\s*нет|стоп[,!]|"
+    r"сорвался[,.]|не так написал|я ошибся)[^.?!…]*[.?!…]?",
+    re.IGNORECASE,
+)
+
+
+def _clean_answer(text: str) -> str:
+    """Убирает самопроверки модели и мусорные хвосты."""
+    if not text:
+        return ""
+
+    text = text.replace("。", ".").replace("，", ",").replace("！", "!").replace("？", "?")
+    text = SELF_FIX.sub(" ", text)
+    text = re.sub(r"\s{2,}", " ", text).strip()
+
+    lowered = text.lower()
+    cut = 0
+    for marker in META_MARKERS:
+        index = lowered.rfind(marker)
+        if index > len(text) * 0.25:
+            cut = max(cut, index + len(marker))
+    if cut:
+        text = text[cut:].lstrip(" :*\n-—")
+
+    lines = []
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped:
+            continue
+        if re.match(r"^\**\s*(проверка|проверяю|итоговый ответ|финальный ответ)\b", stripped, re.I):
+            continue
+        if re.match(r"^[-*]\s*(только русский|нет встречного|не заканчиваю|коротко, по существу|"
+                    r"персонаж|markdown|формат)", stripped, re.I):
+            continue
+        lines.append(stripped)
+
+    text = "\n".join(lines).strip()
+
+    sentences = re.split(r"(?<=[.!?…])(?=\s*[А-ЯЁA-Z])", text)
+    kept: list[str] = []
+    seen: set[str] = set()
+    for sentence in sentences:
+        key = sentence.strip().lower()
+        if key and key in seen:
+            continue
+        seen.add(key)
+        kept.append(sentence)
+
+    return "".join(kept).strip()
 
 
 async def ask_model(chat_id: int, user_text: str, author: str) -> str:
@@ -1037,11 +1236,12 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
     chat_tail = "\n".join(recent[-RECENT_IN_PROMPT:])
 
     plan = await _plan(chat_tail, author, user_text)
+    plan_text = plan["raw"]
 
     conflict = bool(
-        (plan and re.search(r"срач|агресс|конфликт|оскорб|руга", plan, re.IGNORECASE))
-        or re.search(
-            r"нахуй|похуй|нихуя|хуй|бля|пизд|ебан|заеб|дебил|мудак|идиот|дурак|заткн",
+        re.search(
+            r"\b(?:ты|вы)\s+(?:тупой|тупая|тупые|дебил|идиот|дурак|мудак|чмо|лох)\b"
+            r"|\bзаткнись\b|\bиди нахуй\b",
             chat_tail,
             re.IGNORECASE,
         )
@@ -1085,7 +1285,24 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
         messages[0]["content"] = system_prompt
     limit = config.AI_MAX_TOKENS_DEEP if deep else config.AI_MAX_TOKENS
 
-    context = await web_context(query) if _needs_web(query) else ""
+    # Трудный вопрос — думаем дольше, прежде чем отвечать.
+    thought = ""
+    if plan["heavy"] >= 7 or plan["knows"] == "нет":
+        thought = await _think(chat_tail, author, user_text, plan)
+
+    # Не знаем или нужны свежие данные — идём в интернет, даже без ключевых слов.
+    need_search = config.AI_WEB_ENABLED and not _is_small_talk(query) and (
+        plan["search"] or plan["knows"] == "нет" or _needs_web(query)
+    )
+    search_query = plan["query"] if len(plan["query"].split()) >= 2 else _search_query(query)
+    context = ""
+    if need_search:
+        context = await web_context(search_query or query)
+        if not context:
+            # Первый запрос пустой — пробуем короткий, он чаще попадает.
+            simplified = " ".join((search_query or query).split()[:3])
+            if simplified and simplified != (search_query or query):
+                context = await web_context(simplified)
 
     if user_text:
         content = f"{author}: {user_text}"
@@ -1096,17 +1313,51 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
         )
     if chat_tail:
         content = f"{content}\n\nПоследние сообщения в чате:\n{chat_tail}"
-    if plan:
-        content = f"{content}\n\nРазбор перед ответом:\n{plan}"
+    if plan_text:
+        content = f"{content}\n\nРазбор перед ответом:\n{plan_text}"
+    if thought:
+        content = f"{content}\n\nКак ты обдумал ответ (собеседнику это не показывай):\n{thought}"
     if context:
         content = (
             f"{content}\n\n{context}\n\n"
             "Ответь по этим свежим данным и не говори, что твои знания ограничены."
         )
+    elif need_search:
+        content = (
+            f"{content}\n\nСвежих данных по теме найти не удалось. Скажи коротко, "
+            "что свежего ничего не нашлось, и ответь из общих знаний, не выдумывая "
+            "чисел, дат и цитат."
+        )
 
     messages.append({"role": "user", "content": content})
 
-    text = await _stream_answer(messages, thinking=False, max_tokens=limit)
+    # Короткий ответ по умолчанию: и быстрее, и модель меньше срывается в кашу.
+    answer_tokens = limit if deep else min(limit, 260)
+    answer_chars = 0 if deep else 1200
+    text = _clean_answer(await _stream_answer(
+        messages, thinking=False, max_tokens=answer_tokens, max_chars=answer_chars
+    ))
+
+    if not text or _degenerate(text):
+        # Самопроверки и словесная каша — переспрашиваем один раз строго.
+        logger.warning("Пустой или мусорный ответ, переспрашиваю")
+        text = _clean_answer(await _stream_answer(
+            [
+                *messages,
+                {
+                    "role": "system",
+                    "content": "Ответь только самим ответом: одно-два предложения, "
+                    "обычный текст, без markdown, без разбора своих правил, "
+                    "без слов «Проверка», «Подожди», «Исправляюсь».",
+                },
+            ],
+            thinking=False,
+            max_tokens=answer_tokens,
+            max_chars=answer_chars,
+            temperature=0.3,
+        ))
+    if text and _degenerate(text):
+        text = ""
 
     if text and conflict:
         text = soften_profanity(text)
@@ -1118,13 +1369,18 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
         text = await _stream_answer(
             messages,
             thinking=False,
-            max_tokens=limit,
+            max_tokens=answer_tokens,
+            max_chars=answer_chars,
             model=config.AI_MODEL_FALLBACK,
         )
 
     if not text:
         text = await _stream_answer(
-            messages, thinking=False, max_tokens=limit, temperature=0.85
+            messages,
+            thinking=False,
+            max_tokens=answer_tokens,
+            max_chars=answer_chars,
+            temperature=0.85,
         )
 
     # В блоках кода латиница — норма, там её не трогаем.
