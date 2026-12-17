@@ -496,16 +496,28 @@ async def _golden_rain_worker(
 
 # Обработчики активности и перекати-поля будут подключены
 # в фоновой задаче приложения после регистрации роутеров.
+_size_failures: dict[int, float] = {}
+_SIZE_RETRY_SECONDS = 3600.0
+
+
 async def spawn_tumbleweed(bot, chat_id: int) -> bool:
+    failed_at = _size_failures.get(chat_id)
+    if failed_at is not None and now() - failed_at < _SIZE_RETRY_SECONDS:
+        return False
+
     try:
         member_count = await bot.get_chat_member_count(chat_id)
     except Exception as error:
+        _size_failures[chat_id] = now()
         logger.info(
-            "Не подтверждён размер группы %s (%s); перекати-поле не создаётся",
+            "Не подтверждён размер группы %s (%s); перекати-поле не создаётся, "
+            "повторю через час",
             chat_id,
             error,
         )
         return False
+
+    _size_failures.pop(chat_id, None)
 
     if member_count < 30:
         return False

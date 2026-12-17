@@ -1,0 +1,16 @@
+[package]
+name = "helix-control"
+version = "1.0.0"
+edition = "2021"
+description = "Пульт управления ботом"
+
+[dependencies]
+eframe = { version = "0.38", default-features = false, features = ["glow", "default_fonts", "x11", "wayland"] }
+ureq = { version = "3", features = ["json"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true

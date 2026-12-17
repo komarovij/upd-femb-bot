@@ -24,3 +24,4 @@ run/facts.txt
 dist_win/
 build_win/
 webapp/*.exe
+control/rust/target/
