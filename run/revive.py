@@ -140,6 +140,10 @@ def main() -> int:
         log("цепь выключена флагом run/CHAIN_OFF")
         return 0
 
+    if (BASE / "run" / "BOT_OFF").exists():
+        log("бот выключен с пульта флагом run/BOT_OFF — не поднимаю")
+        return 0
+
     code = http_code(PUBLIC_HEALTH)
     alive = local_alive()
     log(f"проверка: снаружи {code}, бот локально {'жив' if alive else 'мёртв'}")
