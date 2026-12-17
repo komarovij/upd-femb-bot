@@ -11,10 +11,11 @@ snapshot() {
   api=$(pid "[u]vicorn api.app")
   sup=$(pid "[r]un/supervise.sh")
   wd=$(pid "[r]un/watchdog.sh")
+  ka=$(pid "[r]un/keepalive.sh")
 }
 
 snapshot
-if [ -z "$sup" ] || [ -z "$bot" ] || [ -z "$api" ] || [ -z "$wd" ]; then
+if [ -z "$sup" ] || [ -z "$bot" ] || [ -z "$api" ] || [ -z "$wd" ] || [ -z "$ka" ]; then
   bash run/ensure.sh
   if [ -z "$wd" ]; then
     setsid nohup ./run/watchdog.sh >/dev/null 2>&1 </dev/null &
@@ -25,6 +26,6 @@ fi
 
 errs=$(tail -n 300 run/logs/bot.log 2>/dev/null | grep -c "Traceback\|ИИ ответил")
 
-echo "$(date -Is) bot=${bot:-НЕТ} api=${api:-НЕТ} supervise=${sup:-НЕТ} watchdog=${wd:-НЕТ} ошибок_в_хвосте=${errs}"
+echo "$(date -Is) bot=${bot:-НЕТ} api=${api:-НЕТ} supervise=${sup:-НЕТ} watchdog=${wd:-НЕТ} keepalive=${ka:-НЕТ} ошибок_в_хвосте=${errs}"
 
-[ -n "$bot" ] && [ -n "$api" ] && [ -n "$sup" ] && [ -n "$wd" ]
+[ -n "$bot" ] && [ -n "$api" ] && [ -n "$sup" ] && [ -n "$wd" ] && [ -n "$ka" ]
