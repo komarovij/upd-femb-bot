@@ -15,6 +15,7 @@ from fastapi import APIRouter, Header, HTTPException, Query, status
 BASE_DIR = Path(__file__).resolve().parent.parent
 LOGS = BASE_DIR / "run" / "logs"
 DISABLED = BASE_DIR / "run" / "DISABLED"
+BOT_OFF = BASE_DIR / "run" / "BOT_OFF"
 BOT_LOG = LOGS / "bot.log"
 
 router = APIRouter(prefix="/api/control", tags=["control"])
@@ -109,7 +110,7 @@ async def status_view(x_control_token: str | None = Header(default=None)) -> dic
         "pids": pids,
         "alive": {name: pid is not None for name, pid in pids.items()},
         "healthy": all(pid is not None for pid in pids.values()),
-        "paused": DISABLED.exists(),
+        "paused": BOT_OFF.exists(),
         "last_update": int(last) if last else None,
         "last_update_age": int(time.time() - last) if last else None,
         "errors_in_tail": _tail_errors(),
@@ -193,18 +194,18 @@ async def _stop_all() -> None:
         await asyncio.sleep(0.3)
 
 
+async def _kill_bot() -> None:
+    subprocess.run(["pkill", "-f", "[b]ot.py"], timeout=10)
+
+
 async def _delayed_stop() -> None:
-    await asyncio.sleep(1.5)
-    await _stop_all()
+    await asyncio.sleep(0.3)
+    await _kill_bot()
 
 
 async def _delayed_restart() -> None:
-    await asyncio.sleep(1.5)
-    await _stop_all()
-    if DISABLED.exists():
-        DISABLED.unlink()
-    await asyncio.sleep(1)
-    await _run("bash run/ensure.sh")
+    await asyncio.sleep(0.3)
+    await _kill_bot()
 
 
 @router.post("/action")
@@ -216,29 +217,35 @@ async def action_view(
     action = action.strip().lower()
 
     if action == "start":
-        if DISABLED.exists():
-            DISABLED.unlink()
+        for flag in (DISABLED, BOT_OFF):
+            if flag.exists():
+                flag.unlink()
         await _run("bash run/ensure.sh")
         return {"ok": True, "action": action, "running": _running_tasks()}
 
     if action == "stop":
-        # Ответ должен уйти раньше, чем мы убьём сам API.
+        # Гасим только бота: сам пульт должен остаться на связи.
+        BOT_OFF.touch()
+        if DISABLED.exists():
+            DISABLED.unlink()
         asyncio.create_task(_delayed_stop())
         return {"ok": True, "action": action, "running": _running_tasks()}
 
     if action == "restart":
-        if DISABLED.exists():
-            DISABLED.unlink()
+        for flag in (DISABLED, BOT_OFF):
+            if flag.exists():
+                flag.unlink()
         asyncio.create_task(_delayed_restart())
         return {"ok": True, "action": action, "running": _running_tasks()}
 
     if action == "autostart_on":
-        if DISABLED.exists():
-            DISABLED.unlink()
+        if BOT_OFF.exists():
+            BOT_OFF.unlink()
         return {"ok": True, "action": action, "paused": False}
 
     if action == "autostart_off":
-        DISABLED.touch()
+        # Бот работает, но после падения не поднимется сам.
+        BOT_OFF.touch()
         return {"ok": True, "action": action, "paused": True}
 
     raise HTTPException(

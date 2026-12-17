@@ -102,7 +102,10 @@ while :; do
 
   case " $SERVICES " in
     *" bot "*)
-      if [ -z "$BOT_PID" ] || ! kill -0 "$BOT_PID" 2>/dev/null; then
+      # run/BOT_OFF — бота выключили с пульта: не поднимаем его обратно.
+      if [ -f run/BOT_OFF ]; then
+        :
+      elif [ -z "$BOT_PID" ] || ! kill -0 "$BOT_PID" 2>/dev/null; then
         log "bot not running, restarting"
         sleep 5
         start_bot
