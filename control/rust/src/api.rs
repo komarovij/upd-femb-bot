@@ -40,6 +40,12 @@ fn num(value: &Value, key: &str) -> f64 {
     value.get(key).and_then(Value::as_f64).unwrap_or(0.0)
 }
 
+#[derive(Clone, Debug)]
+pub struct ChatInfo {
+    pub chat_id: i64,
+    pub chat_type: String,
+}
+
 
 pub struct Client {
     pub host: String,
@@ -75,6 +81,66 @@ impl Client {
             .send_empty()
             .map(|_| ())
             .map_err(|error| error.to_string())
+    }
+
+    fn post_json(&self, path: &str, body: &Value) -> Result<Value, String> {
+        let url = format!("{}{}", self.host, path);
+        let mut response = ureq::post(&url)
+            .header("X-Control-Token", &self.token)
+            .header("Content-Type", "application/json")
+            .send_json(body.clone())
+            .map_err(|error| error.to_string())?;
+        let text = response
+            .body_mut()
+            .read_to_string()
+            .map_err(|error| error.to_string())?;
+        serde_json::from_str(&text).map_err(|error| error.to_string())
+    }
+
+    pub fn chats(&self) -> Result<Vec<ChatInfo>, String> {
+        let value = self.get("/api/control/chats")?;
+        let chats = value
+            .get("chats")
+            .and_then(Value::as_array)
+            .map(|items| {
+                items
+                    .iter()
+                    .filter_map(|item| {
+                        Some(ChatInfo {
+                            chat_id: item.get("chat_id")?.as_i64()?,
+                            chat_type: item
+                                .get("chat_type")
+                                .and_then(Value::as_str)
+                                .unwrap_or_default()
+                                .to_string(),
+                        })
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        Ok(chats)
+    }
+
+    pub fn say(&self, chat_id: &str, text: &str) -> Result<String, String> {
+        let body = serde_json::json!({ "chat_id": chat_id, "text": text });
+        let value = self.post_json("/api/control/say", &body)?;
+        if value.get("ok").and_then(Value::as_bool).unwrap_or(false) {
+            let message_id = value
+                .get("message_id")
+                .and_then(Value::as_i64)
+                .unwrap_or_default();
+            let chat = value
+                .get("chat")
+                .and_then(Value::as_str)
+                .unwrap_or(chat_id);
+            Ok(format!("ушло в «{chat}», id {message_id}"))
+        } else {
+            Err(value
+                .get("error")
+                .and_then(Value::as_str)
+                .unwrap_or("Telegram не ответил")
+                .to_string())
+        }
     }
 
     pub fn snapshot(&self) -> Result<Snapshot, String> {

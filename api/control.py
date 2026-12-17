@@ -9,8 +9,11 @@ import subprocess
 import time
 from pathlib import Path
 
+import aiohttp
 import psutil
 from fastapi import APIRouter, Header, HTTPException, Query, status
+
+from config import BOT_TOKEN
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 LOGS = BASE_DIR / "run" / "logs"
@@ -260,3 +263,64 @@ async def action_view(
         status_code=status.HTTP_400_BAD_REQUEST,
         detail="Неизвестное действие",
     )
+
+
+@router.get("/chats")
+async def chats_view(x_control_token: str | None = Header(default=None)) -> dict:
+    """Свежие чаты из базы: чтобы не выдумывать chat_id руками."""
+    _check(x_control_token)
+    from database import connect
+
+    async with connect() as db:
+        async with db.execute(
+            """
+            SELECT chat_id, chat_type, last_activity
+            FROM chats
+            ORDER BY last_activity DESC
+            LIMIT 30
+            """
+        ) as cursor:
+            rows = await cursor.fetchall()
+    return {
+        "chats": [
+            {"chat_id": row[0], "chat_type": row[1], "last_activity": row[2]}
+            for row in rows
+        ]
+    }
+
+
+@router.post("/say")
+async def say_view(
+    payload: dict, x_control_token: str | None = Header(default=None)
+) -> dict:
+    """Отправка сообщения от лица бота: пульт пишет в чат вместо владельца."""
+    _check(x_control_token)
+    text = str(payload.get("text") or "").strip()
+    chat_id = payload.get("chat_id")
+    if not text:
+        raise HTTPException(status_code=400, detail="Пустой текст")
+    if chat_id in (None, ""):
+        raise HTTPException(status_code=400, detail="Не указан chat_id")
+    if not BOT_TOKEN:
+        raise HTTPException(status_code=503, detail="BOT_TOKEN не задан на хосте")
+
+    body: dict = {"chat_id": chat_id, "text": text}
+    parse_mode = str(payload.get("parse_mode") or "").strip()
+    if parse_mode:
+        body["parse_mode"] = parse_mode
+
+    url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
+    timeout = aiohttp.ClientTimeout(total=20)
+    async with aiohttp.ClientSession(timeout=timeout) as session:
+        async with session.post(url, json=body) as response:
+            data = await response.json(content_type=None)
+
+    if not data.get("ok"):
+        return {"ok": False, "error": data.get("description", "Telegram отказал")}
+    message = data.get("result") or {}
+    chat = message.get("chat") or {}
+    return {
+        "ok": True,
+        "message_id": message.get("message_id"),
+        "chat": chat.get("title") or chat.get("username") or str(chat_id),
+    }

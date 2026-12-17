@@ -669,39 +669,41 @@ async def bonus_check_callback(
     user_id = callback.from_user.id
     current_time = now()
 
+    # Канал не настроен — не блокируем бонус проверкой, которой некуда идти.
     channel = CHANNEL_USERNAME.strip()
-    if not channel.startswith("@") and not channel.startswith("-100"):
-        channel = f"@{channel}"
+    if channel:
+        if not channel.startswith("@") and not channel.startswith("-100"):
+            channel = f"@{channel}"
 
-    try:
-        member = await callback.bot.get_chat_member(
-            chat_id=channel,
-            user_id=user_id,
-        )
-        logger.info("Подписка проверена: user=%s, channel=%s, status=%s", user_id, channel, member.status)
-    except Exception as e:
-        logger.error("Ошибка проверки подписки: user=%s, channel=%s, err=%s", user_id, channel, e)
-        await answer_callback(
-            callback,
-            f"Не удалось проверить подписку на {channel}. Убедитесь, что бот добавлен в канал!",
-            alert=True,
-        )
-        return
+        try:
+            member = await callback.bot.get_chat_member(
+                chat_id=channel,
+                user_id=user_id,
+            )
+            logger.info("Подписка проверена: user=%s, channel=%s, status=%s", user_id, channel, member.status)
+        except Exception as e:
+            logger.error("Ошибка проверки подписки: user=%s, channel=%s, err=%s", user_id, channel, e)
+            await answer_callback(
+                callback,
+                f"Не удалось проверить подписку на {channel}. Убедитесь, что бот добавлен в канал!",
+                alert=True,
+            )
+            return
 
-    status_str = str(getattr(member.status, "value", member.status)).lower()
+        status_str = str(getattr(member.status, "value", member.status)).lower()
 
-    if status_str not in {
-        "creator",
-        "administrator",
-        "member",
-        "restricted",
-    }:
-        await answer_callback(
-            callback,
-            "Сначала подпишись на канал 💖",
-            alert=True,
-        )
-        return
+        if status_str not in {
+            "creator",
+            "administrator",
+            "member",
+            "restricted",
+        }:
+            await answer_callback(
+                callback,
+                "Сначала подпишись на канал 💖",
+                alert=True,
+            )
+            return
 
     async with transaction() as db:
         async with db.execute(

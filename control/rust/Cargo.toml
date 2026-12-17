@@ -8,6 +8,9 @@ description = "Пульт управления ботом"
 eframe = { version = "0.38", default-features = false, features = ["glow", "default_fonts", "x11", "wayland"] }
 ureq = { version = "3", features = ["json"] }
 serde_json = "1"
+arboard = "3"
+tray-icon = "0.19"
+muda = "0.15"
 
 [profile.release]
 opt-level = "z"

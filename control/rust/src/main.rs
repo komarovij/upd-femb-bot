@@ -4,7 +4,8 @@
 mod api;
 mod theme;
 
-use api::{Client, Snapshot};
+use api::{ChatInfo, Client, Snapshot};
+use arboard::Clipboard;
 use eframe::egui::{
     self, Align, Align2, Color32, CornerRadius, FontId, Layout, RichText, Sense, Stroke, Vec2,
 };
@@ -17,13 +18,94 @@ use theme::*;
 enum Msg {
     Snapshot(Result<Snapshot, String>),
     Action(Result<String, String>),
+    Chats(Result<Vec<ChatInfo>, String>),
+    Say(Result<String, String>),
 }
 
 #[derive(PartialEq, Clone, Copy)]
 enum Tab {
     Overview,
     Services,
+    Fun,
     Log,
+}
+
+fn stamp() -> String {
+    let secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|value| value.as_secs())
+        .unwrap_or(0);
+    let hours = (secs / 3600 + 3) % 24;
+    let minutes = (secs / 60) % 60;
+    let seconds = secs % 60;
+    format!("{hours:02}:{minutes:02}:{seconds:02}")
+}
+
+fn paste_into(target: &mut String) {
+    if let Ok(mut clipboard) = Clipboard::new() {
+        if let Ok(text) = clipboard.get_text() {
+            target.push_str(text.trim());
+        }
+    }
+}
+
+fn tray_image() -> tray_icon::Icon {
+    const SIZE: u32 = 32;
+    let mut rgba = vec![0u8; (SIZE * SIZE * 4) as usize];
+    let center = (SIZE as f32 - 1.0) / 2.0;
+    for y in 0..SIZE {
+        for x in 0..SIZE {
+            let dx = (x as f32 - center).abs();
+            let dy = (y as f32 - center).abs();
+            if dx + dy < 13.0 {
+                let index = ((y * SIZE + x) * 4) as usize;
+                rgba[index] = 0x4c;
+                rgba[index + 1] = 0xc2;
+                rgba[index + 2] = 0xff;
+                rgba[index + 3] = 255;
+            }
+        }
+    }
+    tray_icon::Icon::from_rgba(rgba, SIZE, SIZE).expect("иконка трея")
+}
+
+#[cfg(target_os = "windows")]
+fn start_tray(ctx: egui::Context) -> Option<tray_icon::TrayIcon> {
+    use muda::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
+
+    let menu = Menu::new();
+    let open_item = MenuItem::new("Открыть пульт", true, None);
+    let quit_item = MenuItem::new("Выход", true, None);
+    menu.append_items(&[&open_item, &PredefinedMenuItem::separator(), &quit_item])
+        .ok()?;
+    let open_id = open_item.id().clone();
+    let quit_id = quit_item.id().clone();
+    let menu_ctx = ctx.clone();
+    MenuEvent::set_event_handler(Some(move |event: MenuEvent| {
+        if event.id == open_id {
+            menu_ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
+            menu_ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+            menu_ctx.request_repaint();
+        } else if event.id == quit_id {
+            std::process::exit(0);
+        }
+    }));
+
+    let click_ctx = ctx.clone();
+    tray_icon::TrayIconEvent::set_event_handler(Some(move |event| {
+        if matches!(event, tray_icon::TrayIconEvent::DoubleClick { .. }) {
+            click_ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
+            click_ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+            click_ctx.request_repaint();
+        }
+    }));
+
+    tray_icon::TrayIconBuilder::new()
+        .with_menu(Box::new(menu))
+        .with_tooltip("Helix Control")
+        .with_icon(tray_image())
+        .build()
+        .ok()
 }
 
 struct App {
@@ -42,6 +124,11 @@ struct App {
     sender: Sender<Msg>,
     receiver: Receiver<Msg>,
     config: PathBuf,
+    chat_id: String,
+    fun_text: String,
+    console: Vec<(String, String, bool)>,
+    chats: Vec<ChatInfo>,
+    tray: Option<tray_icon::TrayIcon>,
 }
 
 fn config_path() -> PathBuf {
@@ -69,10 +156,19 @@ impl App {
             .and_then(|value| value.as_str())
             .unwrap_or_default()
             .to_string();
+        let chat_id = saved
+            .get("chat_id")
+            .and_then(|value| value.as_str())
+            .unwrap_or_default()
+            .to_string();
 
         let token_is_empty = token.is_empty();
         let client = Arc::new(Mutex::new(Client::new(&host, &token)));
         let (sender, receiver) = channel();
+        #[cfg(target_os = "windows")]
+        let tray = start_tray(cc.egui_ctx.clone());
+        #[cfg(not(target_os = "windows"))]
+        let tray: Option<tray_icon::TrayIcon> = None;
 
         let worker_client = Arc::clone(&client);
         let worker_sender = sender.clone();
@@ -105,11 +201,60 @@ impl App {
             sender,
             receiver,
             config,
+            chat_id,
+            fun_text: String::new(),
+            console: Vec::new(),
+            chats: Vec::new(),
+            tray,
         }
     }
 
+    fn load_chats(&mut self) {
+        let client = Arc::clone(&self.client);
+        let sender = self.sender.clone();
+        std::thread::spawn(move || {
+            let result = {
+                let guard = client.lock().unwrap();
+                guard.chats()
+            };
+            let _ = sender.send(Msg::Chats(result));
+        });
+    }
+
+    fn send_as_bot(&mut self) {
+        let text = self.fun_text.trim().to_string();
+        let chat_id = self.chat_id.trim().to_string();
+        if text.is_empty() {
+            self.console
+                .push((stamp(), "нечего отправлять".into(), false));
+            return;
+        }
+        if chat_id.is_empty() {
+            self.console
+                .push((stamp(), "сначала укажи чат".into(), false));
+            return;
+        }
+        self.console
+            .push((stamp(), format!("→ {chat_id}: {text}"), true));
+        self.busy = Some("say");
+        let client = Arc::clone(&self.client);
+        let sender = self.sender.clone();
+        std::thread::spawn(move || {
+            let result = {
+                let guard = client.lock().unwrap();
+                guard.say(&chat_id, &text)
+            };
+            let _ = sender.send(Msg::Say(result));
+        });
+        self.fun_text.clear();
+    }
+
     fn save_config(&self) {
-        let body = serde_json::json!({ "host": self.host, "token": self.token });
+        let body = serde_json::json!({
+            "host": self.host,
+            "token": self.token,
+            "chat_id": self.chat_id,
+        });
         let _ = std::fs::write(&self.config, body.to_string());
     }
 
@@ -167,6 +312,24 @@ impl App {
                 Msg::Action(Err(problem)) => {
                     self.busy = None;
                     self.toast = Some((format!("Не вышло: {problem}"), false, Instant::now()));
+                }
+                Msg::Chats(Ok(chats)) => {
+                    let count = chats.len();
+                    self.chats = chats;
+                    self.console
+                        .push((stamp(), format!("чатов в списке: {count}"), true));
+                }
+                Msg::Chats(Err(problem)) => self
+                    .console
+                    .push((stamp(), format!("чаты не пришли: {problem}"), false)),
+                Msg::Say(Ok(report)) => {
+                    self.busy = None;
+                    self.console.push((stamp(), report, true));
+                }
+                Msg::Say(Err(problem)) => {
+                    self.busy = None;
+                    self.console
+                        .push((stamp(), format!("не ушло: {problem}"), false));
                 }
             }
         }
@@ -285,6 +448,14 @@ impl eframe::App for App {
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.pump();
+
+        // Крестик сворачивает пульт в трей, а не убивает его.
+        if self.tray.is_some() && ui.ctx().input(|input| input.viewport().close_requested()) {
+            ui.ctx()
+                .send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            ui.ctx()
+                .send_viewport_cmd(egui::ViewportCommand::Visible(false));
+        }
         ui.ctx().request_repaint_after(Duration::from_millis(500));
 
         egui::Panel::left("rail")
@@ -303,6 +474,7 @@ impl eframe::App for App {
                 for (tab, title) in [
                     (Tab::Overview, "Обзор"),
                     (Tab::Services, "Сервисы"),
+                    (Tab::Fun, "Приколы"),
                     (Tab::Log, "Журнал"),
                 ] {
                     let selected = self.tab == tab;
@@ -412,6 +584,7 @@ impl eframe::App for App {
                     let title = match self.tab {
                         Tab::Overview => "Обзор",
                         Tab::Services => "Сервисы",
+                        Tab::Fun => "Приколы",
                         Tab::Log => "Журнал",
                     };
                     ui.label(RichText::new(title).size(20.0).strong().color(TEXT));
@@ -438,19 +611,34 @@ impl eframe::App for App {
                         ui.add_space(4.0);
                         ui.horizontal(|ui| {
                             ui.label(RichText::new("Адрес").color(MUTED));
-                            ui.add(
+                            let field = ui.add(
                                 egui::TextEdit::singleline(&mut self.host)
-                                    .desired_width((ui.available_width() - 90.0).max(120.0))
+                                    .desired_width((ui.available_width() - 170.0).max(120.0))
                                     .hint_text("https://…"),
                             );
+                            let hotkey = field.has_focus()
+                                && ui.input(|input| {
+                                    input.key_pressed(egui::Key::V) && input.modifiers.command
+                                });
+                            if ui.button("Вставить").clicked() || hotkey {
+                                paste_into(&mut self.host);
+                            }
                         });
                         ui.horizontal(|ui| {
                             ui.label(RichText::new("Ключ").color(MUTED));
-                            ui.add(
+                            let field = ui.add(
                                 egui::TextEdit::singleline(&mut self.token)
-                                    .desired_width((ui.available_width() - 90.0).max(120.0))
-                                    .password(true),
+                                    .desired_width((ui.available_width() - 170.0).max(120.0))
+                                    .password(false)
+                                    .hint_text("ключ из .env"),
                             );
+                            let hotkey = field.has_focus()
+                                && ui.input(|input| {
+                                    input.key_pressed(egui::Key::V) && input.modifiers.command
+                                });
+                            if ui.button("Вставить").clicked() || hotkey {
+                                paste_into(&mut self.token);
+                            }
                         });
                         ui.horizontal(|ui| {
                             if ui
@@ -700,6 +888,100 @@ impl eframe::App for App {
                             }
                         });
                     }
+                    Tab::Fun => {
+                        card(ui, |ui| {
+                            ui.label(RichText::new("КУДА ПИСАТЬ").size(10.0).color(FAINT));
+                            ui.add_space(4.0);
+                            ui.horizontal(|ui| {
+                                ui.add(
+                                    egui::TextEdit::singleline(&mut self.chat_id)
+                                        .desired_width(260.0)
+                                        .hint_text("-100… или @username"),
+                                );
+                                if ui.button("Список чатов").clicked() {
+                                    self.load_chats();
+                                }
+                                if !self.chats.is_empty() {
+                                    ui.label(
+                                        RichText::new(format!("нашлось {}", self.chats.len()))
+                                            .size(10.5)
+                                            .color(FAINT),
+                                    );
+                                }
+                            });
+                            if !self.chats.is_empty() {
+                                ui.add_space(6.0);
+                                let chats = self.chats.clone();
+                                ui.horizontal_wrapped(|ui| {
+                                    for chat in chats.iter().take(14) {
+                                        let label = format!("{}", chat.chat_id);
+                                        if ui.small_button(label).clicked() {
+                                            self.chat_id = chat.chat_id.to_string();
+                                        }
+                                    }
+                                });
+                            }
+                        });
+
+                        ui.add_space(4.0);
+                        card(ui, |ui| {
+                            ui.label(RichText::new("ЧТО СКАЗАТЬ").size(10.0).color(FAINT));
+                            ui.add_space(4.0);
+                            ui.add(
+                                egui::TextEdit::multiline(&mut self.fun_text)
+                                    .desired_rows(4)
+                                    .desired_width(f32::INFINITY)
+                                    .hint_text("сообщение от лица бота…"),
+                            );
+                            ui.add_space(6.0);
+                            ui.horizontal(|ui| {
+                                if action_button(
+                                    ui,
+                                    210.0,
+                                    "ОТПРАВИТЬ КАК БОТ",
+                                    ACCENT,
+                                    self.busy == Some("say"),
+                                ) {
+                                    self.send_as_bot();
+                                }
+                                if ui.button("Вставить").clicked() {
+                                    paste_into(&mut self.fun_text);
+                                }
+                                if ui.button("Очистить").clicked() {
+                                    self.fun_text.clear();
+                                }
+                            });
+                        });
+
+                        ui.add_space(4.0);
+                        card(ui, |ui| {
+                            ui.label(RichText::new("КОНСОЛЬ").size(10.0).color(FAINT));
+                            ui.add_space(4.0);
+                            egui::ScrollArea::vertical()
+                                .stick_to_bottom(true)
+                                .auto_shrink([false, false])
+                                .max_height(190.0)
+                                .show(ui, |ui| {
+                                    if self.console.is_empty() {
+                                        ui.label(
+                                            RichText::new(
+                                                "пусто: напиши текст и нажми «Отправить как бот»",
+                                            )
+                                            .size(11.0)
+                                            .color(MUTED),
+                                        );
+                                    }
+                                    for (time, text, good) in &self.console {
+                                        ui.label(
+                                            RichText::new(format!("{time}  {text}"))
+                                                .monospace()
+                                                .size(11.0)
+                                                .color(if *good { MUTED } else { BAD }),
+                                        );
+                                    }
+                                });
+                        });
+                    }
                     Tab::Log => {
                         card(ui, |ui| {
                             ui.label(RichText::new("ХВОСТ ЖУРНАЛА").size(10.0).color(FAINT));
@@ -780,7 +1062,10 @@ fn card<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
         .stroke(Stroke::new(1.0, BORDER))
         .corner_radius(CornerRadius::same(12))
         .inner_margin(egui::Margin::same(14))
-        .show(ui, |ui| ui.with_layout(Layout::top_down(Align::Min), add).inner)
+        .show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            ui.with_layout(Layout::top_down(Align::Min), add).inner
+        })
         .inner
 }
 
