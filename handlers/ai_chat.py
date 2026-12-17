@@ -1426,6 +1426,11 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
             text = re.sub(r"\s+([,.;:!?])", r"\1", text)
             text = re.sub(r"\s{2,}", " ", text).strip()
 
+    if text and _is_small_talk(user_text):
+        # На «привет» хватает одной-двух фраз: дальше модель начинает нести чушь.
+        sentences = re.split(r"(?<=[.!?…])\s+", text)
+        text = " ".join(sentences[:2]).strip()
+
     if text:
         # В обычном режиме держим ответы короткими, в развёрнутом — не режем.
         text = _shorten(text, limit=3400 if deep else 420)

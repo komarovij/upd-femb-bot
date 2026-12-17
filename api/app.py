@@ -53,6 +53,30 @@ def _ensure_bot_running() -> None:
         logger.warning("не смог поднять бота: %s", exc)
 
 
+PING_FILE = BASE_DIR / "run" / "logs" / "pings.json"
+
+
+def _record_ping(client_ip: str) -> None:
+    """Считаем внешние пинги: по ним видно, живы ли сторонние сторожа."""
+    import json
+
+    data = {"total": 0, "last": 0, "last_ip": ""}
+    try:
+        if PING_FILE.exists():
+            data.update(json.loads(PING_FILE.read_text(encoding="utf-8")))
+    except Exception:
+        pass
+
+    data["total"] = int(data.get("total") or 0) + 1
+    data["last"] = int(time.time())
+    data["last_ip"] = client_ip
+    try:
+        PING_FILE.parent.mkdir(parents=True, exist_ok=True)
+        PING_FILE.write_text(json.dumps(data), encoding="utf-8")
+    except Exception:
+        pass
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_db()
@@ -62,6 +86,16 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Femboy Dungeon Mini App API", lifespan=lifespan)
 app.include_router(control_router)
+
+
+@app.middleware("http")
+async def count_health_pings(request, call_next):
+    response = await call_next(request)
+    if request.url.path in {"/health", "/ping"}:
+        client = request.client.host if request.client else ""
+        if client not in {"127.0.0.1", "::1"}:
+            _record_ping(client)
+    return response
 
 if WEBAPP_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(WEBAPP_DIR)), name="static")

@@ -1,264 +1,419 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#080808">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Helix Control</title>
-<link rel="manifest" href="/static/manifest.webmanifest">
-<link rel="icon" href="/static/icon-192.png">
-<link rel="apple-touch-icon" href="/static/icon-192.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0b">
+<title>HELIX · пульт</title>
 <style>
   :root{
-    --bg:#080808; --panel:#131313; --panel2:#191919; --line:#2a2a2a;
-    --text:#ededed; --muted:#8f8f8f; --faint:#5e5e5e;
-    --ok:#d4d4d4; --bad:#b45454; --accent:#e6e6e6;
+    --bg:#0a0a0b; --card:#121214; --card2:#17171a; --line:#242428;
+    --text:#ececee; --muted:#8a8a92; --dim:#5f5f68;
+    --ok:#4ade80; --bad:#f87171; --warn:#fbbf24;
+    --r:16px; --gap:14px;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{height:100%;margin:0;overflow:hidden;background:var(--bg)}
+  html,body{margin:0;height:100%}
   body{
-    display:flex;flex-direction:column;height:100vh;height:100dvh;
-    color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    overflow-x:hidden;
+    background:var(--bg); color:var(--text);
+    font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    padding-bottom:calc(84px + env(safe-area-inset-bottom));
   }
-  header{
-    flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;
-    padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
-    border-bottom:1px solid var(--line);background:var(--bg);
+  button,input,textarea,select{font:inherit;color:inherit}
+  button{cursor:pointer;border:0;background:none}
+  .num{font-variant-numeric:tabular-nums}
+
+  .shell{display:block;max-width:1180px;margin:0 auto;padding:0 14px}
+  @media(min-width:920px){
+    body{padding-bottom:24px}
+    .shell{display:grid;grid-template-columns:236px minmax(0,1fr);gap:28px;padding:24px 24px 40px}
   }
-  h1{font-size:16px;letter-spacing:.2em;text-transform:uppercase;margin:0;font-weight:800}
-  .sub{color:var(--muted);font-size:11px;letter-spacing:.04em;margin-top:2px}
-  .dot{width:10px;height:10px;border-radius:50%;background:var(--faint);color:var(--faint);
-       box-shadow:0 0 12px currentColor;flex:0 0 auto}
-  .dot.ok{background:var(--ok);color:var(--ok)}
-  .dot.bad{background:var(--bad);color:var(--bad)}
-  main{
-    flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;
-    -webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;
-    padding:14px 14px 18px;
+
+  .side{position:relative;padding:18px 2px 6px}
+  @media(min-width:920px){
+    .side{position:sticky;top:24px;height:calc(100vh - 48px);display:flex;flex-direction:column;padding:0}
   }
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;
-        padding:13px;margin-bottom:11px;min-width:0}
-  .title{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--faint);
-         margin:0 0 10px;font-weight:700}
-  .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;min-width:0}
-  .pill{display:flex;align-items:center;gap:8px;background:#0e0e0e;border:1px solid var(--line);
-        border-radius:10px;padding:9px 10px;font-size:12.5px;min-width:0}
-  .pill b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .pill .state{margin-left:auto;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;
-               color:var(--faint)}
-  .pill.up .state{color:var(--ok)}
-  .pill.down{border-color:#3a2626} .pill.down .state{color:var(--bad)}
-  .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .btns .wide{grid-column:1 / -1}
-  button{font:inherit;font-weight:700;border:0;border-radius:11px;min-height:50px;padding:12px;
-         cursor:pointer;letter-spacing:.03em;touch-action:manipulation;
-         transition:transform .07s,filter .15s,background .15s;background:#1e1e1e;color:var(--text)}
-  button:active{transform:scale(.98);filter:brightness(1.15)}
-  button:disabled{opacity:.45}
-  .primary{background:#e6e6e6;color:#0b0b0b}
-  .quiet{background:#1a1a1a;color:var(--text);border:1px solid var(--line);font-weight:600;min-height:46px}
-  .danger{background:#141414;color:#e0e0e0;border:1px solid #3d2a2a}
-  .stat{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:6px 0;
-        border-bottom:1px solid #1d1d1d}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand h1{margin:0;font-size:20px;letter-spacing:.16em;font-weight:600}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--dim);margin-left:auto;flex:none}
+  .dot.ok{background:var(--ok);box-shadow:0 0 0 4px rgba(74,222,128,.12)}
+  .dot.bad{background:var(--bad);box-shadow:0 0 0 4px rgba(248,113,113,.12)}
+  .dot.warn{background:var(--warn)}
+  .sub{margin-top:6px;color:var(--muted);font-size:13px}
+
+  #nav{display:flex;gap:8px;margin-top:18px;overflow-x:auto;scrollbar-width:none}
+  #nav::-webkit-scrollbar{display:none}
+  #nav button{
+    flex:0 0 auto;display:flex;align-items:center;gap:8px;
+    padding:10px 14px;border-radius:12px;color:var(--muted);
+    border:1px solid var(--line);background:var(--card);white-space:nowrap;
+  }
+  #nav button.on{background:var(--text);color:#0b0b0c;border-color:var(--text);font-weight:600}
+  #nav button svg{width:16px;height:16px}
+
+  @media(min-width:920px){
+    #nav{flex-direction:column;overflow:visible;margin-top:26px;gap:4px}
+    #nav button{border:0;background:none;padding:11px 12px;border-radius:10px;font-size:14.5px}
+    #nav button.on{background:var(--card2);color:var(--text);border:1px solid var(--line)}
+    #nav button:hover:not(.on){color:var(--text)}
+    .side-foot{margin-top:auto;padding-top:16px;border-top:1px solid var(--line);color:var(--dim);font-size:12px}
+  }
+
+  main{min-width:0}
+  .pane{display:grid;gap:var(--gap)}
+  .pane[hidden]{display:none}
+  @media(min-width:1100px){
+    .pane{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+    .pane > .wide{grid-column:1 / -1}
+  }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+  .card h2{margin:0 0 12px;font-size:11px;letter-spacing:.16em;color:var(--muted);text-transform:uppercase;font-weight:600}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .row.tight{gap:8px}
+  .grow{flex:1 1 140px;min-width:0}
+
+  .hero{display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap}
+  .hero .state{font-size:26px;font-weight:600;letter-spacing:-.01em}
+  .hero .meta{color:var(--muted);font-size:13px;margin-top:4px}
+  .badge{
+    display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;
+    background:var(--card2);border:1px solid var(--line);font-size:12.5px;color:var(--muted)
+  }
+  .badge b{color:var(--text);font-weight:600}
+
+  .btn{
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    padding:13px 16px;border-radius:12px;background:var(--card2);border:1px solid var(--line);
+    font-weight:600;letter-spacing:.02em;transition:transform .06s ease,background .15s ease;
+  }
+  .btn:active{transform:scale(.985)}
+  .btn.primary{background:var(--text);color:#0b0b0c;border-color:var(--text)}
+  .btn.ghost{background:transparent}
+  .btn.danger{color:var(--bad);border-color:#3a2222}
+  .btn[disabled]{opacity:.45;pointer-events:none}
+  .btn.sm{padding:9px 12px;font-size:13px;border-radius:10px;font-weight:500}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .actions .wide{grid-column:1 / -1}
+
+  .svc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+  .svc:last-child{border-bottom:0;padding-bottom:0}
+  .svc:first-child{padding-top:0}
+  .svc .name{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .svc .info{color:var(--muted);font-size:12.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .svc .btn{grid-row:1 / span 2;grid-column:2;white-space:nowrap}
+  .pill{font-size:11.5px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+  .pill.ok{color:var(--ok);border-color:#1d3a28;background:#101c15}
+  .pill.bad{color:var(--bad);border-color:#3a2222;background:#1a1113}
+
+  .stat{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
   .stat:last-child{border-bottom:0}
-  .stat span:first-child{color:#a0a0a0;min-width:0}
-  .stat span:last-child{font-variant-numeric:tabular-nums;color:#dedede;text-align:right}
-  .chart{width:100%;height:104px;display:block}
-  .legend{display:flex;gap:14px;font-size:10.5px;color:var(--faint);margin-top:6px}
-  .legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
-  .bar{height:7px;border-radius:5px;background:#101010;overflow:hidden;margin-top:8px;
-       border:1px solid var(--line)}
-  .bar>div{height:100%;background:#9a9a9a;transition:width .4s}
-  input,textarea{width:100%;background:#0e0e0e;border:1px solid var(--line);border-radius:10px;
-        padding:12px;color:var(--text);font:16px/1.4 inherit;outline:none;min-width:0}
-  textarea{resize:vertical;min-height:92px}
-  input:focus,textarea:focus{border-color:#4a4a4a}
-  .hint{color:var(--faint);font-size:11px;margin:8px 0 0}
-  .switch{display:flex;align-items:center;gap:10px;justify-content:space-between;
-          background:#0e0e0e;border:1px solid var(--line);border-radius:10px;padding:11px 12px;
-          font-size:13px;margin-top:9px}
-  .track{width:46px;height:26px;border-radius:18px;background:#242424;position:relative;
-         transition:.2s;flex:0 0 auto;border:1px solid var(--line)}
-  .track::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;
-                background:#6e6e6e;transition:.2s}
-  .track.on{background:#2e2e2e} .track.on::after{left:23px;background:#e6e6e6}
-  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
-  .chip{background:#0e0e0e;border:1px solid var(--line);border-radius:999px;padding:8px 11px;
-        font-size:12px;color:#b9b9b9;min-height:0;font-weight:500}
-  .chip.on{border-color:#6a6a6a;color:#f0f0f0}
-  pre{background:#0d0d0d;border:1px solid var(--line);border-radius:10px;padding:10px;
-      font:11px/1.55 ui-monospace,Menlo,Consolas,monospace;color:#9a9a9a;margin:0;
-      max-height:52vh;overflow:auto;white-space:pre-wrap;word-break:break-word}
-  .console{background:#0d0d0d;border:1px solid var(--line);border-radius:10px;padding:9px;
-           font:11px/1.6 ui-monospace,Menlo,Consolas,monospace;max-height:200px;overflow:auto}
-  .console div{color:#9a9a9a;word-break:break-word}
-  .console div.bad{color:var(--bad)}
-  .console div.ok{color:#c9c9c9}
-  .empty{color:#4f4f4f;font-size:11.5px}
-  nav{
-    flex:0 0 auto;display:flex;gap:6px;
-    padding:7px 12px calc(7px + env(safe-area-inset-bottom));
-    background:#0b0b0b;border-top:1px solid var(--line);
+  .stat span:first-child{color:var(--muted)}
+  .stat span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+
+  input[type=text],input[type=password],textarea,select{
+    width:100%;padding:12px 13px;border-radius:11px;border:1px solid var(--line);
+    background:#0e0e10;color:var(--text);outline:none
   }
-  nav button{flex:1;background:transparent;color:var(--faint);font-size:10.5px;font-weight:600;
-             min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;
-             gap:3px;border-radius:10px;letter-spacing:.05em}
-  nav button span{line-height:1;display:flex}
-  nav button svg{width:20px;height:20px}
-  nav button.on{color:#f0f0f0;background:#1b1b1b}
-  .toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));pointer-events:none;
-         transform:translateX(-50%) translateY(80px);background:#1c1c1c;border:1px solid var(--line);
-         border-radius:10px;padding:10px 15px;font-size:12.5px;opacity:0;transition:.25s;z-index:30;
-         max-width:86vw;text-align:center}
-  .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
-  @media (min-width:760px){
-    body{max-width:720px;margin:0 auto;border-left:1px solid var(--line);border-right:1px solid var(--line)}
-    .chart{height:140px}
+  input:focus,textarea:focus,select:focus{border-color:#3a3a40}
+  textarea{resize:vertical;min-height:78px}
+  label.field{display:block;font-size:12px;color:var(--muted);margin:0 0 6px 2px}
+
+  .switch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0}
+  .toggle{width:46px;height:27px;border-radius:999px;background:#2a2a2f;position:relative;transition:background .15s;flex:none}
+  .toggle::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#e6e6e8;transition:left .15s}
+  .toggle.on{background:#3f6b4f}
+  .toggle.on::after{left:22px}
+
+  pre.log{
+    margin:0;padding:14px;border-radius:12px;background:#08080a;border:1px solid var(--line);
+    font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    color:#c9c9cf;max-height:52vh;overflow:auto;white-space:pre-wrap;word-break:break-word
+  }
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:var(--card2);font-size:12.5px;color:var(--muted)}
+  .chip.on{color:var(--text);border-color:#3a3a40}
+
+  .chat{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .chat:last-child{border-bottom:0}
+  .chat .id{font-variant-numeric:tabular-nums;font-size:13px}
+  .chat .when{color:var(--dim);font-size:12px;margin-top:2px}
+  .answer{margin-top:10px;padding:12px;border-radius:12px;background:#0e0e10;border:1px solid var(--line);white-space:pre-wrap}
+
+  #toast{
+    position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(16px);
+    background:#1c1c20;border:1px solid var(--line);color:var(--text);padding:11px 16px;border-radius:12px;
+    font-size:13.5px;opacity:0;pointer-events:none;transition:.2s;z-index:50;max-width:90vw
+  }
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media(min-width:920px){#toast{bottom:24px}}
+
+  .tabbar{display:none}
+  @media(max-width:919px){
+    .tabbar{
+      display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;
+      background:rgba(12,12,14,.96);backdrop-filter:blur(12px);border-top:1px solid var(--line);
+      padding:8px 6px calc(8px + env(safe-area-inset-bottom));z-index:40
+    }
+    .tabbar button{display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--dim);font-size:11px;padding:6px 0;border-radius:10px}
+    .tabbar button.on{color:var(--text)}
+    .tabbar svg{width:21px;height:21px}
+  }
+  .auth{max-width:420px;margin:14vh auto 0}
+  @media(max-width:919px){
+    #nav{display:none}
+    .side-foot{display:none}
+    .side{padding:16px 2px 0}
+    .tabbar button.on{background:var(--card2);color:var(--text)}
   }
 </style>
 </head>
 <body>
 
-<header>
-  <div>
-    <h1>Helix</h1>
+<div class="shell">
+  <aside class="side">
+    <div class="brand">
+      <h1>HELIX</h1>
+      <div class="dot" id="dot"></div>
+    </div>
     <div class="sub" id="sub">подключение…</div>
-  </div>
-  <div class="dot" id="dot"></div>
-</header>
 
-<main id="main">
-  <section class="card" id="authCard">
-    <p class="title">Ключ доступа</p>
-    <input id="token" type="password" placeholder="ключ с хоста" autocomplete="off" autocapitalize="off">
-    <div class="btns" style="margin-top:9px">
-      <button class="primary" onclick="saveToken()">Подключиться</button>
-      <button class="quiet" onclick="askNotify()">Уведомления</button>
+    <nav id="nav">
+      <button data-pane="overview" class="on">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+        Обзор
+      </button>
+      <button data-pane="services">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/></svg>
+        Сервисы
+      </button>
+      <button data-pane="ai">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4.5"/><path d="M12 3v3M12 18v3M4.5 12h3M16.5 12h3"/></svg>
+        ИИ
+      </button>
+      <button data-pane="log">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 6h14M5 12h14M5 18h9"/></svg>
+        Журнал
+      </button>
+      <button data-pane="system">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg>
+        Система
+      </button>
+    </nav>
+
+    <div class="side-foot">
+      <div>ключ доступа активен</div>
+      <button class="btn sm ghost" style="margin-top:10px;width:100%" onclick="logout()">Выйти</button>
     </div>
-    <p class="hint">Ключ хранится на этом телефоне и больше не спросится.</p>
-  </section>
+  </aside>
 
-  <div id="panes" hidden>
+  <main id="main">
+    <section class="card auth" id="authCard">
+      <h2>Доступ</h2>
+      <label class="field" for="token">Ключ с хоста (CONTROL_TOKEN)</label>
+      <input id="token" type="password" placeholder="вставь ключ" autocomplete="off" autocapitalize="off">
+      <button class="btn primary" style="margin-top:12px;width:100%" onclick="saveToken()">ВОЙТИ</button>
+      <p style="color:var(--dim);font-size:12.5px;margin:12px 0 0">Ключ хранится только в этом браузере.</p>
+    </section>
 
-    <div class="pane" id="pane-overview">
-      <section class="card">
-        <p class="title">Сервисы</p>
-        <div class="row" id="pills"></div>
-      </section>
+    <div id="panes" hidden>
+      <div class="pane" id="pane-overview">
+        <section class="card wide">
+          <div class="hero">
+            <div style="flex:1 1 220px">
+              <div class="state" id="state">—</div>
+              <div class="meta" id="stateMeta">—</div>
+            </div>
+            <div class="badge"><span class="dot" id="dot2"></span><b id="badgeState">—</b></div>
+          </div>
+          <div class="actions" style="margin-top:16px">
+            <button class="btn primary" onclick="act('start')">ЗАПУСТИТЬ</button>
+            <button class="btn danger" onclick="act('stop')">ВЫКЛЮЧИТЬ</button>
+            <button class="btn wide" onclick="act('restart')">РЕСТАРТ</button>
+            <button class="btn wide" onclick="act('full')">ПОЛНОЕ ПОДКЛЮЧЕНИЕ</button>
+          </div>
+        </section>
 
-      <section class="card">
-        <p class="title">Управление</p>
-        <div class="btns">
-          <button class="primary" onclick="act('start')">ЗАПУСТИТЬ</button>
-          <button class="danger" onclick="act('stop')">ВЫКЛЮЧИТЬ</button>
-          <button class="quiet wide" onclick="act('restart')">РЕСТАРТ</button>
-          <button class="quiet wide" onclick="act('full')">ПОЛНОЕ ПОДКЛЮЧЕНИЕ</button>
-        </div>
-        <div class="switch" onclick="toggleAuto()">
-          <span>Автовключение после падения</span>
-          <div class="track" id="autoTrack"></div>
-        </div>
-      </section>
+        <section class="card">
+          <h2>Нагрузка</h2>
+          <div class="stat"><span>Процессор</span><span id="kCpu">—</span></div>
+          <div class="stat"><span>Память</span><span id="kRam">—</span></div>
+          <div class="stat"><span>Диск</span><span id="kDisk">—</span></div>
+          <div class="stat"><span>Средняя (1/5/15)</span><span id="kLoad">—</span></div>
+        </section>
 
-      <section class="card">
-        <p class="title">Нагрузка</p>
-        <canvas class="chart" id="cpuChart"></canvas>
-        <div class="legend">
-          <span><i style="background:#d8d8d8"></i>CPU</span>
-          <span><i style="background:#6f6f6f"></i>RAM</span>
-          <span id="cpuNow" style="margin-left:auto"></span>
-        </div>
-        <div class="stat"><span>Загрузка (1 / 5 / 15 мин)</span><span id="load">—</span></div>
-        <div class="stat"><span>Память</span><span id="ram">—</span></div>
-        <div class="stat"><span>Диск</span><span id="disk">—</span></div>
-        <div class="stat"><span>Температура</span><span id="temp">—</span></div>
-        <div class="stat"><span>Процесс бота</span><span id="botproc">—</span></div>
-        <div class="stat"><span>Хост живёт</span><span id="uptime">—</span></div>
-      </section>
+        <section class="card">
+          <h2>Связь</h2>
+          <div class="stat"><span>Последний апдейт</span><span id="kUpd">—</span></div>
+          <div class="stat"><span>Пинги снаружи</span><span id="kPing">—</span></div>
+          <div class="stat"><span>Ошибок в хвосте</span><span id="kErr">—</span></div>
+          <div class="stat"><span>Хост живёт</span><span id="kUptime">—</span></div>
+        </section>
 
-      <section class="card">
-        <p class="title">Бот</p>
-        <div class="stat"><span>Последний апдейт Telegram</span><span id="lastupd">—</span></div>
-        <div class="stat"><span>Ошибок в хвосте лога</span><span id="errs">—</span></div>
-        <div class="bar"><div id="errbar" style="width:0%"></div></div>
-      </section>
+        <section class="card wide">
+          <h2>Сервисы</h2>
+          <div class="row tight" id="pills"></div>
+        </section>
+
+        <section class="card wide">
+          <h2>Последние события</h2>
+          <pre class="log" id="miniLog" style="max-height:180px">—</pre>
+        </section>
+      </div>
+
+      <div class="pane" id="pane-services" hidden>
+        <section class="card wide">
+          <h2>Процессы</h2>
+          <div id="svcList"><div style="color:var(--dim)">загрузка…</div></div>
+        </section>
+        <section class="card">
+          <h2>Поведение</h2>
+          <div class="switch">
+            <div>
+              <div>Автовключение после падения</div>
+              <div style="color:var(--dim);font-size:12.5px">бот поднимется сам, если упадёт</div>
+            </div>
+            <button class="toggle" id="autoToggle" onclick="toggleAuto()"></button>
+          </div>
+          <button class="btn ghost" style="width:100%;margin-top:8px" onclick="act('full')">ПОДНЯТЬ ВСЁ ЗАНОВО</button>
+        </section>
+        <section class="card">
+          <h2>Как устроено</h2>
+          <div style="color:var(--muted);font-size:13.5px;line-height:1.6">
+            Супервизор держит бота и API, сторож следит, чтобы бот не завис,
+            вечный цикл не даёт уснуть песочнице. Если контейнер перезапустился,
+            boot поднимает всё заново при первом входе в шелл.
+          </div>
+        </section>
+      </div>
+
+      <div class="pane" id="pane-ai" hidden>
+        <section class="card wide">
+          <h2>Проверка модели</h2>
+          <div class="row">
+            <input class="grow" id="aiText" type="text" placeholder="спроси что угодно, как в чате…" value="привет">
+            <button class="btn primary" id="aiAsk" onclick="aiTest()" style="flex:0 0 auto">СПРОСИТЬ</button>
+          </div>
+          <div id="aiAnswerBox" hidden style="margin-top:12px">
+            <div class="badge" id="aiTime">—</div>
+            <div class="answer" id="aiAnswer"></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Модель</h2>
+          <div class="stat"><span>Основная</span><span id="aiModel" style="font-size:12.5px">—</span></div>
+          <div class="stat"><span>Быстрая</span><span id="aiFast" style="font-size:12.5px">—</span></div>
+          <div class="stat"><span>Поиск в интернете</span><span id="aiWeb">—</span></div>
+        </section>
+
+        <section class="card">
+          <h2>Характер</h2>
+          <div style="color:var(--muted);font-size:13.5px;line-height:1.6;white-space:pre-wrap" id="aiPersona">—</div>
+        </section>
+
+        <section class="card wide">
+          <h2>Чаты, где ИИ отвечает</h2>
+          <div id="aiChats"><div style="color:var(--dim)">загрузка…</div></div>
+        </section>
+      </div>
+
+      <div class="pane" id="pane-log" hidden>
+        <section class="card wide">
+          <h2>Журнал бота</h2>
+          <div class="chips" style="margin-bottom:12px">
+            <button class="chip on" data-filter="all" onclick="setLogFilter('all')">Всё</button>
+            <button class="chip" data-filter="err" onclick="setLogFilter('err')">Ошибки</button>
+            <button class="chip" data-filter="ai" onclick="setLogFilter('ai')">ИИ</button>
+            <button class="chip" id="autoChip" onclick="toggleLogAuto()">Авто</button>
+          </div>
+          <pre class="log" id="log">—</pre>
+          <div class="row" style="margin-top:12px">
+            <button class="btn sm" onclick="loadLog()">ОБНОВИТЬ</button>
+            <button class="btn sm ghost" onclick="downloadLog()">СКАЧАТЬ</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="pane" id="pane-system" hidden>
+        <section class="card">
+          <h2>Код</h2>
+          <div class="stat"><span>Ветка</span><span id="gitBranch">—</span></div>
+          <div class="stat"><span>Коммит</span><span id="gitCommit">—</span></div>
+          <div class="stat"><span>Незакоммиченное</span><span id="gitDirty">—</span></div>
+          <div class="stat"><span>Последнее изменение</span><span id="gitSubject" style="font-size:12.5px">—</span></div>
+          <button class="btn" style="width:100%;margin-top:12px" onclick="pullCode()">ОБНОВИТЬ КОД И ПЕРЕЗАПУСТИТЬ</button>
+        </section>
+
+        <section class="card">
+          <h2>Данные</h2>
+          <div style="color:var(--muted);font-size:13.5px;line-height:1.6">
+            База бота: пользователи, экономика, подземелье. Скачивается копией,
+            останавливать бота не нужно.
+          </div>
+          <button class="btn" style="width:100%;margin-top:12px" onclick="backupDb(event)">СКАЧАТЬ БАЗУ</button>
+        </section>
+
+        <section class="card">
+          <h2>Внешние пинги</h2>
+          <div class="stat"><span>Всего</span><span id="pingTotal">—</span></div>
+          <div class="stat"><span>Последний</span><span id="pingLast">—</span></div>
+          <div class="stat"><span>Адрес</span><span id="pingUrl" style="font-size:12px">—</span></div>
+        </section>
+
+        <section class="card">
+          <h2>Хост</h2>
+          <div class="stat"><span>Время хоста</span><span id="hostTime">—</span></div>
+          <div class="stat"><span>Ядер</span><span id="hostCores">—</span></div>
+          <div class="stat"><span>Температура</span><span id="hostTemp">—</span></div>
+        </section>
+      </div>
     </div>
+  </main>
+</div>
 
-    <div class="pane" id="pane-fun" hidden>
-      <section class="card">
-        <p class="title">Куда писать</p>
-        <input id="chatId" placeholder="-100… или @username" autocapitalize="off">
-        <div class="btns" style="margin-top:9px">
-          <button class="quiet wide" onclick="loadChats()">Показать мои чаты</button>
-        </div>
-        <div class="chips" id="chips"></div>
-      </section>
-
-      <section class="card">
-        <p class="title">Что сказать</p>
-        <textarea id="sayText" placeholder="сообщение от лица бота…"></textarea>
-        <div class="btns" style="margin-top:9px">
-          <button class="primary" id="sendBtn" onclick="sendSay()">ОТПРАВИТЬ</button>
-          <button class="quiet" onclick="clearSay()">Очистить</button>
-        </div>
-        <p class="hint">Первый тап — проверка, второй отправляет. Случайно не улетит.</p>
-      </section>
-
-      <section class="card">
-        <p class="title">Консоль</p>
-        <div class="console" id="console"><div class="empty">пока пусто</div></div>
-      </section>
-    </div>
-
-    <div class="pane" id="pane-log" hidden>
-      <section class="card">
-        <p class="title">Хвост журнала</p>
-        <pre id="log">—</pre>
-      </section>
-      <section class="card">
-        <div class="btns">
-          <button class="quiet wide" onclick="logout()">Сменить ключ</button>
-        </div>
-      </section>
-    </div>
-
-  </div>
-</main>
-
-<nav id="tabs" hidden>
-  <button data-pane="overview" class="on">
-    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg></span>Обзор</button>
-  <button data-pane="fun">
-    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 20l4.2-1.1 10-10a2.3 2.3 0 0 0-3.2-3.2l-10 10L4 20z"/><path d="M13.5 6.5l4 4"/></svg></span>Приколы</button>
-  <button data-pane="log">
-    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M5 6h14M5 12h14M5 18h9"/></svg></span>Журнал</button>
+<nav class="tabbar" id="tabbar">
+  <button data-pane="overview" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Обзор</button>
+  <button data-pane="services"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/></svg>Сервисы</button>
+  <button data-pane="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4.5"/><path d="M12 3v3M12 18v3M4.5 12h3M16.5 12h3"/></svg>ИИ</button>
+  <button data-pane="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 6h14M5 12h14M5 18h9"/></svg>Журнал</button>
+  <button data-pane="system"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Система</button>
 </nav>
 
-<div class="toast" id="toast"></div>
-
+<div id="toast"></div>
 <script>
 const $ = (id) => document.getElementById(id);
-const hist = {cpu: [], ram: []};
-const MAX_POINTS = 60;
-let notifyOn = false;
-let timer = null;
-let wasDown = false;
-let sendArmed = false;
-let samples = 0;
-let sendTimer = null;
-
 const token = () => localStorage.getItem("control_token") || "";
+const PANES = ["overview", "services", "ai", "log", "system"];
+let timer = null, logTimer = null, logFilter = "all", logAuto = false, lastStatus = null;
 
 function toast(text){
   const el = $("toast");
   el.textContent = text;
   el.classList.add("show");
   clearTimeout(el._t);
-  el._t = setTimeout(() => el.classList.remove("show"), 2400);
+  el._t = setTimeout(() => el.classList.remove("show"), 2600);
 }
+
+async function api(path, options = {}){
+  const headers = Object.assign({"X-Control-Token": token()}, options.headers || {});
+  if (options.body) headers["Content-Type"] = "application/json";
+  const response = await fetch(path, Object.assign({}, options, {headers}));
+  if (response.status === 401) { logout(); throw new Error("нет доступа"); }
+  if (!response.ok) throw new Error("HTTP " + response.status);
+  return response.json();
+}
+
+function fmtDur(seconds){
+  if (seconds == null) return "—";
+  if (seconds < 60) return seconds + " с";
+  const m = Math.floor(seconds / 60), h = Math.floor(m / 60), d = Math.floor(h / 24);
+  if (d) return d + " д " + (h % 24) + " ч";
+  if (h) return h + " ч " + (m % 60) + " мин";
+  return m + " мин";
+}
+const fmtAgo = (s) => s == null ? "—" : (s < 5 ? "только что" : fmtDur(s) + " назад");
+const fmtMb = (v) => v == null ? "—" : (v >= 1024 ? (v / 1024).toFixed(1) + " ГБ" : Math.round(v) + " МБ");
 
 function saveToken(){
   const value = $("token").value.trim();
@@ -266,282 +421,260 @@ function saveToken(){
   localStorage.setItem("control_token", value);
   $("token").value = "";
   showMain();
-  tick();
+  refreshAll();
   toast("Ключ сохранён");
 }
 
 function showMain(){
   $("authCard").hidden = true;
   $("panes").hidden = false;
-  $("tabs").hidden = false;
   if (!timer) timer = setInterval(() => { if (!document.hidden) tick(); }, 5000);
 }
 
 function logout(){
   localStorage.removeItem("control_token");
-  clearInterval(timer);
-  timer = null;
+  clearInterval(timer); timer = null;
+  clearInterval(logTimer); logTimer = null;
   $("panes").hidden = true;
-  $("tabs").hidden = true;
   $("authCard").hidden = false;
   $("sub").textContent = "введите ключ доступа";
   $("dot").className = "dot";
 }
 
-document.querySelectorAll("nav button").forEach((button) => {
-  button.onclick = () => {
-    document.querySelectorAll("nav button").forEach((other) => other.classList.remove("on"));
-    button.classList.add("on");
-    ["overview", "fun", "log"].forEach((name) => {
-      $("pane-" + name).hidden = name !== button.dataset.pane;
-    });
-    $("main").scrollTop = 0;
-    if (button.dataset.pane === "log") tick();
-  };
+function go(pane){
+  PANES.forEach((name) => { $("pane-" + name).hidden = name !== pane; });
+  document.querySelectorAll("[data-pane]").forEach((button) => {
+    button.classList.toggle("on", button.dataset.pane === pane);
+  });
+  window.scrollTo(0, 0);
+  if (pane === "log") loadLog();
+  if (pane === "ai") loadAi();
+  if (pane === "system") loadSystem();
+  if (pane === "services") loadServices();
+}
+document.querySelectorAll("[data-pane]").forEach((button) => {
+  button.onclick = () => go(button.dataset.pane);
 });
 
-async function api(path, method = "GET", body = null){
-  const options = {method, headers: {"X-Control-Token": token()}};
-  if (body) {
-    options.headers["Content-Type"] = "application/json";
-    options.body = JSON.stringify(body);
-  }
-  const res = await fetch(path, options);
-  if (!res.ok) throw new Error(res.status === 401 ? "неверный ключ" : "HTTP " + res.status);
-  return res.json();
-}
-
 async function act(action){
-  if (action === "full") {
-    toast("Поднимаю все сервисы…");
-    try { await api("/api/control/action?action=full", "POST"); } catch (error) {}
-    return waitBack();
-  }
+  if (action === "full" && !confirm("Погасить и поднять заново все сервисы?")) return;
   try {
-    await api("/api/control/action?action=" + action, "POST");
-    toast({start: "Запускаю", stop: "Выключаю", restart: "Перезапускаю"}[action] || action);
-    setTimeout(tick, 2500);
-  } catch (error) { toast("Ошибка: " + error.message); }
+    toast("выполняю…");
+    await api("/api/control/action?action=" + action, {method: "POST"});
+    toast("готово: " + action);
+    setTimeout(refreshAll, 2500);
+  } catch (e) { toast("не вышло: " + e.message); }
 }
 
-async function waitBack(){
-  $("dot").className = "dot";
-  $("sub").textContent = "восстанавливаю связь…";
-  for (let attempt = 0; attempt < 20; attempt++) {
-    await new Promise((r) => setTimeout(r, 2000));
-    try {
-      await api("/api/control/status");
-      toast("Все сервисы подняты");
-      tick();
-      return;
-    } catch (error) {}
-  }
-  toast("Не поднялось: проверь хост");
-}
-
-async function toggleAuto(){
-  const paused = $("autoTrack").classList.contains("on");
+async function restartService(name){
   try {
-    await api("/api/control/action?action=" + (paused ? "autostart_off" : "autostart_on"), "POST");
-    toast(paused ? "Автовключение выключено" : "Автовключение включено");
-    tick();
-  } catch (error) { toast("Ошибка: " + error.message); }
-}
-
-function askNotify(){
-  if (!("Notification" in window)) return toast("Уведомления не поддерживаются");
-  Notification.requestPermission().then((state) => {
-    notifyOn = state === "granted";
-    toast(notifyOn ? "Уведомления включены" : "Уведомления запрещены");
-  });
-}
-
-function notify(title, body){
-  if (notifyOn && document.hidden) new Notification(title, {body});
-}
-
-function fmtAge(sec){
-  if (sec == null) return "нет данных";
-  if (sec < 60) return sec + " с назад";
-  if (sec < 3600) return Math.floor(sec / 60) + " мин назад";
-  return Math.floor(sec / 3600) + " ч назад";
-}
-
-function fmtUptime(sec){
-  const days = Math.floor(sec / 86400);
-  const hours = Math.floor(sec % 86400 / 3600);
-  const minutes = Math.floor(sec % 3600 / 60);
-  return (days ? days + "д " : "") + hours + "ч " + minutes + "м";
-}
-
-function drawChart(){
-  const canvas = $("cpuChart");
-  if (!canvas.clientWidth) return;
-  const dpr = devicePixelRatio || 1;
-  const width = canvas.clientWidth;
-  const height = canvas.clientHeight;
-  if (canvas.width !== width * dpr) { canvas.width = width * dpr; canvas.height = height * dpr; }
-  const ctx = canvas.getContext("2d");
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, width, height);
-
-  ctx.strokeStyle = "#1c1c1c";
-  ctx.lineWidth = 1;
-  for (let i = 0; i <= 4; i++) {
-    const y = (height - 8) * i / 4 + 4;
-    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
-  }
-  const line = (data, color) => {
-    if (!data.length) return;
-    const points = data.length === 1 ? [data[0], data[0]] : data;
-    ctx.beginPath();
-    points.forEach((value, index) => {
-      const x = index / (MAX_POINTS - 1) * width;
-      const y = height - 8 - Math.min(value, 100) / 100 * (height - 16);
-      index ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-    });
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-    ctx.lineTo(width, height);
-    ctx.lineTo(0, height);
-    ctx.closePath();
-    ctx.fillStyle = color + "1f";
-    ctx.fill();
-  };
-  line(hist.ram, "#6f6f6f");
-  line(hist.cpu, "#d8d8d8");
+    toast("перезапускаю " + name);
+    await api("/api/control/action?action=restart_service&service=" + encodeURIComponent(name), {method: "POST"});
+    setTimeout(loadServices, 3000);
+  } catch (e) { toast("не вышло: " + e.message); }
 }
 
 async function tick(){
-  if (!token()) return logout();
+  if (!token()) return;
   try {
-    const [status, stats, logs] = await Promise.all([
+    const data = await Promise.all([
       api("/api/control/status"),
       api("/api/control/stats"),
-      api("/api/control/logs?lines=40"),
+      api("/api/control/pings"),
     ]);
+    lastStatus = data[0];
+    paintStatus(data[0], data[1], data[2]);
+  } catch (e) { /* сеть могла моргнуть */ }
+}
 
-    $("dot").className = "dot ok";
-    $("sub").textContent = "на связи";
-    $("autoTrack").classList.toggle("on", !status.paused);
+function paintStatus(status, stats, pings){
+  const alive = Object.entries(status.alive || {});
+  const dead = alive.filter((item) => !item[1]).map((item) => item[0]);
+  const healthy = status.healthy;
 
-    $("pills").innerHTML = Object.entries(status.alive || {}).map(([name, up]) =>
-      `<div class="pill ${up ? "up" : "down"}"><b>${name}</b><span class="state">${up ? "ок" : "нет"}</span></div>`
-    ).join("") || '<div class="empty">нет данных</div>';
+  $("dot").className = "dot " + (healthy ? "ok" : "bad");
+  $("dot2").className = "dot " + (healthy ? "ok" : "bad");
+  $("badgeState").textContent = healthy ? "на связи" : "есть падения";
+  $("sub").textContent = healthy ? "все сервисы работают" : "лежат: " + dead.join(", ");
 
-    $("load").textContent = (stats.load || []).map((value) => Number(value).toFixed(2)).join(" / ");
-    $("ram").textContent = `${Math.round(stats.ram_used_mb)} / ${Math.round(stats.ram_total_mb)} МБ · ${Math.round(stats.ram_percent)}%`;
-    $("disk").textContent = `${Number(stats.disk_used_gb).toFixed(1)} / ${Number(stats.disk_total_gb).toFixed(0)} ГБ · ${Math.round(stats.disk_percent)}%`;
-    $("temp").textContent = stats.temperature == null ? "нет датчика" : Math.round(stats.temperature) + "°";
-    $("botproc").textContent = stats.bot && stats.bot.pid
-      ? `pid ${stats.bot.pid} · ${Math.round(stats.bot.rss_mb)} МБ`
-      : "не запущен";
-    $("uptime").textContent = fmtUptime(stats.host_uptime || 0);
-    $("cpuNow").textContent = Math.round(stats.cpu) + "%";
+  $("state").textContent = healthy ? "Бот на связи" : "Бот не в порядке";
+  $("stateMeta").textContent = "последний апдейт " + fmtAgo(status.last_update_age) +
+    " · хост живёт " + fmtDur(status.host_uptime);
 
-    if (samples++ > 0) {
-      hist.cpu.push(stats.cpu || 0);
-      hist.ram.push(stats.ram_percent || 0);
-      if (hist.cpu.length > MAX_POINTS) { hist.cpu.shift(); hist.ram.shift(); }
-    }
-    drawChart();
+  $("kCpu").textContent = stats.cpu + "% · " + stats.cpu_count + " ядер";
+  $("kRam").textContent = fmtMb(stats.ram_used_mb) + " из " + fmtMb(stats.ram_total_mb);
+  $("kDisk").textContent = stats.disk_used_gb + " из " + stats.disk_total_gb + " ГБ";
+  $("kLoad").textContent = (stats.load || []).join(" / ");
+  $("kUpd").textContent = fmtAgo(status.last_update_age);
+  $("kPing").textContent = pings.total ? pings.total + " · " + fmtAgo(pings.last_age) : "ещё не было";
+  $("kErr").textContent = status.errors_in_tail;
+  $("kUptime").textContent = fmtDur(status.host_uptime);
 
-    const errors = status.errors_in_tail || 0;
-    // Тишина в апдейтах при живом боте — это не поломка, так и пишем.
-    const idle = status.last_update_age || 0;
-    $("lastupd").textContent = status.alive && status.alive.bot && idle > 300
-      ? "нет новых · бот на связи"
-      : fmtAge(idle);
-    $("errs").textContent = errors;
-    $("errbar").style.width = Math.min(100, errors * 8) + "%";
-    $("log").textContent = (logs.lines || []).join("\n") || "пусто";
+  $("pills").innerHTML = alive.map((item) =>
+    '<span class="pill ' + (item[1] ? "ok" : "bad") + '">' + item[0] + " · " + (item[1] ? "OK" : "лежит") + "</span>").join("");
 
-    const healthy = status.alive && Object.values(status.alive).every(Boolean);
-    if (wasDown && healthy) notify("Helix", "Бот снова на связи");
-    wasDown = !healthy;
-  } catch (error) {
-    $("dot").className = "dot bad";
-    $("sub").textContent = error.message === "неверный ключ" ? "неверный ключ" : "нет связи";
+  $("autoToggle").classList.toggle("on", !status.paused);
+  $("hostTime").textContent = new Date(status.time * 1000).toLocaleString("ru-RU");
+  $("hostCores").textContent = stats.cpu_count || "—";
+  $("hostTemp").textContent = stats.temperature == null ? "нет датчика" : stats.temperature + " °C";
+
+  if (pings.total) {
+    $("pingTotal").textContent = pings.total;
+    $("pingLast").textContent = fmtAgo(pings.last_age);
   }
+  $("pingUrl").textContent = location.origin + "/health";
 }
 
-async function loadChats(){
+async function loadServices(){
   try {
-    const data = await api("/api/control/chats");
-    const chats = data.chats || [];
-    const box = $("chips");
-    box.innerHTML = "";
-    if (!chats.length) box.innerHTML = '<div class="empty">чатов не нашлось</div>';
-    chats.forEach((chat) => {
-      const chip = document.createElement("button");
-      chip.className = "chip";
-      chip.textContent = chat.chat_id;
-      chip.onclick = () => {
-        box.querySelectorAll(".chip").forEach((other) => other.classList.remove("on"));
-        chip.classList.add("on");
-        $("chatId").value = chat.chat_id;
-        disarmSend();
-      };
-      box.appendChild(chip);
-    });
-    logLine(`нашлось чатов: ${chats.length}`);
-  } catch (error) { logLine("чаты не пришли: " + error.message, true); }
+    const data = await api("/api/control/services");
+    $("svcList").innerHTML = data.services.map((item) =>
+      '<div class="svc"><div class="name">' + item.name + "</div>" +
+      '<div class="info">' + (item.alive
+        ? "pid " + item.pid + " · " + fmtMb(item.rss_mb) + " · " + fmtDur(item.uptime_sec)
+        : "не запущен") + "</div>" +
+      '<button class="btn sm ghost" onclick="restartService(\'' + item.name + '\')">рестарт</button></div>').join("");
+  } catch (e) { toast("сервисы: " + e.message); }
 }
 
-function logLine(text, bad){
-  const box = $("console");
-  if (box.querySelector(".empty")) box.innerHTML = "";
-  const time = new Date().toLocaleTimeString("ru-RU", {hour12: false});
-  const row = document.createElement("div");
-  row.className = bad ? "bad" : "ok";
-  row.textContent = `${time}  ${text}`;
-  box.appendChild(row);
-  box.scrollTop = box.scrollHeight;
-}
-
-function clearSay(){
-  $("sayText").value = "";
-  disarmSend();
-}
-
-function disarmSend(){
-  sendArmed = false;
-  clearTimeout(sendTimer);
-  $("sendBtn").textContent = "ОТПРАВИТЬ";
-}
-
-async function sendSay(){
-  const chatId = $("chatId").value.trim();
-  const text = $("sayText").value.trim();
-  if (!chatId) return logLine("сначала укажи чат", true);
-  if (!text) return logLine("нечего отправлять", true);
-
-  if (!sendArmed) {
-    sendArmed = true;
-    $("sendBtn").textContent = "ТОЧНО В " + chatId.slice(-6) + "?";
-    sendTimer = setTimeout(disarmSend, 4000);
-    return;
-  }
-  disarmSend();
-
-  logLine(`→ ${chatId}: ${text}`);
+async function toggleAuto(){
+  const paused = lastStatus ? lastStatus.paused : false;
   try {
-    const result = await api("/api/control/say", "POST", {chat_id: chatId, text});
-    if (result.ok) {
-      logLine(`ушло в «${result.chat}», id ${result.message_id}`);
-      $("sayText").value = "";
-      toast("Отправлено");
+    await api("/api/control/action?action=" + (paused ? "autostart_on" : "autostart_off"), {method: "POST"});
+    toast(paused ? "автовключение включено" : "автовключение выключено");
+    tick();
+  } catch (e) { toast("не вышло: " + e.message); }
+}
+
+async function loadAi(){
+  try {
+    const data = await api("/api/control/ai");
+    $("aiModel").textContent = data.model;
+    $("aiFast").textContent = data.fast_model;
+    $("aiWeb").textContent = data.web ? "включён" : "выключен";
+    $("aiPersona").textContent = data.persona || "характер пока не накопился";
+    $("aiChats").innerHTML = data.chats.length ? data.chats.map((chat) =>
+      '<div class="chat"><div style="flex:1;min-width:0">' +
+      '<div class="id">' + chat.chat_id + "</div>" +
+      '<div class="when">' + (chat.chat_type || "чат") + " · " + (chat.last_activity || "—") + "</div></div>" +
+      '<button class="toggle ' + (chat.enabled ? "on" : "") + '" onclick="toggleAi(' + chat.chat_id + "," + (chat.enabled ? "false" : "true") + ')"></button></div>').join("")
+      : '<div style="color:var(--dim)">чатов пока нет</div>';
+  } catch (e) { toast("ии: " + e.message); }
+}
+
+async function toggleAi(chatId, enabled){
+  try {
+    await api("/api/control/ai/toggle", {method: "POST", body: JSON.stringify({chat_id: chatId, enabled})});
+    toast(enabled ? "ИИ включён в чате" : "ИИ выключен в чате");
+    loadAi();
+  } catch (e) { toast("не вышло: " + e.message); }
+}
+
+async function aiTest(){
+  const text = $("aiText").value.trim();
+  if (!text) return toast("напиши вопрос");
+  $("aiAsk").disabled = true;
+  $("aiAsk").textContent = "ДУМАЮ…";
+  try {
+    const data = await api("/api/control/ai/test", {method: "POST", body: JSON.stringify({text})});
+    $("aiAnswerBox").hidden = false;
+    if (data.ok) {
+      $("aiTime").innerHTML = "<b>" + data.seconds + " с</b> · ответ модели";
+      $("aiAnswer").textContent = data.answer;
     } else {
-      logLine("не ушло: " + (result.error || "Telegram не ответил"), true);
+      $("aiTime").textContent = "ошибка";
+      $("aiAnswer").textContent = data.error || "модель промолчала";
     }
-  } catch (error) { logLine("не ушло: " + error.message, true); }
+  } catch (e) { toast("не вышло: " + e.message); }
+  $("aiAsk").disabled = false;
+  $("aiAsk").textContent = "СПРОСИТЬ";
 }
 
-document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
+async function loadLog(){
+  try {
+    const data = await api("/api/control/logs?lines=300");
+    let lines = data.lines || [];
+    if (logFilter === "err") lines = lines.filter((line) => /ERROR|Traceback|WARNING/.test(line));
+    if (logFilter === "ai") lines = lines.filter((line) => /ИИ|модел|ai/i.test(line));
+    $("log").textContent = lines.length ? lines.slice(-200).join("\n") : "пусто";
+    $("log").scrollTop = $("log").scrollHeight;
+  } catch (e) { toast("журнал: " + e.message); }
+}
 
-if (token()) { showMain(); tick(); }
-else { $("sub").textContent = "введите ключ доступа"; }
+function setLogFilter(name){
+  logFilter = name;
+  document.querySelectorAll("[data-filter]").forEach((chip) => {
+    chip.classList.toggle("on", chip.dataset.filter === name);
+  });
+  loadLog();
+}
+
+function toggleLogAuto(){
+  logAuto = !logAuto;
+  $("autoChip").classList.toggle("on", logAuto);
+  clearInterval(logTimer);
+  logTimer = logAuto ? setInterval(loadLog, 4000) : null;
+}
+
+function downloadLog(){
+  const blob = new Blob([$("log").textContent], {type: "text/plain;charset=utf-8"});
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "bot-log.txt";
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
+async function loadSystem(){
+  try {
+    const git = await api("/api/control/git");
+    $("gitBranch").textContent = git.branch || "—";
+    $("gitCommit").textContent = git.commit || "—";
+    $("gitDirty").textContent = git.dirty ? "есть" : "нет";
+    $("gitSubject").textContent = git.commits && git.commits[0] ? git.commits[0].subject : "—";
+  } catch (e) { toast("git: " + e.message); }
+}
+
+async function pullCode(){
+  if (!confirm("Скачать свежий код из GitHub и перезапустить сервисы?")) return;
+  try {
+    toast("тяну код…");
+    await api("/api/control/action?action=pull", {method: "POST"});
+    toast("готово, перезапускаю");
+    setTimeout(refreshAll, 5000);
+  } catch (e) { toast("не вышло: " + e.message); }
+}
+
+async function backupDb(){
+  try {
+    const response = await fetch("/api/control/db/backup", {headers: {"X-Control-Token": token()}});
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    const blob = await response.blob();
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "fem_bot.db";
+    link.click();
+    URL.revokeObjectURL(link.href);
+    toast("база скачана");
+  } catch (e) { toast("бэкап: " + e.message); }
+}
+
+async function loadMiniLog(){
+  try {
+    const data = await api("/api/control/logs?lines=6");
+    $("miniLog").textContent = (data.lines || []).slice(-6).join("\n") || "—";
+  } catch (e) {}
+}
+
+function refreshAll(){
+  tick();
+  loadServices();
+  loadMiniLog();
+  loadAi();
+  loadSystem();
+}
+
+if (token()) { showMain(); refreshAll(); }
 </script>
 </body>
 </html>
