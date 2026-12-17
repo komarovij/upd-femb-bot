@@ -1063,11 +1063,6 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
             "Не больше двух предложений."
         )
 
-    deep = _wants_deep(user_text or query)
-    if deep:
-        system_prompt += DEEP_PROMPT
-    limit = config.AI_MAX_TOKENS_DEEP if deep else config.AI_MAX_TOKENS
-
     messages = [{"role": "system", "content": system_prompt}]
     messages.extend(history)
 
@@ -1083,6 +1078,12 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
             if len(_search_query(topic).split()) >= 2:
                 query = f"{topic} {query}".strip()
                 break
+
+    deep = _wants_deep(user_text or query)
+    if deep:
+        system_prompt += DEEP_PROMPT
+        messages[0]["content"] = system_prompt
+    limit = config.AI_MAX_TOKENS_DEEP if deep else config.AI_MAX_TOKENS
 
     context = await web_context(query) if _needs_web(query) else ""
 

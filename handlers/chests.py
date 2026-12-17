@@ -540,7 +540,7 @@ async def spawn_tumbleweed(bot, chat_id: int) -> bool:
         )
 
         try:
-            await router.bot.send_message(
+            await bot.send_message(
                 chat_id,
                 "🌵✨ <b>ПЕРЕКАТИ-ПОЛЕ!</b> ✨🌵\n"
                 "В чате было тихо, и появился сундук!",
