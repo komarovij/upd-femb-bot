@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 
 import config
 from api.auth import TelegramWebAppUser, get_current_webapp_user
+from api.control import router as control_router
 from database import connect, ensure_user, init_db, now
 from dungeon.constants import a_death_penalty, get_dungeon
 from dungeon.rewards import RunResult, settle_run
@@ -34,6 +35,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Femboy Dungeon Mini App API", lifespan=lifespan)
+app.include_router(control_router)
 
 if WEBAPP_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(WEBAPP_DIR)), name="static")
@@ -58,6 +60,11 @@ def _validate_dungeon_id(dungeon_id: str) -> str:
             detail="\u041d\u0435\u043a\u043e\u0440\u0440\u0435\u043a\u0442\u043d\u044b\u0439 ID \u043f\u043e\u0434\u0437\u0435\u043c\u0435\u043b\u044c\u044f",
         )
     return value
+
+
+@app.get("/control")
+async def control_panel() -> FileResponse:
+    return FileResponse(WEBAPP_DIR / "control.html")
 
 
 @app.get("/health")

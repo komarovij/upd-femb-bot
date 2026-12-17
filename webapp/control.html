@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d12">
+<title>Helix Control</title>
+<link rel="manifest" href="/static/manifest.webmanifest">
+<link rel="icon" href="/static/icon-192.png">
+<link rel="apple-touch-icon" href="/static/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+  :root{
+    --bg:#0b0d12; --panel:#141822; --panel2:#1b2130; --line:#252c3c;
+    --text:#e8ecf4; --muted:#8b95ab; --ok:#3ddc97; --bad:#ff5c6c;
+    --warn:#ffc857; --accent:#7c5cff; --accent2:#2ee6d6;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:radial-gradient(1200px 600px at 20% -10%,#1a2033 0%,var(--bg) 60%);
+       color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+       padding:18px 16px 40px;max-width:980px;margin:0 auto}
+  h1{font-size:20px;letter-spacing:.14em;text-transform:uppercase;margin:0;font-weight:700}
+  .sub{color:var(--muted);font-size:12px;letter-spacing:.06em}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--muted);box-shadow:0 0 12px currentColor}
+  .dot.ok{background:var(--ok);color:var(--ok)}
+  .dot.bad{background:var(--bad);color:var(--bad)}
+  .card{background:linear-gradient(180deg,var(--panel) 0%,var(--panel2) 100%);
+        border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .row>*{flex:1 1 120px}
+  .pill{display:flex;align-items:center;gap:8px;background:#10141d;border:1px solid var(--line);
+        border-radius:12px;padding:9px 11px;font-size:13px}
+  .pill b{font-weight:600}
+  .pill .state{margin-left:auto;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .pill.up{border-color:rgba(61,220,151,.45)} .pill.up .state{color:var(--ok)}
+  .pill.down{border-color:rgba(255,92,108,.45)} .pill.down .state{color:var(--bad)}
+  .btns{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  button{font:inherit;font-weight:600;border:0;border-radius:14px;padding:16px 10px;color:#0b0d12;
+         cursor:pointer;letter-spacing:.04em;transition:transform .06s ease,filter .15s}
+  button:active{transform:scale(.97)}
+  .start{background:linear-gradient(180deg,#57f0ad,#25c47c)}
+  .stop{background:linear-gradient(180deg,#ff7b88,#e8404f);color:#fff}
+  .restart{background:linear-gradient(180deg,#9b83ff,#6a4cf0);color:#fff}
+  .ghost{background:#1d2331;color:var(--text);border:1px solid var(--line);padding:11px 14px;font-weight:500}
+  .stat{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;border-bottom:1px dashed #1e2534}
+  .stat:last-child{border-bottom:0}
+  .stat span:last-child{font-variant-numeric:tabular-nums;color:#cfd7e6}
+  .chart{width:100%;height:120px;display:block}
+  .legend{display:flex;gap:14px;font-size:11px;color:var(--muted);margin-top:6px}
+  .legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+  .bar{height:9px;border-radius:6px;background:#111621;overflow:hidden;margin-top:6px}
+  .bar>div{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--accent2),var(--accent));transition:width .4s}
+  input{width:100%;background:#10141d;border:1px solid var(--line);border-radius:12px;
+        padding:13px;color:var(--text);font:inherit;outline:none}
+  input:focus{border-color:var(--accent)}
+  pre{background:#0d1119;border:1px solid var(--line);border-radius:12px;padding:11px;
+      font:11px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#9fb0c9;max-height:230px;overflow:auto;margin:0}
+  .title{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 9px}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(80px);
+         background:#1b2130;border:1px solid var(--line);border-radius:12px;padding:11px 16px;
+         font-size:13px;opacity:0;transition:.25s;z-index:9}
+  .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+  .switch{display:flex;align-items:center;gap:10px;justify-content:space-between;
+          background:#10141d;border:1px solid var(--line);border-radius:12px;padding:11px 13px;font-size:13px}
+  .track{width:46px;height:26px;border-radius:20px;background:#2a3244;position:relative;transition:.2s;flex:0 0 auto}
+  .track::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;
+                background:#8b95ab;transition:.2s}
+  .track.on{background:rgba(61,220,151,.25)} .track.on::after{left:23px;background:var(--ok)}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Helix Control</h1>
+    <div class="sub" id="sub">подключение…</div>
+  </div>
+  <div class="dot" id="dot"></div>
+</header>
+
+<section class="card" id="authCard">
+  <p class="title">Ключ доступа</p>
+  <input id="token" type="password" placeholder="CONTROL_TOKEN с хоста" autocomplete="off">
+  <div style="margin-top:10px;display:flex;gap:10px">
+    <button class="ghost" style="flex:1" onclick="saveToken()">Подключиться</button>
+    <button class="ghost" style="flex:0 0 auto" onclick="askNotify()">Уведомления</button>
+  </div>
+</section>
+
+<section class="card">
+  <p class="title">Сервисы</p>
+  <div class="row" id="pills"></div>
+</section>
+
+<section class="card">
+  <p class="title">Управление</p>
+  <div class="btns">
+    <button class="start" onclick="act('start')">ЗАПУСТИТЬ</button>
+    <button class="stop" onclick="act('stop')">ВЫКЛЮЧИТЬ</button>
+    <button class="restart" onclick="act('restart')">РЕСТАРТ</button>
+  </div>
+  <div class="switch" style="margin-top:10px" onclick="toggleAuto()">
+    <span>Автовключение после падения</span>
+    <div class="track" id="autoTrack"></div>
+  </div>
+</section>
+
+<section class="card">
+  <p class="title">Нагрузка</p>
+  <canvas class="chart" id="cpuChart"></canvas>
+  <div class="legend"><span><i style="background:var(--accent2)"></i>CPU</span>
+    <span><i style="background:var(--accent)"></i>RAM</span>
+    <span id="cpuNow" style="margin-left:auto"></span></div>
+  <div class="stat"><span>Загрузка (1 / 5 / 15 мин)</span><span id="load">—</span></div>
+  <div class="stat"><span>Память</span><span id="ram">—</span></div>
+  <div class="stat"><span>Диск</span><span id="disk">—</span></div>
+  <div class="stat"><span>Температура</span><span id="temp">—</span></div>
+  <div class="stat"><span>Процесс бота</span><span id="botproc">—</span></div>
+  <div class="stat"><span>Хост живёт</span><span id="uptime">—</span></div>
+</section>
+
+<section class="card">
+  <p class="title">Бот</p>
+  <div class="stat"><span>Последний апдейт Telegram</span><span id="lastupd">—</span></div>
+  <div class="stat"><span>Ошибок в хвосте лога</span><span id="errs">—</span></div>
+  <div class="bar"><div id="errbar" style="width:0%"></div></div>
+</section>
+
+<section class="card">
+  <p class="title">Лог</p>
+  <pre id="log">—</pre>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const hist = {cpu: [], ram: []};
+const MAX_POINTS = 60;
+let notifyOn = false;
+let wasDown = false;
+
+function token(){ return localStorage.getItem("control_token") || ""; }
+function saveToken(){
+  localStorage.setItem("control_token", $("token").value.trim());
+  toast("Ключ сохранён");
+  tick();
+}
+function toast(text){
+  const el = $("toast"); el.textContent = text; el.classList.add("show");
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("show"), 2200);
+}
+function askNotify(){
+  if (!("Notification" in window)) return toast("Уведомления не поддерживаются");
+  Notification.requestPermission().then((p) => {
+    notifyOn = p === "granted";
+    toast(notifyOn ? "Уведомления включены" : "Уведомления запрещены");
+  });
+}
+function notify(title, body){
+  if (notifyOn && document.hidden) new Notification(title, {body});
+}
+
+async function api(path, method = "GET"){
+  const res = await fetch(path, {
+    method,
+    headers: {"X-Control-Token": token()},
+  });
+  if (!res.ok) throw new Error(res.status === 401 ? "Неверный ключ" : "HTTP " + res.status);
+  return res.json();
+}
+
+async function act(action){
+  try {
+    await api("/api/control/action?action=" + action, "POST");
+    toast({start: "Запускаю", stop: "Выключаю", restart: "Перезапускаю"}[action] || action);
+    setTimeout(tick, 2500);
+  } catch (e) { toast("Ошибка: " + e.message); }
+}
+
+async function toggleAuto(){
+  const paused = $("autoTrack").classList.contains("on");
+  try {
+    await api("/api/control/action?action=" + (paused ? "autostart_off" : "autostart_on"), "POST");
+    toast(paused ? "Автовключение выключено" : "Автовключение включено");
+    tick();
+  } catch (e) { toast("Ошибка: " + e.message); }
+}
+
+function fmtAge(sec){
+  if (sec == null) return "нет данных";
+  if (sec < 60) return sec + " с назад";
+  if (sec < 3600) return Math.floor(sec / 60) + " мин назад";
+  return Math.floor(sec / 3600) + " ч назад";
+}
+function fmtUptime(sec){
+  const d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60);
+  return (d ? d + "д " : "") + h + "ч " + m + "м";
+}
+
+function drawChart(){
+  const c = $("cpuChart"), dpr = devicePixelRatio || 1;
+  const w = c.clientWidth, h = c.clientHeight;
+  if (c.width !== w * dpr) { c.width = w * dpr; c.height = h * dpr; }
+  const ctx = c.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+
+  ctx.strokeStyle = "#1c2333"; ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++){
+    const y = (h - 8) * i / 4 + 4;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+  }
+  const line = (data, color, max) => {
+    if (data.length < 2) return;
+    ctx.beginPath();
+    data.forEach((v, i) => {
+      const x = i / (MAX_POINTS - 1) * w;
+      const y = h - 8 - Math.min(v, max) / max * (h - 16);
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    });
+    ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+    ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
+    ctx.fillStyle = color + "22"; ctx.fill();
+  };
+  line(hist.ram, "#7c5cff", 100);
+  line(hist.cpu, "#2ee6d6", 100);
+}
+
+async function tick(){
+  if (!token()){ $("sub").textContent = "введите ключ доступа"; return; }
+  try {
+    const [st, stats, logs] = await Promise.all([
+      api("/api/control/status"),
+      api("/api/control/stats"),
+      api("/api/control/logs?lines=25"),
+    ]);
+
+    $("authCard").style.display = "none";
+    $("dot").className = "dot " + (st.healthy ? "ok" : "bad");
+    $("sub").textContent = (st.healthy ? "бот работает" : "есть упавшие сервисы") +
+      " · " + new Date().toLocaleTimeString("ru-RU");
+
+    $("pills").innerHTML = Object.entries(st.alive).map(([name, up]) =>
+      `<div class="pill ${up ? "up" : "down"}"><b>${name}</b>
+       <span class="state">${up ? "ok" : "нет"}</span></div>`).join("");
+
+    $("autoTrack").classList.toggle("on", !st.paused);
+    $("lastupd").textContent = fmtAge(st.last_update_age);
+    $("errs").textContent = st.errors_in_tail;
+    $("errbar").style.width = Math.min(100, st.errors_in_tail * 8) + "%";
+
+    hist.cpu.push(stats.cpu); hist.ram.push(stats.ram_percent);
+    if (hist.cpu.length > MAX_POINTS) hist.cpu.shift();
+    if (hist.ram.length > MAX_POINTS) hist.ram.shift();
+    drawChart();
+
+    $("cpuNow").textContent = stats.cpu + "% · " + stats.cpu_count + " ядра";
+    $("load").textContent = stats.load.join(" / ");
+    $("ram").textContent = stats.ram_used_mb + " / " + stats.ram_total_mb + " МБ (" + stats.ram_percent + "%)";
+    $("disk").textContent = stats.disk_used_gb + " / " + stats.disk_total_gb + " ГБ (" + stats.disk_percent + "%)";
+    $("temp").textContent = stats.temperature == null ? "нет датчика" : stats.temperature + " °C";
+    $("botproc").textContent = stats.bot ? `pid ${stats.bot.pid} · ${stats.bot.rss_mb} МБ` : "не найден";
+    $("uptime").textContent = fmtUptime(st.host_uptime);
+    $("log").textContent = logs.lines.slice(-25).join("\n");
+
+    if (!st.healthy && !wasDown){ notify("Бот упал", "Часть сервисов не работает"); wasDown = true; }
+    if (st.healthy && wasDown){ notify("Бот снова работает", "Все сервисы поднялись"); wasDown = false; }
+  } catch (e) {
+    $("dot").className = "dot bad";
+    $("sub").textContent = "нет связи: " + e.message;
+  }
+}
+
+$("token").value = token();
+if (token()) $("authCard").style.display = "none";
+if ("Notification" in window && Notification.permission === "granted") notifyOn = true;
+tick();
+setInterval(tick, 5000);
+addEventListener("resize", drawChart);
+</script>
+</body>
+</html>

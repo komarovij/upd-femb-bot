@@ -1,0 +1,72 @@
+name: build-apps
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "control/**"
+      - ".github/workflows/build-apps.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  windows-exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Собрать exe
+        run: |
+          pip install pyinstaller
+          pyinstaller --onefile --windowed --name HelixControl control/desktop.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HelixControl-exe
+          path: dist/HelixControl.exe
+
+  android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Собрать APK
+        run: gradle -p control/android assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HelixControl-apk
+          path: control/android/app/build/outputs/apk/debug/app-debug.apk
+
+  release:
+    needs: [windows-exe, android-apk]
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Разложить файлы
+        run: |
+          mkdir -p release
+          cp artifacts/HelixControl-exe/HelixControl.exe release/HelixControl.exe
+          cp artifacts/HelixControl-apk/app-debug.apk release/HelixControl.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apps-${{ github.run_number }}
+          name: Helix Control ${{ github.run_number }}
+          body: |
+            Пульт управления ботом.
+
+            - `HelixControl.exe` — Windows, запускается двойным кликом
+            - `HelixControl.apk` — Android, установить и ввести адрес пульта
+
+            Адрес пульта: `<хост>/control`, ключ — `CONTROL_TOKEN` с хоста.
+          files: |
+            release/HelixControl.exe
+            release/HelixControl.apk
