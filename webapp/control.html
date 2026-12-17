@@ -2,79 +2,123 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Helix Control</title>
 <link rel="manifest" href="/static/manifest.webmanifest">
 <link rel="icon" href="/static/icon-192.png">
 <link rel="apple-touch-icon" href="/static/icon-192.png">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
   :root{
     --bg:#0b0d12; --panel:#141822; --panel2:#1b2130; --line:#252c3c;
     --text:#e8ecf4; --muted:#8b95ab; --ok:#3ddc97; --bad:#ff5c6c;
-    --warn:#ffc857; --accent:#7c5cff; --accent2:#2ee6d6;
+    --warn:#ffc857; --accent:#4cc2ff; --accent2:#2ee6d6; --violet:#7c5cff;
+    --nav:66px;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  body{margin:0;background:radial-gradient(1200px 600px at 20% -10%,#1a2033 0%,var(--bg) 60%);
-       color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-       padding:18px 16px 40px;max-width:980px;margin:0 auto}
-  h1{font-size:20px;letter-spacing:.14em;text-transform:uppercase;margin:0;font-weight:700}
-  .sub{color:var(--muted);font-size:12px;letter-spacing:.06em}
-  header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
-  .dot{width:10px;height:10px;border-radius:50%;background:var(--muted);box-shadow:0 0 12px currentColor}
+  html,body{max-width:100%;overflow-x:hidden}
+  body{
+    margin:0;background:radial-gradient(900px 460px at 20% -10%,#1a2033 0%,var(--bg) 62%);
+    color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    padding:calc(12px + env(safe-area-inset-top)) 14px calc(var(--nav) + 26px + env(safe-area-inset-bottom));
+    min-height:100vh;overscroll-behavior-y:contain;
+  }
+  header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 14px}
+  h1{font-size:18px;letter-spacing:.16em;text-transform:uppercase;margin:0;font-weight:800}
+  .sub{color:var(--muted);font-size:11.5px;letter-spacing:.04em;margin-top:2px}
+  .dot{width:11px;height:11px;border-radius:50%;background:var(--muted);color:var(--muted);
+       box-shadow:0 0 14px currentColor;flex:0 0 auto}
   .dot.ok{background:var(--ok);color:var(--ok)}
   .dot.bad{background:var(--bad);color:var(--bad)}
   .card{background:linear-gradient(180deg,var(--panel) 0%,var(--panel2) 100%);
-        border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
-  .row{display:flex;gap:10px;flex-wrap:wrap}
-  .row>*{flex:1 1 120px}
+        border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;min-width:0}
+  .title{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);
+         margin:0 0 10px;font-weight:700}
+  .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:9px;min-width:0}
   .pill{display:flex;align-items:center;gap:8px;background:#10141d;border:1px solid var(--line);
-        border-radius:12px;padding:9px 11px;font-size:13px}
-  .pill b{font-weight:600}
-  .pill .state{margin-left:auto;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+        border-radius:12px;padding:10px 11px;font-size:13px;min-width:0}
+  .pill b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pill .state{margin-left:auto;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
   .pill.up{border-color:rgba(61,220,151,.45)} .pill.up .state{color:var(--ok)}
   .pill.down{border-color:rgba(255,92,108,.45)} .pill.down .state{color:var(--bad)}
-  .btns{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-  button{font:inherit;font-weight:600;border:0;border-radius:14px;padding:16px 10px;color:#0b0d12;
-         cursor:pointer;letter-spacing:.04em;transition:transform .06s ease,filter .15s}
-  button:active{transform:scale(.97)}
+  .btns{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .btns .wide{grid-column:1 / -1}
+  button{font:inherit;font-weight:700;border:0;border-radius:14px;min-height:52px;padding:12px;
+         color:#0b0d12;cursor:pointer;letter-spacing:.03em;transition:transform .07s,filter .15s;
+         touch-action:manipulation}
+  button:active{transform:scale(.975);filter:brightness(1.06)}
   .start{background:linear-gradient(180deg,#57f0ad,#25c47c)}
   .stop{background:linear-gradient(180deg,#ff7b88,#e8404f);color:#fff}
   .restart{background:linear-gradient(180deg,#9b83ff,#6a4cf0);color:#fff}
-  .ghost{background:#1d2331;color:var(--text);border:1px solid var(--line);padding:11px 14px;font-weight:500}
-  .stat{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;border-bottom:1px dashed #1e2534}
+  .say{background:linear-gradient(180deg,#7fd7ff,#2ea7e0)}
+  .ghost{background:#1d2331;color:var(--text);border:1px solid var(--line);font-weight:600;min-height:48px}
+  .stat{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;padding:7px 0;
+        border-bottom:1px dashed #1e2534}
   .stat:last-child{border-bottom:0}
-  .stat span:last-child{font-variant-numeric:tabular-nums;color:#cfd7e6}
-  .chart{width:100%;height:120px;display:block}
+  .stat span:first-child{color:#aab3c6;min-width:0}
+  .stat span:last-child{font-variant-numeric:tabular-nums;color:#dfe6f2;text-align:right}
+  .chart{width:100%;height:110px;display:block}
   .legend{display:flex;gap:14px;font-size:11px;color:var(--muted);margin-top:6px}
   .legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
-  .bar{height:9px;border-radius:6px;background:#111621;overflow:hidden;margin-top:6px}
-  .bar>div{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--accent2),var(--accent));transition:width .4s}
-  input{width:100%;background:#10141d;border:1px solid var(--line);border-radius:12px;
-        padding:13px;color:var(--text);font:inherit;outline:none}
-  input:focus{border-color:var(--accent)}
-  pre{background:#0d1119;border:1px solid var(--line);border-radius:12px;padding:11px;
-      font:11px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#9fb0c9;max-height:230px;overflow:auto;margin:0}
-  .title{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 9px}
-  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(80px);
-         background:#1b2130;border:1px solid var(--line);border-radius:12px;padding:11px 16px;
-         font-size:13px;opacity:0;transition:.25s;z-index:9}
-  .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+  .bar{height:8px;border-radius:6px;background:#111621;overflow:hidden;margin-top:8px}
+  .bar>div{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--accent2),var(--violet));
+           transition:width .4s}
+  input,textarea{width:100%;background:#10141d;border:1px solid var(--line);border-radius:12px;
+        padding:13px;color:var(--text);font:16px/1.4 inherit;outline:none;min-width:0}
+  textarea{resize:vertical;min-height:96px}
+  input:focus,textarea:focus{border-color:var(--accent)}
+  .hint{color:var(--muted);font-size:11.5px;margin:8px 0 0}
   .switch{display:flex;align-items:center;gap:10px;justify-content:space-between;
-          background:#10141d;border:1px solid var(--line);border-radius:12px;padding:11px 13px;font-size:13px}
-  .track{width:46px;height:26px;border-radius:20px;background:#2a3244;position:relative;transition:.2s;flex:0 0 auto}
-  .track::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;
+          background:#10141d;border:1px solid var(--line);border-radius:12px;padding:12px 13px;
+          font-size:13.5px;margin-top:10px}
+  .track{width:48px;height:27px;border-radius:20px;background:#2a3244;position:relative;
+         transition:.2s;flex:0 0 auto}
+  .track::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;
                 background:#8b95ab;transition:.2s}
-  .track.on{background:rgba(61,220,151,.25)} .track.on::after{left:23px;background:var(--ok)}
+  .track.on{background:rgba(61,220,151,.25)} .track.on::after{left:24px;background:var(--ok)}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+  .chip{background:#10141d;border:1px solid var(--line);border-radius:999px;padding:9px 12px;
+        font-size:12.5px;color:#cfd7e6;min-height:0;font-weight:500}
+  .chip.on{border-color:var(--accent);color:var(--accent)}
+  pre{background:#0d1119;border:1px solid var(--line);border-radius:12px;padding:11px;
+      font:11.5px/1.55 ui-monospace,Menlo,Consolas,monospace;color:#9fb0c9;margin:0;
+      max-height:52vh;overflow:auto;white-space:pre-wrap;word-break:break-word}
+  .console{background:#0d1119;border:1px solid var(--line);border-radius:12px;padding:10px;
+           font:11.5px/1.6 ui-monospace,Menlo,Consolas,monospace;max-height:210px;overflow:auto}
+  .console div{color:#9fb0c9;word-break:break-word}
+  .console div.bad{color:var(--bad)}
+  .console div.ok{color:#8fe0b8}
+  .empty{color:#5f6a80;font-size:12px}
+  nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;z-index:20;
+      padding:8px 12px calc(8px + env(safe-area-inset-bottom));
+      background:rgba(11,13,18,.94);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+  nav button{flex:1;background:transparent;color:var(--muted);font-size:11px;font-weight:600;
+             min-height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+             gap:3px;border-radius:12px;letter-spacing:.04em}
+  nav button span{line-height:1;display:flex}
+  nav button svg{width:21px;height:21px}
+  nav button.on{color:var(--accent);background:rgba(76,194,255,.09)}
+  .toast{position:fixed;left:50%;bottom:calc(var(--nav) + 18px + env(safe-area-inset-bottom));
+         transform:translateX(-50%) translateY(90px);background:#1b2130;border:1px solid var(--line);
+         border-radius:12px;padding:11px 16px;font-size:13px;opacity:0;transition:.25s;z-index:30;
+         max-width:86vw;text-align:center}
+  .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+  @media (min-width:760px){
+    body{max-width:720px;margin:0 auto}
+    nav{width:720px;left:50%;right:auto;transform:translateX(-50%);
+        border:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0}
+    .chart{height:150px}
+  }
 </style>
 </head>
 <body>
+
 <header>
   <div>
-    <h1>Helix Control</h1>
+    <h1>Helix</h1>
     <div class="sub" id="sub">подключение…</div>
   </div>
   <div class="dot" id="dot"></div>
@@ -82,56 +126,106 @@
 
 <section class="card" id="authCard">
   <p class="title">Ключ доступа</p>
-  <input id="token" type="password" placeholder="CONTROL_TOKEN с хоста" autocomplete="off">
-  <div style="margin-top:10px;display:flex;gap:10px">
-    <button class="ghost" style="flex:1" onclick="saveToken()">Подключиться</button>
-    <button class="ghost" style="flex:0 0 auto" onclick="askNotify()">Уведомления</button>
+  <input id="token" type="password" placeholder="ключ с хоста" autocomplete="off" autocapitalize="off">
+  <div class="btns" style="margin-top:10px">
+    <button class="say" onclick="saveToken()">Подключиться</button>
+    <button class="ghost" onclick="askNotify()">Уведомления</button>
   </div>
+  <p class="hint">Ключ хранится на этом телефоне и больше не спросится.</p>
 </section>
 
-<section class="card">
-  <p class="title">Сервисы</p>
-  <div class="row" id="pills"></div>
-</section>
+<main id="main" hidden>
 
-<section class="card">
-  <p class="title">Управление</p>
-  <div class="btns">
-    <button class="start" onclick="act('start')">ЗАПУСТИТЬ</button>
-    <button class="stop" onclick="act('stop')">ВЫКЛЮЧИТЬ</button>
-    <button class="restart" onclick="act('restart')">РЕСТАРТ</button>
+  <div class="pane" id="pane-overview">
+    <section class="card">
+      <p class="title">Сервисы</p>
+      <div class="row" id="pills"></div>
+    </section>
+
+    <section class="card">
+      <p class="title">Управление</p>
+      <div class="btns">
+        <button class="start" onclick="act('start')">ЗАПУСТИТЬ</button>
+        <button class="stop" onclick="act('stop')">ВЫКЛЮЧИТЬ</button>
+        <button class="restart wide" onclick="act('restart')">РЕСТАРТ</button>
+      </div>
+      <div class="switch" onclick="toggleAuto()">
+        <span>Автовключение после падения</span>
+        <div class="track" id="autoTrack"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <p class="title">Нагрузка</p>
+      <canvas class="chart" id="cpuChart"></canvas>
+      <div class="legend">
+        <span><i style="background:var(--accent2)"></i>CPU</span>
+        <span><i style="background:var(--violet)"></i>RAM</span>
+        <span id="cpuNow" style="margin-left:auto"></span>
+      </div>
+      <div class="stat"><span>Загрузка (1 / 5 / 15 мин)</span><span id="load">—</span></div>
+      <div class="stat"><span>Память</span><span id="ram">—</span></div>
+      <div class="stat"><span>Диск</span><span id="disk">—</span></div>
+      <div class="stat"><span>Температура</span><span id="temp">—</span></div>
+      <div class="stat"><span>Процесс бота</span><span id="botproc">—</span></div>
+      <div class="stat"><span>Хост живёт</span><span id="uptime">—</span></div>
+    </section>
+
+    <section class="card">
+      <p class="title">Бот</p>
+      <div class="stat"><span>Последний апдейт Telegram</span><span id="lastupd">—</span></div>
+      <div class="stat"><span>Ошибок в хвосте лога</span><span id="errs">—</span></div>
+      <div class="bar"><div id="errbar" style="width:0%"></div></div>
+    </section>
   </div>
-  <div class="switch" style="margin-top:10px" onclick="toggleAuto()">
-    <span>Автовключение после падения</span>
-    <div class="track" id="autoTrack"></div>
+
+  <div class="pane" id="pane-fun" hidden>
+    <section class="card">
+      <p class="title">Куда писать</p>
+      <input id="chatId" placeholder="-100… или @username" autocapitalize="off">
+      <div class="btns" style="margin-top:9px">
+        <button class="ghost wide" onclick="loadChats()">Показать мои чаты</button>
+      </div>
+      <div class="chips" id="chips"></div>
+    </section>
+
+    <section class="card">
+      <p class="title">Что сказать</p>
+      <textarea id="sayText" placeholder="сообщение от лица бота…"></textarea>
+      <div class="btns" style="margin-top:9px">
+        <button class="say" onclick="sendSay()">ОТПРАВИТЬ</button>
+        <button class="ghost" onclick="clearSay()">Очистить</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <p class="title">Консоль</p>
+      <div class="console" id="console"><div class="empty">пока пусто</div></div>
+    </section>
   </div>
-</section>
 
-<section class="card">
-  <p class="title">Нагрузка</p>
-  <canvas class="chart" id="cpuChart"></canvas>
-  <div class="legend"><span><i style="background:var(--accent2)"></i>CPU</span>
-    <span><i style="background:var(--accent)"></i>RAM</span>
-    <span id="cpuNow" style="margin-left:auto"></span></div>
-  <div class="stat"><span>Загрузка (1 / 5 / 15 мин)</span><span id="load">—</span></div>
-  <div class="stat"><span>Память</span><span id="ram">—</span></div>
-  <div class="stat"><span>Диск</span><span id="disk">—</span></div>
-  <div class="stat"><span>Температура</span><span id="temp">—</span></div>
-  <div class="stat"><span>Процесс бота</span><span id="botproc">—</span></div>
-  <div class="stat"><span>Хост живёт</span><span id="uptime">—</span></div>
-</section>
+  <div class="pane" id="pane-log" hidden>
+    <section class="card">
+      <p class="title">Хвост журнала</p>
+      <pre id="log">—</pre>
+    </section>
+    <section class="card">
+      <div class="btns">
+        <button class="ghost wide" onclick="logout()">Сменить ключ</button>
+      </div>
+    </section>
+  </div>
 
-<section class="card">
-  <p class="title">Бот</p>
-  <div class="stat"><span>Последний апдейт Telegram</span><span id="lastupd">—</span></div>
-  <div class="stat"><span>Ошибок в хвосте лога</span><span id="errs">—</span></div>
-  <div class="bar"><div id="errbar" style="width:0%"></div></div>
-</section>
+</main>
 
-<section class="card">
-  <p class="title">Лог</p>
-  <pre id="log">—</pre>
-</section>
+<nav id="tabs" hidden>
+  <button data-pane="overview" class="on">
+    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg></span>Обзор</button>
+  <button data-pane="fun">
+    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 20l4.2-1.1 10-10a2.3 2.3 0 0 0-3.2-3.2l-10 10L4 20z"/><path d="M13.5 6.5l4 4"/></svg></span>Приколы</button>
+  <button data-pane="log">
+    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M5 6h14M5 12h14M5 18h9"/></svg></span>Журнал</button>
+</nav>
 
 <div class="toast" id="toast"></div>
 
@@ -140,35 +234,66 @@ const $ = (id) => document.getElementById(id);
 const hist = {cpu: [], ram: []};
 const MAX_POINTS = 60;
 let notifyOn = false;
+let timer = null;
 let wasDown = false;
 
-function token(){ return localStorage.getItem("control_token") || ""; }
-function saveToken(){
-  localStorage.setItem("control_token", $("token").value.trim());
-  toast("Ключ сохранён");
-  tick();
-}
+const token = () => localStorage.getItem("control_token") || "";
+
 function toast(text){
-  const el = $("toast"); el.textContent = text; el.classList.add("show");
-  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("show"), 2200);
-}
-function askNotify(){
-  if (!("Notification" in window)) return toast("Уведомления не поддерживаются");
-  Notification.requestPermission().then((p) => {
-    notifyOn = p === "granted";
-    toast(notifyOn ? "Уведомления включены" : "Уведомления запрещены");
-  });
-}
-function notify(title, body){
-  if (notifyOn && document.hidden) new Notification(title, {body});
+  const el = $("toast");
+  el.textContent = text;
+  el.classList.add("show");
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove("show"), 2400);
 }
 
-async function api(path, method = "GET"){
-  const res = await fetch(path, {
-    method,
-    headers: {"X-Control-Token": token()},
-  });
-  if (!res.ok) throw new Error(res.status === 401 ? "Неверный ключ" : "HTTP " + res.status);
+function saveToken(){
+  const value = $("token").value.trim();
+  if (!value) return toast("Вставь ключ");
+  localStorage.setItem("control_token", value);
+  $("token").value = "";
+  showMain();
+  tick();
+  toast("Ключ сохранён");
+}
+
+function logout(){
+  localStorage.removeItem("control_token");
+  clearInterval(timer);
+  timer = null;
+  $("main").hidden = true;
+  $("tabs").hidden = true;
+  $("authCard").hidden = false;
+  $("sub").textContent = "введите ключ доступа";
+  $("dot").className = "dot";
+}
+
+function showMain(){
+  $("authCard").hidden = true;
+  $("main").hidden = false;
+  $("tabs").hidden = false;
+  if (!timer) timer = setInterval(() => { if (!document.hidden) tick(); }, 5000);
+}
+
+document.querySelectorAll("nav button").forEach((button) => {
+  button.onclick = () => {
+    document.querySelectorAll("nav button").forEach((other) => other.classList.remove("on"));
+    button.classList.add("on");
+    ["overview", "fun", "log"].forEach((name) => {
+      $("pane-" + name).hidden = name !== button.dataset.pane;
+    });
+    if (button.dataset.pane === "log") tick();
+  };
+});
+
+async function api(path, method = "GET", body = null){
+  const options = {method, headers: {"X-Control-Token": token()}};
+  if (body) {
+    options.headers["Content-Type"] = "application/json";
+    options.body = JSON.stringify(body);
+  }
+  const res = await fetch(path, options);
+  if (!res.ok) throw new Error(res.status === 401 ? "неверный ключ" : "HTTP " + res.status);
   return res.json();
 }
 
@@ -177,7 +302,7 @@ async function act(action){
     await api("/api/control/action?action=" + action, "POST");
     toast({start: "Запускаю", stop: "Выключаю", restart: "Перезапускаю"}[action] || action);
     setTimeout(tick, 2500);
-  } catch (e) { toast("Ошибка: " + e.message); }
+  } catch (error) { toast("Ошибка: " + error.message); }
 }
 
 async function toggleAuto(){
@@ -186,7 +311,19 @@ async function toggleAuto(){
     await api("/api/control/action?action=" + (paused ? "autostart_off" : "autostart_on"), "POST");
     toast(paused ? "Автовключение выключено" : "Автовключение включено");
     tick();
-  } catch (e) { toast("Ошибка: " + e.message); }
+  } catch (error) { toast("Ошибка: " + error.message); }
+}
+
+function askNotify(){
+  if (!("Notification" in window)) return toast("Уведомления не поддерживаются");
+  Notification.requestPermission().then((state) => {
+    notifyOn = state === "granted";
+    toast(notifyOn ? "Уведомления включены" : "Уведомления запрещены");
+  });
+}
+
+function notify(title, body){
+  if (notifyOn && document.hidden) new Notification(title, {body});
 }
 
 function fmtAge(sec){
@@ -195,91 +332,160 @@ function fmtAge(sec){
   if (sec < 3600) return Math.floor(sec / 60) + " мин назад";
   return Math.floor(sec / 3600) + " ч назад";
 }
+
 function fmtUptime(sec){
-  const d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60);
-  return (d ? d + "д " : "") + h + "ч " + m + "м";
+  const days = Math.floor(sec / 86400);
+  const hours = Math.floor(sec % 86400 / 3600);
+  const minutes = Math.floor(sec % 3600 / 60);
+  return (days ? days + "д " : "") + hours + "ч " + minutes + "м";
 }
 
 function drawChart(){
-  const c = $("cpuChart"), dpr = devicePixelRatio || 1;
-  const w = c.clientWidth, h = c.clientHeight;
-  if (c.width !== w * dpr) { c.width = w * dpr; c.height = h * dpr; }
-  const ctx = c.getContext("2d");
+  const canvas = $("cpuChart");
+  if (!canvas.clientWidth) return;
+  const dpr = devicePixelRatio || 1;
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  if (canvas.width !== width * dpr) { canvas.width = width * dpr; canvas.height = height * dpr; }
+  const ctx = canvas.getContext("2d");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, w, h);
+  ctx.clearRect(0, 0, width, height);
 
-  ctx.strokeStyle = "#1c2333"; ctx.lineWidth = 1;
-  for (let i = 0; i <= 4; i++){
-    const y = (h - 8) * i / 4 + 4;
-    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+  ctx.strokeStyle = "#1c2333";
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = (height - 8) * i / 4 + 4;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
   }
-  const line = (data, color, max) => {
+  const line = (data, color) => {
     if (data.length < 2) return;
     ctx.beginPath();
-    data.forEach((v, i) => {
-      const x = i / (MAX_POINTS - 1) * w;
-      const y = h - 8 - Math.min(v, max) / max * (h - 16);
-      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    data.forEach((value, index) => {
+      const x = index / (MAX_POINTS - 1) * width;
+      const y = height - 8 - Math.min(value, 100) / 100 * (height - 16);
+      index ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
     });
-    ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
-    ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
-    ctx.fillStyle = color + "22"; ctx.fill();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.lineTo(width, height);
+    ctx.lineTo(0, height);
+    ctx.closePath();
+    ctx.fillStyle = color + "22";
+    ctx.fill();
   };
-  line(hist.ram, "#7c5cff", 100);
-  line(hist.cpu, "#2ee6d6", 100);
+  line(hist.ram, "#7c5cff");
+  line(hist.cpu, "#2ee6d6");
 }
 
 async function tick(){
-  if (!token()){ $("sub").textContent = "введите ключ доступа"; return; }
+  if (!token()) return logout();
   try {
-    const [st, stats, logs] = await Promise.all([
+    const [status, stats, logs] = await Promise.all([
       api("/api/control/status"),
       api("/api/control/stats"),
-      api("/api/control/logs?lines=25"),
+      api("/api/control/logs?lines=40"),
     ]);
 
-    $("authCard").style.display = "none";
-    $("dot").className = "dot " + (st.healthy ? "ok" : "bad");
-    $("sub").textContent = (st.healthy ? "бот работает" : "есть упавшие сервисы") +
-      " · " + new Date().toLocaleTimeString("ru-RU");
+    $("dot").className = "dot ok";
+    $("sub").textContent = "на связи";
+    $("autoTrack").classList.toggle("on", !status.paused);
 
-    $("pills").innerHTML = Object.entries(st.alive).map(([name, up]) =>
-      `<div class="pill ${up ? "up" : "down"}"><b>${name}</b>
-       <span class="state">${up ? "ok" : "нет"}</span></div>`).join("");
+    $("pills").innerHTML = Object.entries(status.alive || {}).map(([name, up]) =>
+      `<div class="pill ${up ? "up" : "down"}"><b>${name}</b><span class="state">${up ? "ок" : "нет"}</span></div>`
+    ).join("") || '<div class="empty">нет данных</div>';
 
-    $("autoTrack").classList.toggle("on", !st.paused);
-    $("lastupd").textContent = fmtAge(st.last_update_age);
-    $("errs").textContent = st.errors_in_tail;
-    $("errbar").style.width = Math.min(100, st.errors_in_tail * 8) + "%";
+    $("load").textContent = (stats.load || []).map((value) => Number(value).toFixed(2)).join(" / ");
+    $("ram").textContent = `${Math.round(stats.ram_used_mb)} / ${Math.round(stats.ram_total_mb)} МБ · ${Math.round(stats.ram_percent)}%`;
+    $("disk").textContent = `${Number(stats.disk_used_gb).toFixed(1)} / ${Number(stats.disk_total_gb).toFixed(0)} ГБ · ${Math.round(stats.disk_percent)}%`;
+    $("temp").textContent = stats.temperature == null ? "нет датчика" : Math.round(stats.temperature) + "°";
+    $("botproc").textContent = stats.bot && stats.bot.pid
+      ? `pid ${stats.bot.pid} · ${Math.round(stats.bot.rss_mb)} МБ`
+      : "не запущен";
+    $("uptime").textContent = fmtUptime(stats.host_uptime || 0);
+    $("cpuNow").textContent = Math.round(stats.cpu) + "%";
 
-    hist.cpu.push(stats.cpu); hist.ram.push(stats.ram_percent);
-    if (hist.cpu.length > MAX_POINTS) hist.cpu.shift();
-    if (hist.ram.length > MAX_POINTS) hist.ram.shift();
+    hist.cpu.push(stats.cpu || 0);
+    hist.ram.push(stats.ram_percent || 0);
+    if (hist.cpu.length > MAX_POINTS) { hist.cpu.shift(); hist.ram.shift(); }
     drawChart();
 
-    $("cpuNow").textContent = stats.cpu + "% · " + stats.cpu_count + " ядра";
-    $("load").textContent = stats.load.join(" / ");
-    $("ram").textContent = stats.ram_used_mb + " / " + stats.ram_total_mb + " МБ (" + stats.ram_percent + "%)";
-    $("disk").textContent = stats.disk_used_gb + " / " + stats.disk_total_gb + " ГБ (" + stats.disk_percent + "%)";
-    $("temp").textContent = stats.temperature == null ? "нет датчика" : stats.temperature + " °C";
-    $("botproc").textContent = stats.bot ? `pid ${stats.bot.pid} · ${stats.bot.rss_mb} МБ` : "не найден";
-    $("uptime").textContent = fmtUptime(st.host_uptime);
-    $("log").textContent = logs.lines.slice(-25).join("\n");
+    const errors = status.errors_in_tail || 0;
+    $("lastupd").textContent = fmtAge(status.last_update_age);
+    $("errs").textContent = errors;
+    $("errbar").style.width = Math.min(100, errors * 8) + "%";
+    $("log").textContent = (logs.lines || []).join("\n") || "пусто";
 
-    if (!st.healthy && !wasDown){ notify("Бот упал", "Часть сервисов не работает"); wasDown = true; }
-    if (st.healthy && wasDown){ notify("Бот снова работает", "Все сервисы поднялись"); wasDown = false; }
-  } catch (e) {
+    const healthy = status.alive && Object.values(status.alive).every(Boolean);
+    if (wasDown && healthy) notify("Helix", "Бот снова на связи");
+    wasDown = !healthy;
+  } catch (error) {
     $("dot").className = "dot bad";
-    $("sub").textContent = "нет связи: " + e.message;
+    $("sub").textContent = error.message === "неверный ключ" ? "неверный ключ" : "нет связи";
   }
 }
 
-$("token").value = token();
-if (token()) $("authCard").style.display = "none";
-if ("Notification" in window && Notification.permission === "granted") notifyOn = true;
-tick();
-setInterval(tick, 5000);
-addEventListener("resize", drawChart);
+async function loadChats(){
+  try {
+    const data = await api("/api/control/chats");
+    const chats = data.chats || [];
+    const box = $("chips");
+    box.innerHTML = "";
+    if (!chats.length) {
+      box.innerHTML = '<div class="empty">чатов не нашлось</div>';
+    }
+    chats.forEach((chat) => {
+      const chip = document.createElement("button");
+      chip.className = "chip";
+      chip.textContent = chat.chat_id;
+      chip.onclick = () => {
+        box.querySelectorAll(".chip").forEach((other) => other.classList.remove("on"));
+        chip.classList.add("on");
+        $("chatId").value = chat.chat_id;
+      };
+      box.appendChild(chip);
+    });
+    logLine(`нашлось чатов: ${chats.length}`);
+  } catch (error) { logLine("чаты не пришли: " + error.message, true); }
+}
+
+function logLine(text, bad){
+  const box = $("console");
+  if (box.querySelector(".empty")) box.innerHTML = "";
+  const time = new Date().toLocaleTimeString("ru-RU", {hour12: false});
+  const row = document.createElement("div");
+  row.className = bad ? "bad" : "ok";
+  row.textContent = `${time}  ${text}`;
+  box.appendChild(row);
+  box.scrollTop = box.scrollHeight;
+}
+
+function clearSay(){
+  $("sayText").value = "";
+}
+
+async function sendSay(){
+  const chatId = $("chatId").value.trim();
+  const text = $("sayText").value.trim();
+  if (!chatId) return logLine("сначала укажи чат", true);
+  if (!text) return logLine("нечего отправлять", true);
+  logLine(`→ ${chatId}: ${text}`);
+  try {
+    const result = await api("/api/control/say", "POST", {chat_id: chatId, text});
+    if (result.ok) {
+      logLine(`ушло в «${result.chat}», id ${result.message_id}`);
+      $("sayText").value = "";
+      toast("Отправлено");
+    } else {
+      logLine("не ушло: " + (result.error || "Telegram не ответил"), true);
+    }
+  } catch (error) { logLine("не ушло: " + error.message, true); }
+}
+
+document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
+
+if (token()) { showMain(); tick(); }
+else { $("sub").textContent = "введите ключ доступа"; }
 </script>
 </body>
 </html>

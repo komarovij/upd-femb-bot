@@ -25,3 +25,5 @@ dist_win/
 build_win/
 webapp/*.exe
 control/rust/target/
+android/build/
+webapp/*.apk
