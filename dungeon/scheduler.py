@@ -138,13 +138,32 @@ async def update_chat_timestamps(chat_id: int, **fields: float) -> None:
         )
 
 
+GONE_CHATS: set[int] = set()
+
+
+def _chat_is_gone(error: Exception) -> bool:
+    text = str(error).lower()
+    return any(
+        marker in text
+        for marker in ("chat not found", "bot was kicked", "bot is not a member", "chat was deleted")
+    )
+
+
 async def bot_is_admin(bot: Bot, chat_id: int) -> bool:
+    if chat_id in GONE_CHATS:
+        return False
+
     try:
         me = await bot.get_me()
         member = await bot.get_chat_member(chat_id=chat_id, user_id=me.id)
         status = str(getattr(member.status, "value", member.status)).lower()
         return status in {"administrator", "creator"}
-    except Exception:
+    except Exception as error:
+        if _chat_is_gone(error):
+            # Бота выгнали: дальше стучаться бессмысленно и это засоряет лог.
+            GONE_CHATS.add(chat_id)
+            logger.info("Чат %s больше недоступен, пропускаю", chat_id)
+            return False
         logger.info("Permission check failed for chat %s", chat_id, exc_info=True)
         return False
 
@@ -169,7 +188,9 @@ async def send_permission_reminder(bot: Bot, chat_id: int) -> bool:
         )
         await update_chat_timestamps(chat_id, last_permission_reminder_at=now())
         return True
-    except (TelegramForbiddenError, TelegramBadRequest, TelegramNetworkError):
+    except (TelegramForbiddenError, TelegramBadRequest, TelegramNetworkError) as error:
+        if _chat_is_gone(error):
+            GONE_CHATS.add(chat_id)
         logger.info("Could not send permission reminder to %s", chat_id)
     except Exception:
         logger.exception("Reminder error in chat %s", chat_id)
@@ -193,13 +214,18 @@ async def spawn_dungeon(bot: Bot, chat_id: int, difficulty: str) -> bool:
         await set_lobby_message(dungeon_id, sent.message_id)
         await update_chat_timestamps(chat_id, last_dungeon_at=now())
         return True
-    except Exception:
+    except Exception as error:
+        if _chat_is_gone(error):
+            GONE_CHATS.add(chat_id)
         logger.exception("Dungeon spawn failed in chat %s", chat_id)
         return False
 
 
 async def process_group(bot: Bot, group: dict[str, Any]) -> None:
     chat_id = safe_int(group.get("chat_id"))
+    if chat_id in GONE_CHATS:
+        return
+
     current = now()
 
     admin = await bot_is_admin(bot, chat_id)
@@ -213,7 +239,9 @@ async def process_group(bot: Bot, group: dict[str, Any]) -> None:
 
     try:
         members = await bot.get_chat_member_count(chat_id)
-    except Exception:
+    except Exception as error:
+        if _chat_is_gone(error):
+            GONE_CHATS.add(chat_id)
         logger.info("Member count failed for chat %s", chat_id, exc_info=True)
         return
 
