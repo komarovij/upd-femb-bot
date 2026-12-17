@@ -26,6 +26,12 @@ while true; do
     sleep 5
   fi
 
+  if ! pgrep -f "[r]un/keepalive.sh" >/dev/null 2>&1; then
+    log "вечный цикл мёртв, поднимаю"
+    setsid nohup ./run/keepalive.sh >/dev/null 2>&1 </dev/null &
+    sleep 2
+  fi
+
   bot=$(pgrep -f "[b]ot.py" | head -1)
   if [ -n "$bot" ] && [ -f "$LOGS/bot.log" ]; then
     age=$(( $(date +%s) - $(stat -c %Y "$LOGS/bot.log") ))

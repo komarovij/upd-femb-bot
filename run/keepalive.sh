@@ -29,18 +29,18 @@ while true; do
     setsid nohup ./run/watchdog.sh >/dev/null 2>&1 </dev/null &
   fi
 
-  code=$(curl -s -o /dev/null -m 10 -w "%{http_code}" "$API_URL" 2>/dev/null || echo "000")
+  code=$(curl -s -o /dev/null -m 10 -w "%{http_code}" "$API_URL" 2>/dev/null) || code="000"
   if [ "$code" != "200" ]; then
     log "локальный API ответил ${code}"
     bash run/ensure.sh
   fi
 
   if [ $((tick % PUBLIC_EVERY)) -eq 0 ]; then
-    pcode=$(curl -s -o /dev/null -m 15 -w "%{http_code}" "$PUBLIC_URL" 2>/dev/null || echo "000")
+    pcode=$(curl -s -o /dev/null -m 15 -w "%{http_code}" "$PUBLIC_URL" 2>/dev/null) || pcode="000"
     [ "$pcode" = "200" ] || log "снаружи ${pcode}"
   fi
 
-  if [ $((tick % 10)) -eq 0 ]; then
+  if [ $((tick % 5)) -eq 0 ]; then
     bot=$(pgrep -f "[b]ot.py" | head -1)
     api=$(pgrep -f "[u]vicorn api.app" | head -1)
     log "живут: bot=${bot:-НЕТ} api=${api:-НЕТ}"
