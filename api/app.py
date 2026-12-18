@@ -93,6 +93,9 @@ app.include_router(control_router)
 async def count_health_pings(request, call_next):
     response = await call_next(request)
     if request.url.path in {"/health", "/ping"}:
+        # Браузерный пинг из юзерскрипта или статус-страницы — это запрос с чужого
+        # origin, без этого заголовка fetch падает на CORS.
+        response.headers["Access-Control-Allow-Origin"] = "*"
         client = request.client.host if request.client else ""
         if client not in {"127.0.0.1", "::1"} and not request.headers.get("X-Helix-Chain"):
             _record_ping(client)
