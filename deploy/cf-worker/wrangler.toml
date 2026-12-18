@@ -1,0 +1,6 @@
+name = "helix-keepwarm"
+main = "src/index.js"
+compatibility_date = "2026-12-18"
+
+[triggers]
+crons = ["* * * * *"]
