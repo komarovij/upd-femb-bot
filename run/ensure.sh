@@ -12,6 +12,11 @@ if ! pgrep -f "[r]un/keepalive.sh" >/dev/null 2>&1; then
   setsid ./run/keepalive.sh > /dev/null 2>&1 < /dev/null &
 fi
 
+# Цепь дозора: проверяет бота каждые пять минут, поднимает его и будит субагента.
+if ! pgrep -f "[r]un/chain.sh" >/dev/null 2>&1; then
+  setsid ./run/chain.sh > /dev/null 2>&1 < /dev/null &
+fi
+
 pidfile="run/logs/supervisor.pid"
 if [ -f "$pidfile" ]; then
   pid="$(cat "$pidfile" 2>/dev/null || true)"

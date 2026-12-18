@@ -1,8 +1,11 @@
 # -*- coding: utf-8 -*-
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
+import subprocess
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -28,14 +31,78 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 WEBAPP_DIR = BASE_DIR / "webapp"
 
 
+def _ensure_bot_running() -> None:
+    """Песочница проснулась вместе с API — значит и бота надо поднять."""
+    marker = BASE_DIR / "run" / "logs" / "boot.marker"
+    try:
+        if subprocess.run(["pgrep", "-f", "[b]ot.py"], capture_output=True).returncode == 0:
+            return
+        if marker.exists() and time.time() - marker.stat().st_mtime < 90:
+            return
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.touch()
+        subprocess.Popen(
+            ["setsid", "nohup", "bash", str(BASE_DIR / "run" / "boot.sh")],
+            cwd=str(BASE_DIR),
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+        logger.info("бота не было — запустил run/boot.sh")
+    except Exception as exc:
+        logger.warning("не смог поднять бота: %s", exc)
+
+
+PING_FILE = BASE_DIR / "run" / "logs" / "pings.json"
+
+
+def _record_ping(client_ip: str) -> None:
+    """Считаем внешние пинги: по ним видно, живы ли сторонние сторожа."""
+    import json
+
+    data = {"total": 0, "last": 0, "last_ip": ""}
+    try:
+        if PING_FILE.exists():
+            data.update(json.loads(PING_FILE.read_text(encoding="utf-8")))
+    except Exception:
+        pass
+
+    data["total"] = int(data.get("total") or 0) + 1
+    data["last"] = int(time.time())
+    data["last_ip"] = client_ip
+    try:
+        PING_FILE.parent.mkdir(parents=True, exist_ok=True)
+        PING_FILE.write_text(json.dumps(data), encoding="utf-8")
+    except Exception:
+        pass
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_db()
+    _ensure_bot_running()
     yield
 
 
 app = FastAPI(title="Femboy Dungeon Mini App API", lifespan=lifespan)
 app.include_router(control_router)
+
+
+@app.middleware("http")
+async def count_health_pings(request, call_next):
+    response = await call_next(request)
+    if request.url.path in {"/health", "/ping"}:
+        # Браузерный пинг из юзерскрипта или статус-страницы — это запрос с чужого
+        # origin, без этого заголовка fetch падает на CORS.
+        response.headers["Access-Control-Allow-Origin"] = "*"
+        client = request.client.host if request.client else ""
+        if client not in {"127.0.0.1", "::1"} and not request.headers.get("X-Helix-Chain"):
+            _record_ping(client)
+            # Внешний сторож — ещё и повод проверить, живы ли сервисы:
+            # если API поднялся, а бота нет, пинг его вернёт.
+            await asyncio.to_thread(_ensure_bot_running)
+    return response
 
 if WEBAPP_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(WEBAPP_DIR)), name="static")

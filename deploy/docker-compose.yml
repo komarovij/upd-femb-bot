@@ -1,0 +1,20 @@
+services:
+  bot:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: fembot
+    env_file: ../.env
+    environment:
+      PORT: 8000
+      DATABASE_PATH: /data/fem_bot.db
+    volumes:
+      - fembot-data:/data
+      - fembot-logs:/app/run/logs
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+
+volumes:
+  fembot-data:
+  fembot-logs:

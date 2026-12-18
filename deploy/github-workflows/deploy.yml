@@ -1,0 +1,60 @@
+# Автодеплой на сервер при пуше в main.
+# Положить в .github/workflows/deploy.yml (веб-интерфейс GitHub: Add file → Create new file).
+# Секреты в Settings → Secrets and variables → Actions:
+#   SSH_HOST  — IP сервера
+#   SSH_USER  — пользователь (например deploy)
+#   SSH_KEY   — приватный ключ без пароля (ed25519)
+#   APP_DIR   — путь на сервере, по умолчанию /opt/femboy_bot
+#
+# GitHub держит код и доставляет его, а сам бот живёт на сервере под systemd.
+# Запускать бота внутри Actions нельзя: джоб живёт максимум 6 часов.
+
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Проверить синтаксис
+        uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          python -m compileall -q bot.py api config.py database.py dungeon utils.py
+
+      - name: Загрузить на сервер и перезапустить
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          APP_DIR: ${{ secrets.APP_DIR }}
+        run: |
+          set -eu
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+          DIR="${APP_DIR:-/opt/femboy_bot}"
+          ssh -o BatchMode=yes "$SSH_USER@$SSH_HOST" "
+            set -e
+            cd $DIR
+            git fetch --all --prune
+            git reset --hard origin/main
+            .venv/bin/pip install -q -r requirements.txt
+            sudo systemctl restart femboy-api femboy-bot
+            sleep 3
+            systemctl is-active femboy-bot femboy-api
+            journalctl -u femboy-bot -n 5 --no-pager
+          "
