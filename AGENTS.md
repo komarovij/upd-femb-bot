@@ -4,11 +4,13 @@ Telegram Mini App dungeon crawler (`webapp/`) served by the FastAPI app in `api/
 
 ## Layout
 
-- `webapp/index.html` – single page Mini App, loads `js/` in order: `core.js`, `dungeons.js`, `world.js`, `art.js`, `entities.js`, `game.js`.
+- `webapp/index.html` – single page Mini App, loads `js/` in order: `core.js`, `tiles.js`, `assets.js`, `dungeons.js`, `world.js`, `art.js`, `entities.js`, `game.js`.
 - `webapp/js/core.js` – namespace `Core`: math helpers, fixed-step `Loop` (60 Hz, exposes `loop.fps`), camera with shake, particle pool, WebAudio `Sfx`.
 - `webapp/js/dungeons.js` – dungeon palettes (`THEMES`), hero classes (`CLASSES`), ASCII room maps (`ROOMS`), boss definitions (`BOSSES`).
 - `webapp/js/world.js` – tile grid parsing, collision (`moveBody`, `solidAt`), hazards.
-- `webapp/js/art.js` – all procedural rendering: backdrop/parallax, cached room canvas, hero, enemies, bosses, projectiles, HUD fragments.
+- `webapp/js/tiles.js` – autotile mask table baked from Stonecrypt `tiles.json`: eight neighbours `N,NE,E,SE,S,SW,W,NW` as `1`/`0` mapped to atlas cells, plus floors, extras (dark, pit, shadows) and props.
+- `webapp/js/assets.js` – loads the CC0 pixel assets, then remaps sprite palettes to dark ramps (`RAMPS`) with `Assets.sprite(name, ramp)`. Cached per name+ramp.
+- `webapp/js/art.js` – pixel renderer: cached room canvas (autotile walls, dark interior, pits, spikes, props, torches, door, bench), tiling backdrop, Cryptkin sprites for hero/enemies/boss, pixel HUD (masks, soul vessel, boss bar).
 - `webapp/js/entities.js` – `Player`, `Enemy`, `Boss` (pattern state machine), `Projectile`.
 - `webapp/js/game.js` – wiring: screens, run state, spawn helpers, touch/keyboard input, render pass, API calls.
 

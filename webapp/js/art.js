@@ -91,6 +91,18 @@
     const width = room.width;
     const height = room.height;
 
+    if (img) {
+      const darkTiles = Tiles.EXTRA.dark || [];
+      for (let ty = 0; ty < height; ty += 1) {
+        for (let tx = 0; tx < width; tx += 1) {
+          const ch = room.grid[ty][tx];
+          if (SOLID.has(ch) || ch === "^" || !darkTiles.length) continue;
+          const cell = darkTiles[(tx + ty) % darkTiles.length];
+          blit(c, img, cell[0], cell[1], tx * size, ty * size, size);
+        }
+      }
+    }
+
     for (let ty = 0; ty < height; ty += 1) {
       for (let tx = 0; tx < width; tx += 1) {
         const ch = room.grid[ty][tx];
@@ -192,7 +204,7 @@
 
     // камень перекрашивается под палитру данжа: только там, где есть пиксели
     c.globalCompositeOperation = "source-atop";
-    c.fillStyle = withAlpha(theme.rim, 0.45);
+    c.fillStyle = withAlpha(theme.rim, 0.32);
     c.fillRect(0, 0, canvas.width, canvas.height);
     c.globalCompositeOperation = "source-over";
 
@@ -230,13 +242,15 @@
       }
     } else {
       // ближние колонны
-      for (let i = 0; i < 4; i += 1) {
-        const x = Math.round(4 + i * 24 + hash(i, 7) * 6);
-        const top = Math.round(-10 + hash(i, 11) * 18);
-        rect(c, x, top, 8, h - top, mixHex(base, "#000000", 0.4));
-        rect(c, x + 1, top, 2, h - top, withAlpha(theme.rim, 0.28));
-        rect(c, x - 3, top, 14, 4, mixHex(base, "#000000", 0.2));
-        rect(c, x - 3, top + h * 0.5, 14, 4, mixHex(base, "#000000", 0.2));
+      for (let i = 0; i < 2; i += 1) {
+        const x = Math.round(10 + i * 48 + hash(i, 7) * 8);
+        const top = Math.round(-14 + hash(i, 11) * 10);
+        rect(c, x, top, 18, h - top, mixHex(base, "#000000", 0.42));
+        rect(c, x + 2, top, 3, h - top, withAlpha(theme.rim, 0.22));
+        rect(c, x + 13, top, 3, h - top, withAlpha(theme.rim, 0.14));
+        rect(c, x - 5, top, 28, 6, mixHex(base, "#000000", 0.28));
+        rect(c, x - 5, top + h * 0.42, 28, 6, mixHex(base, "#000000", 0.22));
+        rect(c, x - 5, top + h * 0.78, 28, 6, mixHex(base, "#000000", 0.18));
       }
     }
     layerCache.set(key, canvas);
