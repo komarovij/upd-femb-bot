@@ -431,6 +431,33 @@
       }
     }
 
+    // провалы: без затенения шахты выглядят как окна в фон
+    let floorRow = room.height - 1;
+    for (let ty = 0; ty < room.height; ty += 1) {
+      let solid = 0;
+      for (let tx = 0; tx < room.width; tx += 1) {
+        if (room.grid[ty][tx] === "#") solid += 1;
+      }
+      if (solid > room.width * 0.3) {
+        floorRow = ty;
+        break;
+      }
+    }
+    for (let tx = 0; tx < room.width; tx += 1) {
+      if (room.grid[floorRow][tx] === "#") continue;
+      const top = floorRow * T;
+      const shaft = c.createLinearGradient(0, top, 0, room.pixelH);
+      shaft.addColorStop(0, withAlpha("#020306", 0.7));
+      shaft.addColorStop(1, withAlpha("#020306", 0.95));
+      c.fillStyle = shaft;
+      c.fillRect(tx * T, top, T, room.pixelH - top);
+      c.fillStyle = withAlpha("#05070c", 0.92);
+      c.fillRect(tx * T, top, T, 2);
+      c.fillStyle = withAlpha(theme.rim, 0.3);
+      if (room.grid[floorRow][tx - 1] === "#") c.fillRect(tx * T, top, 1.4, room.pixelH - top);
+      if (room.grid[floorRow][tx + 1] === "#") c.fillRect(tx * T + T - 1.4, top, 1.4, room.pixelH - top);
+    }
+
     decorateRoom(c, room, theme);
 
     // скамья
