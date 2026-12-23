@@ -136,6 +136,7 @@
       return;
     }
     try {
+      await Promise.all([Assets.load(), document.fonts ? document.fonts.ready : Promise.resolve()]);
       const data = await api(`/api/dungeon/state?dungeon_id=${encodeURIComponent(dungeonId)}`);
       state.server = data;
       state.code = data.dungeon.code in Dungeons.THEMES ? data.dungeon.code : "C";
@@ -696,16 +697,19 @@
     const camY = camera.y - view.h / scale / 2 + sy;
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = "#05070c";
-    ctx.fillRect(0, 0, view.w, view.h);
+    ctx.fillRect(0, 0, view.wBuf, view.hBuf);
 
     Art.backdrop(ctx, view, room.theme, camX, camY, loop.elapsed, 7 + state.roomIndex * 3);
 
-    ctx.setTransform(scale, 0, 0, scale, -camX * scale, -camY * scale);
+    // буфер уже посчитан как «мировые единицы × RES», поэтому трансформа — чистый RES
+    ctx.setTransform(RES, 0, 0, RES, -camX * RES, -camY * RES);
+    ctx.imageSmoothingEnabled = false;
 
     // камень
     const terrain = Art.roomCanvas(room);
-    ctx.drawImage(terrain, 0, 0);
+    ctx.drawImage(terrain, 0, 0, room.pixelW, room.pixelH);
 
     // свет фонарей
     ctx.globalCompositeOperation = "lighter";
@@ -714,14 +718,10 @@
       const lx = (d.x + 0.5) * T;
       const ly = (d.y + 0.7) * T;
       const flicker = 0.72 + Math.sin(loop.elapsed * 6 + d.x) * 0.08;
-      const g = ctx.createRadialGradient(lx, ly, 2, lx, ly, 92);
-      g.addColorStop(0, Art.withAlpha(room.theme.accent, 0.3 * flicker));
-      g.addColorStop(0.5, Art.withAlpha(room.theme.accent, 0.08 * flicker));
-      g.addColorStop(1, Art.withAlpha(room.theme.accent, 0));
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(lx, ly, 92, 0, Math.PI * 2);
-      ctx.fill();
+      const rings = [[5, 0.06], [9, 0.035], [14, 0.02], [20, 0.012]];
+      rings.forEach(([r, a]) => {
+        Art.rect(ctx, lx - r, ly - r, r * 2, r * 2, Art.withAlpha(room.theme.accent, a * flicker));
+      });
     });
     ctx.globalCompositeOperation = "source-over";
 
@@ -730,35 +730,27 @@
       if (fx.kind === "spike") {
         const t = 1 - fx.life / fx.maxLife;
         const h = fx.h * Core.clamp(t * 3, 0, 1);
-        ctx.fillStyle = Art.withAlpha(fx.color, 0.85);
         for (let i = -1; i <= 1; i += 1) {
-          ctx.beginPath();
-          ctx.moveTo(fx.x + i * 8 - 4, fx.y);
-          ctx.lineTo(fx.x + i * 8, fx.y - h);
-          ctx.lineTo(fx.x + i * 8 + 4, fx.y);
-          ctx.closePath();
-          ctx.fill();
+          for (let row = 0; row < 3; row += 1) {
+            const w = Math.max(2, 8 - row * 3);
+            Art.rect(ctx, fx.x + i * 8 - w / 2, fx.y - h + row * (h / 3), w, h / 3,
+              Art.withAlpha(fx.color, 0.85));
+          }
         }
       } else if (fx.kind === "ember") {
         if (fx.delay > 0) return;
         ctx.globalCompositeOperation = "lighter";
-        ctx.fillStyle = Art.withAlpha(fx.color, 0.9);
-        ctx.beginPath();
-        ctx.arc(fx.x, fx.y, 5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = Art.withAlpha(fx.color, 0.25);
-        ctx.beginPath();
-        ctx.arc(fx.x, fx.y, 12, 0, Math.PI * 2);
-        ctx.fill();
+        Art.rect(ctx, fx.x - 2, fx.y - 2, 4, 4, Art.withAlpha(fx.color, 0.95));
+        Art.rect(ctx, fx.x - 4, fx.y - 1, 8, 2, Art.withAlpha(fx.color, 0.45));
+        Art.rect(ctx, fx.x - 1, fx.y - 4, 2, 8, Art.withAlpha(fx.color, 0.45));
         ctx.globalCompositeOperation = "source-over";
       } else if (fx.kind === "slash") {
-        const a = fx.life / fx.maxLife;
+        const a = Art.withAlpha(fx.color, (fx.life / fx.maxLife) * 0.85);
         ctx.globalCompositeOperation = "lighter";
-        ctx.strokeStyle = Art.withAlpha(fx.color, a * 0.85);
-        ctx.lineWidth = 7 * a;
-        ctx.beginPath();
-        ctx.arc(fx.x, fx.y, fx.w / 2, -0.9, 0.9);
-        ctx.stroke();
+        for (let i = 0; i < 7; i += 1) {
+          const ang = -0.9 + (i / 6) * 1.8;
+          Art.rect(ctx, fx.x + Math.cos(ang) * fx.w * 0.5 - 1, fx.y + Math.sin(ang) * fx.w * 0.5 - 2, 2, 4, a);
+        }
         ctx.globalCompositeOperation = "source-over";
       }
     });
@@ -786,8 +778,8 @@
     // HUD
     const p = state.player;
     if (p) {
-      Art.drawMasks(ctx, 26, 32, p.hp, p.maxHp, state.hero, loop.elapsed, room.theme);
-      Art.drawSoul(ctx, 40, 32 + Math.ceil(p.maxHp / 6) * 22 + 22, p.soul, p.maxSoul, state.hero, loop.elapsed, room.theme);
+      Art.drawMasks(ctx, 12, 14, p.hp, p.maxHp, state.hero, loop.elapsed, room.theme);
+      Art.drawSoul(ctx, 14, 14 + 9 * 3 + 10, p.soul, p.maxSoul, state.hero, loop.elapsed, room.theme);
     }
 
     if (state.boss) Art.drawBossBar(ctx, state.boss, room.theme, view, state.boss.name);
@@ -797,13 +789,12 @@
       const a = Core.clamp(state.roomTitle / 1.2, 0, 1);
       ctx.globalAlpha = a * 0.85;
       ctx.fillStyle = Art.withAlpha(room.theme.fog, 0.8);
-      ctx.font = "italic 15px Georgia, 'Times New Roman', serif";
+      ctx.font = '20px "Pixelify Sans", monospace';
       ctx.textAlign = "center";
-      ctx.letterSpacing = "2px";
       const label = state.boss
         ? Dungeons.BOSSES[state.code].name
         : room.theme.name;
-      ctx.fillText(label.toUpperCase(), view.w / 2, view.portrait ? 84 : view.h * 0.16);
+      ctx.fillText(label.toUpperCase(), view.wBuf / 2, view.portrait ? view.hBuf * 0.22 : view.hBuf * 0.3);
       ctx.globalAlpha = 1;
       ctx.textAlign = "left";
     }
@@ -811,31 +802,40 @@
     // вспышки
     if (state.flashTimer > 0) {
       ctx.fillStyle = Art.withAlpha("#ffffff", state.flashTimer * 0.35);
-      ctx.fillRect(0, 0, view.w, view.h);
+      ctx.fillRect(0, 0, view.wBuf, view.hBuf);
     }
     if (state.shakeFlash > 0) {
       ctx.fillStyle = Art.withAlpha("#ff3b52", state.shakeFlash * 0.18);
-      ctx.fillRect(0, 0, view.w, view.h);
+      ctx.fillRect(0, 0, view.wBuf, view.hBuf);
     }
   }
 
   // ------------------------------------------------------------- размеры
+  const RES = Art.RES;   // буферных пикселей на мировую единицу
+
   function resize() {
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
     const w = window.innerWidth;
     const h = window.innerHeight;
-    ui.canvas.width = Math.round(w * dpr);
-    ui.canvas.height = Math.round(h * dpr);
+    const portrait = h > w;
+    // мир. единиц на CSS-пиксель: тайл 24 единицы, значит на телефоне около 8 тайлов в ширину
+    const scale = portrait ? w / 200 : h / 230;
+    const wBuf = Math.max(120, Math.round((w / scale) * RES));
+    const hBuf = Math.max(120, Math.round((h / scale) * RES));
+
+    ui.canvas.width = wBuf;
+    ui.canvas.height = hBuf;
     ui.canvas.style.width = `${w}px`;
     ui.canvas.style.height = `${h}px`;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.imageSmoothingEnabled = false;
 
-    const portrait = h > w;
-    const scale = portrait ? w / 300 : h / 340;
     state.view.w = w;
     state.view.h = h;
     state.view.scale = scale;
     state.view.portrait = portrait;
+    state.view.wBuf = wBuf;
+    state.view.hBuf = hBuf;
+    state.view.res = RES;
     if (state.room) camera.room = state.room;
   }
 
