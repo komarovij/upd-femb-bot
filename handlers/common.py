@@ -531,15 +531,10 @@ async def daily_command(
             ),
         )
 
-        # Опыт за дейлик.
-        await db.execute(
-            """
-            UPDATE users
-            SET experience = experience + 2
-            WHERE user_id = ?
-            """,
-            (user_id,),
-        )
+        # Опыт за дейлик: award_experience сам поднимает уровень и платит награды.
+        from handlers.levels import award_experience
+
+        await award_experience(db, user_id, 2)
 
     text = (
         "📅✨ <b>ДЕЙЛИК ПОЛУЧЕН!</b> ✨📅\n\n"
@@ -708,7 +703,7 @@ async def bonus_check_callback(
     async with transaction() as db:
         async with db.execute(
             """
-            SELECT last_weekly_bonus
+            SELECT channel_bonus_at
             FROM users
             WHERE user_id = ?
             """,
@@ -725,7 +720,7 @@ async def bonus_check_callback(
             return
 
         last_bonus = safe_float(
-            user["last_weekly_bonus"]
+            user["channel_bonus_at"]
         )
 
         if (
@@ -744,7 +739,7 @@ async def bonus_check_callback(
             UPDATE users
             SET femcoins = femcoins + 50,
                 channel_bonus_claimed = 1,
-                last_weekly_bonus = ?,
+                channel_bonus_at = ?,
                 cd_resets_count = cd_resets_count + 1,
                 cd_reset_expires = ?
             WHERE user_id = ?

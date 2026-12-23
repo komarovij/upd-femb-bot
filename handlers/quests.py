@@ -281,9 +281,14 @@ def quest_text(row) -> str:
 async def quests_command(
     message: Message,
 ) -> None:
-    rows = await get_user_quests(
-        message.from_user.id
-    )
+    await send_quests(message, message.from_user.id)
+
+
+async def send_quests(
+    message: Message,
+    user_id: int,
+) -> None:
+    rows = await get_user_quests(user_id)
 
     if not rows:
         await message.answer(
@@ -315,6 +320,7 @@ async def quests_command(
         if (
             safe_int(row["progress"])
             < safe_int(row["target"])
+            or safe_int(row["claimed"])
         ):
             all_completed = False
 
@@ -408,6 +414,12 @@ async def claim_one(
                 ),
             )
 
+        xp_reward = safe_int(quest["xp_reward"])
+        if xp_reward:
+            from handlers.levels import award_experience
+
+            await award_experience(db, user_id, xp_reward)
+
         return "ok"
 
 
@@ -442,7 +454,8 @@ async def claim_quest_callback(
             "Награда получена! 🎁",
             alert=True,
         )
-        await quests_command(callback.message)
+        # callback.message отправлен ботом, поэтому user_id передаём явно.
+        await send_quests(callback.message, callback.from_user.id)
     elif result == "claimed":
         await answer_callback(
             callback,
@@ -495,17 +508,30 @@ async def claim_all_callback(
         if result == "ok":
             claimed += 1
 
+    if claimed < len(rows):
+        # Бонус только за закрытие всех трёх заданий прямо сейчас,
+        # иначе кнопку можно нажимать повторно и получать его бесконечно.
+        await answer_callback(
+            callback,
+            "Награды уже забраны",
+            alert=True,
+        )
+        return
+
     # Общая награда за все 3 задания.
     async with transaction() as db:
         await db.execute(
             """
             UPDATE users
-            SET femcoins = femcoins + 10,
-                experience = experience + 10
+            SET femcoins = femcoins + 10
             WHERE user_id = ?
             """,
             (user_id,),
         )
+
+        from handlers.levels import award_experience
+
+        await award_experience(db, user_id, 10)
 
         async with db.execute(
             """

@@ -614,8 +614,7 @@ async def card_craft_callback(callback: CallbackQuery) -> None:
                 await db.execute(
                     """
                     UPDATE users
-                    SET femcoins = femcoins + ?,
-                        experience = experience + 2
+                    SET femcoins = femcoins + ?
                     WHERE user_id = ?
                     """,
                     (coins, user_id),
@@ -638,14 +637,7 @@ async def card_craft_callback(callback: CallbackQuery) -> None:
                     (user_id, safe_int(target["id"])),
                 )
 
-                await db.execute(
-                    """
-                    UPDATE users
-                    SET experience = experience + 2
-                    WHERE user_id = ?
-                    """,
-                    (user_id,),
-                )
+
 
                 text = (
                     "🎉💖 <b>КРАФТ УСПЕШЕН!</b>\n\n"
@@ -655,6 +647,10 @@ async def card_craft_callback(callback: CallbackQuery) -> None:
                     "💫 Опыт: <b>+2</b>"
                 )
                 card_file_id = target["file_id"]
+
+            from handlers.levels import award_experience
+
+            await award_experience(db, user_id, 2)
 
             from handlers.quests import update_quest_progress
 
@@ -761,3 +757,20 @@ async def album_pagination_callback(callback: CallbackQuery) -> None:
         return
 
     await show_card_album_page(callback, callback.from_user.id, page=page)
+
+
+@router.callback_query(F.data.startswith("profile_cards:"))
+async def profile_cards_callback(callback: CallbackQuery) -> None:
+    try:
+        _, user_raw, page_raw = (callback.data or "").split(":", 2)
+        owner_id = int(user_raw)
+        page = int(page_raw)
+    except (ValueError, AttributeError):
+        await answer_callback(callback, "Некорректная кнопка", alert=True)
+        return
+
+    if callback.from_user.id != owner_id:
+        await answer_callback(callback, "Это не твой профиль 💖", alert=True)
+        return
+
+    await show_card_album_page(callback, owner_id, page=page)

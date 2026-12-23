@@ -160,14 +160,9 @@ async def purchase_clan_product(user_id: int, product: str) -> str:
             )
 
         elif product == "xp":
-            await db.execute(
-                """
-                UPDATE users
-                SET personal_experience = personal_experience + ?
-                WHERE user_id = ?
-                """,
-                (prices["xp_amount"], user_id),
-            )
+            from handlers.levels import award_experience
+
+            await award_experience(db, user_id, prices["xp_amount"])
 
         elif product == "level":
             await db.execute(
@@ -194,13 +189,13 @@ async def clan_shop_callback(callback: CallbackQuery) -> None:
     product = (callback.data or "").removeprefix("clanshop:")
 
     if product == "readonly":
-        await answer_callback(callback, "Only for clan owner ð", alert=True)
+        await answer_callback(callback, "Покупать может только владелец клана 👑", alert=True)
         return
 
     if product == "stars":
         clan = await get_owner_clan(callback.from_user.id)
         if not clan:
-            await answer_callback(callback, "Only for clan owner ð", alert=True)
+            await answer_callback(callback, "Покупать может только владелец клана 👑", alert=True)
             return
 
         clan_id = safe_int(clan["clan_id"])
@@ -217,27 +212,27 @@ async def clan_shop_callback(callback: CallbackQuery) -> None:
                 prices=[LabeledPrice(label="150 Clan Coins", amount=50)],
                 provider_token="",
             )
-            await answer_callback(callback, "Invoice sent to PM â­")
+            await answer_callback(callback, "Счёт отправлен в личные сообщения ⭐", alert=True)
         except Exception:
             logger.exception("Failed to send Stars invoice for clan coins")
-            await answer_callback(callback, "Open PM with bot first!", alert=True)
+            await answer_callback(callback, "Сначала открой личные сообщения с ботом", alert=True)
         return
 
     if product not in {"luck", "blade", "xp", "level"}:
-        await answer_callback(callback, "Unknown item", alert=True)
+        await answer_callback(callback, "Неизвестный товар", alert=True)
         return
 
     result = await purchase_clan_product(callback.from_user.id, product)
 
     responses = {
-        "not_owner": "Only for clan owner ð",
-        "not_enough_coins": "Not enough clan coins ð°",
-        "unknown_product": "Item not found ð",
-        "ok": "Purchase successful! ð",
+        "not_owner": "Покупать может только владелец клана 👑",
+        "not_enough_coins": "Не хватает кланкоинов 💰",
+        "unknown_product": "Товар не найден 🔔",
+        "ok": "Покупка прошла! 🎉",
     }
 
     await answer_callback(
         callback,
-        responses.get(result, "Purchase failed"),
+        responses.get(result, "Покупка не удалась"),
         alert=True,
     )

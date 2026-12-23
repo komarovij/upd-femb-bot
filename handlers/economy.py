@@ -484,6 +484,16 @@ async def pre_checkout_handler(query: PreCheckoutQuery) -> None:
                 valid = int(payload.split(":", 1)[1]) in COIN_STAR_PRICES
             except ValueError:
                 valid = False
+        elif payload.startswith("clancoins:"):
+            parts = payload.split(":")
+            try:
+                valid = (
+                    len(parts) == 4
+                    and int(parts[1]) > 0
+                    and int(parts[2]) > 0
+                )
+            except ValueError:
+                valid = False
 
         if not valid:
             await query.answer(ok=False, error_message="\u041d\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043d\u044b\u0439 \u0442\u0430\u0440\u0438\u0444.")
@@ -555,6 +565,24 @@ async def successful_payment_handler(message: Message) -> None:
                 (new_vip, user_id),
             )
 
+        elif payload.startswith("clancoins:"):
+            parts = payload.split(":")
+            try:
+                clan_id = int(parts[1])
+                clan_coins = int(parts[2])
+            except (IndexError, ValueError):
+                return
+
+            await db.execute(
+                """
+                UPDATE clans
+                SET clan_coins = clan_coins + ?,
+                    updated_at = ?
+                WHERE clan_id = ? AND deleted_at IS NULL
+                """,
+                (clan_coins, current_time, clan_id),
+            )
+
         await db.execute(
             """
             INSERT INTO payments(telegram_charge_id, user_id, payload, amount, created_at)
@@ -565,7 +593,13 @@ async def successful_payment_handler(message: Message) -> None:
 
     if payload.startswith("coins:"):
         await message.answer(f"\u2b50\U0001f389 <b>\u041e\u041f\u041b\u0410\u0422\u0410 \u041f\u0420\u041e\u0428\u041b\u0410 \u0423\u0421\u041f\u0415\u0428\u041d\u041e!</b>\n\n\u041d\u0430\u0447\u0438\u0441\u043b\u0435\u043d\u043e: <b>+{coins} \U0001fa99</b>")
-    else:
+    elif payload.startswith("clancoins:"):
+        clan_coins = safe_int(payload.split(":")[2]) if payload.count(":") >= 2 else 0
+        await message.answer(
+            "\u2b50\U0001f3f3\ufe0f <b>\u041a\u041b\u0410\u041d\u041a\u041e\u0418\u041d\u042b \u0417\u0410\u0427\u0418\u0421\u041b\u0415\u041d\u042b!</b>\n\n"
+            f"\u041a\u0430\u0437\u043d\u0430 \u043a\u043b\u0430\u043d\u0430: <b>+{clan_coins} \U0001fa99</b>"
+        )
+    elif payload.startswith("vip:"):
         await message.answer(f"\u2b50\U0001f451 <b>VIP \u0423\u0421\u041f\u0415\u0428\u041d\u041e \u0410\u041a\u0422\u0418\u0412\u0418\u0420\u041e\u0412\u0410\u041d!</b>\n\n\u0421\u0440\u043e\u043a: <b>{days} \u0434\u043d.</b>")
 
 

@@ -344,14 +344,9 @@ async def chest_claim_callback(callback: CallbackQuery) -> None:
             payload,
         )
 
-        await db.execute(
-            """
-            UPDATE users
-            SET experience = experience + 2
-            WHERE user_id = ?
-            """,
-            (user_id,),
-        )
+        from handlers.levels import award_experience
+
+        await award_experience(db, user_id, 2)
 
         from handlers.quests import update_quest_progress
 
