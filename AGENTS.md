@@ -21,6 +21,10 @@ Telegram Mini App dungeon crawler (`webapp/`) served by the FastAPI app in `api/
 - No build step and no bundler: plain ES2020 scripts, `node --check` each file after edits.
 - `window.__dbg` (`state`, `startRun`, `loadRoom`, `finishRun`, `togglePause`, `input`) exists for automated scene tests.
 
+## Отчёт по задаче
+
+Крупный заход заканчивается статической страницей в `showcase/`: скриншоты «до и после», сцены в портрете и ландшафте, список изменений, лицензии ассетов и незакрытые пункты. Открывается как `python3 -m http.server 12001 --directory showcase`; как переснять кадры — в `showcase/README.md`.
+
 ## Local checks
 
 ```bash
