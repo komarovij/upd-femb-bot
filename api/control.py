@@ -190,23 +190,29 @@ async def _run(command: str) -> None:
     await process.wait()
 
 
+async def _pkill(args: list[str], **kwargs) -> subprocess.CompletedProcess:
+    # subprocess.run блокирует event loop пульта — уводим его в поток.
+    return await asyncio.to_thread(subprocess.run, args, **kwargs)
+
+
 async def _stop_all() -> None:
     DISABLED.touch()
     for pattern in ("[r]un/keepalive.sh", "[r]un/watchdog.sh", "[r]un/supervise.sh", "[b]ot.py", "[u]vicorn api.app"):
-        subprocess.run(["pkill", "-f", pattern], timeout=10)
+        await _pkill(["pkill", "-f", pattern], timeout=10)
         await asyncio.sleep(0.3)
 
 
 async def _kill_bot() -> None:
     """Гасим бота и ждём, пока он отпустит long-polling Telegram."""
-    subprocess.run(["pkill", "-TERM", "-f", "[b]ot.py"], timeout=10)
+    await _pkill(["pkill", "-TERM", "-f", "[b]ot.py"], timeout=10)
     for _ in range(20):
-        if subprocess.run(
+        result = await _pkill(
             ["pgrep", "-f", "[b]ot.py"], capture_output=True, timeout=5
-        ).returncode != 0:
+        )
+        if result.returncode != 0:
             return
         await asyncio.sleep(0.25)
-    subprocess.run(["pkill", "-KILL", "-f", "[b]ot.py"], timeout=10)
+    await _pkill(["pkill", "-KILL", "-f", "[b]ot.py"], timeout=10)
 
 
 async def _delayed_stop() -> None:

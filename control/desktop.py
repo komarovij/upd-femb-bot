@@ -215,7 +215,8 @@ class App(tk.Tk):
             stats = client.call("/api/control/stats")
             logs = client.call("/api/control/logs?lines=20")
         except (URLError, OSError, ValueError) as error:
-            self.after(0, lambda: self._offline(str(error)))
+            reason = str(error)
+            self.after(0, lambda: self._offline(reason))
             return
         self.after(0, lambda: self._apply(status, stats, logs))
 

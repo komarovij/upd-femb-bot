@@ -319,7 +319,7 @@ async def _wikipedia(query: str) -> list[str]:
     extracts = await asyncio.gather(*(_wiki_extract(title) for title in titles))
     return [
         f"{title}: {extract}"
-        for title, extract in zip(titles, extracts)
+        for title, extract in zip(titles, extracts, strict=False)
         if extract
     ]
 
@@ -665,8 +665,8 @@ NEWS_STOP = {
     "кратко", "коротко", "вообще", "вообщем", "короче", "плиз", "пожалуйста",
     "момент", "моменту", "последние", "последних", "свежие", "данные", "мире",
     "поищи", "поискать", "найди", "найти", "погугли", "загугли", "глянь", "чекни",
-    "инет", "инете", "интернет", "интернете", "сеть", "сети", "плиз", "будь",
-    "добр", "можешь", "давай", "ну", "вот", "это", "сам", "ещё", "еще",
+    "инет", "инете", "интернет", "интернете", "сеть", "сети", "будь",
+    "добр", "можешь", "давай", "ну", "вот", "сам", "ещё", "еще",
 }
 
 
@@ -1266,7 +1266,7 @@ async def _typing_until(bot: Bot, chat_id: int, task: asyncio.Task) -> None:
 
 def _clean_incoming(text: str, bot_username: str) -> str:
     cleaned = re.sub(rf"@{bot_username}", " ", text, flags=re.IGNORECASE)
-    cleaned = re.sub(rf"\bhelix\b|\bхеликс\b", " ", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"\bhelix\b|\bхеликс\b", " ", cleaned, flags=re.IGNORECASE)
     cleaned = re.sub(r"\s+", " ", cleaned).strip()
     cleaned = re.sub(r"^[,.:;!?\-\s]+", "", cleaned)
     return cleaned
