@@ -6,166 +6,121 @@
       name="viewport"
       content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#140b1d" />
-    <title>Фембойское подземелье</title>
+    <meta name="theme-color" content="#0a0d14" />
+    <title>Подземелья</title>
     <link rel="stylesheet" href="/static/styles.css" />
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
   </head>
   <body>
     <div id="app">
       <section class="screen active" id="screen-loading">
-        <div class="card center-card">
-          <div class="spinner"></div>
-          <h2 id="loading-title">Загрузка подземелья...</h2>
+        <div class="panel center">
+          <div class="sigil" aria-hidden="true"></div>
+          <h2 id="loading-title">Спуск в подземелье</h2>
           <p class="muted" id="loading-desc">Проверяем пропуск в лобби</p>
-          <button type="button" class="btn secondary hidden" id="btn-retry-load">
-            Повторить
-          </button>
+          <button type="button" class="btn ghost hidden" id="btn-retry-load">Повторить</button>
         </div>
       </section>
 
       <section class="screen" id="screen-prep">
-        <header class="prep-header">
-          <div>
-            <span class="badge" id="prep-dungeon-badge">ДАНЖ</span>
-            <h1 id="prep-dungeon-title">Подземелье</h1>
-          </div>
-          <div class="player-pill">
-            <strong id="prep-player-name">Герой</strong>
-            <span class="muted" id="prep-player-stats">Ур. 1</span>
-          </div>
-        </header>
-
-        <div class="notice hidden" id="prep-training-note">
-          🎓 Режим обучения: в бою будут подсказки, а смерти не отнимают монеты.
-        </div>
-        <div class="notice danger hidden" id="prep-hardcore-note">
-          💀 Хардкор A: возрождений нет! Поражение спишет штраф фемкоинами.
-        </div>
-
-        <div class="prep-scroll">
-          <div class="card">
-            <div class="section-head">
-              <h3>🗺 Карта данжа</h3>
+        <div class="prep-wrap">
+          <header class="prep-head">
+            <div>
+              <span class="kicker" id="prep-code">данж</span>
+              <h1 id="prep-title">Подземелье</h1>
             </div>
-            <div class="choice-grid" id="map-list"></div>
+            <div class="who">
+              <strong id="prep-player-name">Герой</strong>
+              <span class="muted" id="prep-player-stats">Ур. 1</span>
+            </div>
+          </header>
+
+          <p class="notice" id="prep-note"></p>
+
+          <div class="hero-card">
+            <canvas id="hero-canvas" width="160" height="180"></canvas>
+            <div class="hero-info">
+              <h2 id="hero-name">Герой</h2>
+              <p class="muted" id="hero-bio"></p>
+              <dl class="hero-stats">
+                <div><dt>маски</dt><dd id="hero-masks">5</dd></div>
+                <div><dt>гвоздь</dt><dd id="hero-nail">6</dd></div>
+                <div><dt>рывок</dt><dd id="hero-dash">0.50</dd></div>
+              </dl>
+            </div>
           </div>
 
-          <div class="card">
-            <div class="section-head">
-              <h3>🌸 Класс героя</h3>
-            </div>
-            <div class="choice-grid" id="class-list"></div>
-          </div>
+          <ul class="hints">
+            <li><span>движение</span> WASD или стрелки, стик на телефоне</li>
+            <li><span>удар</span> X или J, вверх и вниз — стик либо клавиши</li>
+            <li><span>прыжок</span> Space или Z, у стены — отскок</li>
+            <li><span>рывок</span> C или Shift</li>
+            <li><span>душа</span> удар копит душу, F лечит маску</li>
+            <li><span>заклинание</span> V выпускает сгусток души</li>
+          </ul>
 
-          <div class="card">
-            <div class="section-head">
-              <h3>⚔️ Оружие и экипировка</h3>
-              <button type="button" class="btn secondary small" id="btn-optimize">
-                ✨ Оптимизировать
-              </button>
-            </div>
-            <div class="choice-grid" id="weapon-list"></div>
-            <div class="gear-summary muted" id="gear-bonus-line"></div>
-          </div>
+          <button type="button" class="btn primary" id="btn-start-run">Войти в подземелье</button>
         </div>
-
-        <button type="button" class="btn primary full" id="btn-start-run">
-          ⚔️ Начать забег
-        </button>
       </section>
 
-      <section class="screen" id="screen-game">
+      <section class="screen game-screen" id="screen-game">
         <canvas id="game-canvas"></canvas>
 
-        <div class="hud-top">
-          <div class="bars-col">
-            <div class="bar-wrap">
-              <div class="bar-fill hp" id="hud-hp-fill"></div>
-              <div class="bar-label" id="hud-hp-text">HP 100/100</div>
-            </div>
-            <div class="bar-wrap">
-              <div class="bar-fill mp" id="hud-mp-fill"></div>
-              <div class="bar-label" id="hud-mp-text">MP 60/60</div>
-            </div>
-          </div>
-          <div class="hud-meta">
-            <span class="pill" id="hud-room">Комната 1/4</span>
-            <span class="pill" id="hud-lives">❤️ ∞</span>
-            <span class="pill" id="hud-coins">🪙 0</span>
+        <button type="button" class="icon-btn" id="btn-pause" aria-label="Пауза">
+          <span></span><span></span>
+        </button>
+
+        <div class="touch hidden" id="touch-controls">
+          <div class="stick" id="stick-base"><div class="stick-knob" id="stick-knob"></div></div>
+          <div class="actions">
+            <button type="button" class="act small" data-action="focus">душа</button>
+            <button type="button" class="act small" data-action="spell">закл</button>
+            <button type="button" class="act mid" data-action="dash">рывок</button>
+            <button type="button" class="act mid" data-action="jump">прыжок</button>
+            <button type="button" class="act big" data-action="attack">удар</button>
           </div>
         </div>
 
-        <div class="training-banner hidden" id="training-banner"></div>
-
-        <div class="controls-layer">
-          <div class="joystick-zone" id="joystick-zone">
-            <div class="joystick-base">
-              <div class="joystick-knob" id="joystick-knob"></div>
+        <div class="overlay" id="pause-overlay">
+          <div class="panel">
+            <h2>Пауза</h2>
+            <div class="overlay-actions">
+              <button type="button" class="btn primary" id="btn-resume">Продолжить</button>
+              <button type="button" class="btn ghost" id="btn-mute">звук включён</button>
+              <button type="button" class="btn ghost danger" id="btn-leave">Выйти из данжа</button>
             </div>
-          </div>
-          <div class="actions-zone">
-            <button type="button" class="action-btn loot hidden" id="btn-loot">
-              🎁<small>Лут</small>
-            </button>
-            <button type="button" class="action-btn dash" id="btn-dash">
-              💨<small>Рывок</small>
-            </button>
-            <button type="button" class="action-btn skill" id="btn-skill">
-              ✨<small>Навык</small>
-            </button>
-            <button type="button" class="action-btn attack" id="btn-attack">
-              ⚔️<small>Атака</small>
-            </button>
-          </div>
-        </div>
-
-        <div class="modal hidden" id="modal-artifacts">
-          <div class="modal-card">
-            <h3>✨ Комната зачищена!</h3>
-            <p class="muted">Выбери 1 артефакт — остальные 2 сгорят:</p>
-            <div class="artifact-grid" id="artifact-choices"></div>
           </div>
         </div>
       </section>
 
       <section class="screen" id="screen-result">
-        <div class="card result-card">
-          <div class="result-icon" id="result-icon">🏆</div>
-          <h2 id="result-title">Победа!</h2>
+        <div class="panel result">
+          <div class="result-icon" id="result-icon">✦</div>
+          <h2 id="result-title">Подземелье пройдено</h2>
           <p class="muted" id="result-subtitle"></p>
 
-          <div class="stats-grid">
-            <div class="stat-box">
-              <span class="muted">⏱ Время</span>
-              <strong id="res-time">0:00</strong>
-            </div>
-            <div class="stat-box">
-              <span class="muted">⚔️ Урон</span>
-              <strong id="res-dmg-dealt">0</strong>
-            </div>
-            <div class="stat-box">
-              <span class="muted">🛡 Получено</span>
-              <strong id="res-dmg-taken">0</strong>
-            </div>
-            <div class="stat-box">
-              <span class="muted">🪙 Монеты</span>
-              <strong id="res-coins">+0</strong>
-            </div>
+          <div class="stats">
+            <div><span>время</span><strong id="res-time">0:00</strong></div>
+            <div><span>урон</span><strong id="res-dmg-dealt">0</strong></div>
+            <div><span>получено</span><strong id="res-dmg-taken">0</strong></div>
+            <div><span>фемкоины</span><strong id="res-coins">0</strong></div>
           </div>
 
-          <div class="loot-box" id="res-loot-box">
-            <span class="muted">🎁 Добытый лут:</span>
-            <div id="res-loot-list"></div>
+          <div class="loot" id="res-loot-box">
+            <span class="muted">добыча</span>
+            <p id="res-loot-list"></p>
           </div>
 
-          <button type="button" class="btn primary full" id="btn-close-app">
-            Вернуться в чат
-          </button>
+          <button type="button" class="btn primary" id="btn-close-app">Вернуться в чат</button>
         </div>
       </section>
     </div>
 
-    <script src="/static/game.js"></script>
+    <script src="/static/js/core.js"></script>
+    <script src="/static/js/dungeons.js"></script>
+    <script src="/static/js/world.js"></script>
+    <script src="/static/js/art.js"></script>
+    <script src="/static/js/entities.js"></script>
+    <script src="/static/js/game.js"></script>
   </body>
 </html>
