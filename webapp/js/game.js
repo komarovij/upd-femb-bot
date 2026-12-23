@@ -982,6 +982,19 @@
     togglePause,
     isTouch: () => input.touchMode,
     input,
+    loop,
+    // синхронный прогон кадров для автотестов: requestAnimationFrame в headless не докручивается
+    step(frames = 1, dt = 1 / 60) {
+      const n = Math.max(1, Math.floor(frames));
+      for (let i = 0; i < n; i += 1) {
+        update(dt);
+        loop.elapsed += dt;
+      }
+    },
+    draw: () => render(0),
+    respawn() {
+      if (state.player && state.player.dead) respawnPlayer();
+    },
   };
 
   setupTouch();

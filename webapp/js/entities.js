@@ -419,6 +419,34 @@
         this.vx = 0;
         this.vy = 0;
       }
+
+      // жёсткие границы комнаты: прыжок от стены раньше выбрасывал героя за потолок,
+      // и он улетал вправо по пустоте мимо двери
+      const minY = this.h / 2;
+      if (this.y < minY) {
+        this.y = minY;
+        if (this.vy < 0) this.vy = 0;
+      }
+      const halfW = this.w / 2;
+      if (this.x < halfW) this.x = halfW;
+      else if (this.x > room.pixelW - halfW) this.x = room.pixelW - halfW;
+
+      // центр тела оказался в камне (отбрасывание у края ямы, телепорт из шипов) — возвращаем
+      // на опору, иначе гравитация гасится о тайлы и герой проседает сквозь пол
+      const cx = Math.floor(this.x / World.TILE);
+      const cy = Math.floor(this.y / World.TILE);
+      if (World.solidAt(room, cx, cy)) {
+        const safe = this.lastSafe;
+        if (!World.solidAt(room, Math.floor(safe.x / World.TILE), Math.floor(safe.y / World.TILE))) {
+          this.x = safe.x;
+          this.y = safe.y;
+        } else {
+          this.x = room.playerSpawn.x;
+          this.y = room.playerSpawn.y - this.h / 2;
+        }
+        this.vx = 0;
+        this.vy = 0;
+      }
     }
 
     applyGravity(dt, room, game) {
