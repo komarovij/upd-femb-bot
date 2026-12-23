@@ -147,6 +147,20 @@
         if (SOLID.has(ch) && img) {
           const cell = Tiles.WALL[wallKey(room, tx, ty)] || Tiles.WALL["11111111"] || [0, 0];
           blit(c, img, cell[0], cell[1], tx * size, ty * size, size);
+          // контактный свет и тень: без них камень читается плоской заливкой
+          const up = room.grid[ty - 1] && room.grid[ty - 1][tx];
+          const down = room.grid[ty + 1] && room.grid[ty + 1][tx];
+          const left = room.grid[ty][tx - 1];
+          const right = room.grid[ty][tx + 1];
+          if (!up || !SOLID.has(up)) {
+            rect(c, tx * size, ty * size, size, 2, withAlpha(theme.rim, 0.5));
+            rect(c, tx * size, ty * size + 2, size, 3, withAlpha(theme.rim, 0.16));
+          }
+          if (!down || !SOLID.has(down)) {
+            rect(c, tx * size, ty * size + size - 3, size, 3, "rgba(2, 3, 7, 0.45)");
+          }
+          if (!left || !SOLID.has(left)) rect(c, tx * size, ty * size, 2, size, withAlpha(theme.rim, 0.2));
+          if (!right || !SOLID.has(right)) rect(c, tx * size + size - 2, ty * size, 2, size, "rgba(2, 3, 7, 0.3)");
         } else if (ch === "=") {
           if (img) {
             const cell = Tiles.FLOOR.flag_a;
@@ -154,8 +168,10 @@
           }
           // платформа уходит в цвет породы, иначе серый тайл спорит с палитрой зала
           rect(c, tx * size, ty * size, size, size, withAlpha(theme.rock[1], 0.34));
-          rect(c, tx * size, ty * size, size, 2, withAlpha(theme.accent, 0.4));
+          rect(c, tx * size, ty * size, size, 2, withAlpha(theme.accent, 0.75));
+          rect(c, tx * size, ty * size + 2, size, 2, withAlpha(theme.accent, 0.18));
           rect(c, tx * size, ty * size + size - 3, size, 3, withAlpha(theme.rock[0], 0.9));
+          rect(c, tx * size, ty * size + size, size, 3, "rgba(2, 3, 7, 0.5)");
         } else if (ch === "^") {
           paintSpikes(c, tx, ty, theme);
         } else if (ch === "v") {
@@ -190,6 +206,28 @@
       if (SOLID.has(room.grid[floorRow][tx + 1])) {
         rect(c, tx * size + size - 2, top, 2, deep, withAlpha(theme.rim, 0.25));
       }
+    }
+
+    // наброс камня по кромке пола: ровная линия пола выдаёт сетку
+    const floorY = (() => {
+      let row = room.height - 1;
+      for (let ty = 1; ty < room.height; ty += 1) {
+        let solid = 0;
+        for (let tx = 0; tx < width; tx += 1) if (SOLID.has(room.grid[ty][tx])) solid += 1;
+        if (solid > width * 0.3) { row = ty; break; }
+      }
+      return row * size;
+    })();
+    for (let tx = 0; tx < width; tx += 1) {
+      if (!SOLID.has(room.grid[floorY / size][tx])) continue;
+      const r = hash(tx * 13, room.index * 5 + 1);
+      if (r < 0.55) continue;
+      const bw = size * (0.3 + r * 0.5);
+      const bh = 3 + r * 7;
+      const bx = tx * size + size * 0.2;
+      rect(c, bx, floorY - bh, bw, bh, withAlpha(theme.rock[0], 0.95));
+      rect(c, bx, floorY - bh, bw, 2, withAlpha(theme.rim, 0.35));
+      rect(c, bx + bw - 2, floorY - bh + 2, 2, bh - 2, "rgba(2, 3, 7, 0.4)");
     }
 
     paintBackdrop(c, room, theme);
@@ -576,6 +614,270 @@
     ctx.globalCompositeOperation = "source-over";
   }
 
+
+  /* --------------------------------------------------- существа (арт) */
+  /* Каждый враг рисуется своим силуэтом: раньше все шесть были одним
+   * слаймом в разной палитре, и зал выглядел как набор одинаковых клякс.
+   * Символы: # контур, 1 тень, 2 тело, 3 блик, . прозрачно. */
+  const ENEMY_ART = {
+    crawler: [
+      [
+        "...#####...",
+        "..#33333#..",
+        ".#3333333#.",
+        "#3311111133#",
+        "#3311111133#",
+        "#311111111#",
+        ".#3333333#.",
+        ".#.#...#.#.",
+      ],
+      [
+        "...#####...",
+        "..#33333#..",
+        ".#3333333#.",
+        "#3311111133#",
+        "#3311111133#",
+        "#311111111#",
+        ".#3333333#.",
+        "#..#...#..#",
+      ],
+    ],
+    flyer: [
+      [
+        "#.........#",
+        "##...#...##",
+        "#3#..#..#3#",
+        "#33#333#33#",
+        ".#3311133#.",
+        "..#31113#..",
+        "...#####...",
+      ],
+      [
+        "...........",
+        "..#.....#..",
+        ".###...###.",
+        "#33#333#33#",
+        ".#3311133#.",
+        "..#31113#..",
+        "...#####...",
+      ],
+    ],
+    spitter: [
+      [
+        "....###....",
+        "....#.#....",
+        "..#######..",
+        ".#3333333#.",
+        "#331111113#",
+        "#3#11111#3#",
+        ".#3333333#.",
+        "..#.#.#.#..",
+      ],
+      [
+        "....###....",
+        "...#.#.#...",
+        "..#######..",
+        ".#3333333#.",
+        "#331111113#",
+        "#3#11111#3#",
+        ".#3333333#.",
+        "..#.#.#.#..",
+      ],
+    ],
+    charger: [
+      [
+        "#.........#",
+        "##.......##",
+        "#3#.....#3#",
+        ".#3333333#.",
+        "#3311111133#",
+        "#3311111133#",
+        ".#3333333#.",
+        "..#.#.#.#..",
+      ],
+      [
+        "#.........#",
+        "##.......##",
+        "#3#.....#3#",
+        ".#3333333#.",
+        "#3311111133#",
+        "#3311111133#",
+        ".#3333333#.",
+        ".#..#.#..#.",
+      ],
+    ],
+    bomber: [
+      [
+        "......##...",
+        ".....#33#..",
+        "..#####....",
+        ".#3333333#.",
+        "#331111113#",
+        "#331111113#",
+        "#331111113#",
+        ".#3333333#.",
+        "..#######..",
+      ],
+      [
+        "......##...",
+        ".....#33#..",
+        "..#####....",
+        ".#3333333#.",
+        "#331111113#",
+        "#331111113#",
+        "#331111113#",
+        ".#3333333#.",
+        "..#######..",
+      ],
+    ],
+    weaver: [
+      [
+        "....#....",
+        "....#....",
+        "..#####..",
+        ".#33333#.",
+        "#331111133#",
+        "#331111133#",
+        ".#33333#.",
+        "#.#.#.#.#",
+      ],
+      [
+        "....#....",
+        "....#....",
+        "..#####..",
+        ".#33333#.",
+        "#331111133#",
+        "#331111133#",
+        ".#33333#.",
+        ".#.#.#.#.",
+      ],
+    ],
+  };
+
+  const BOSS_ART = {
+    A: [
+      "...#..#..#...",
+      "..##.###.##..",
+      "..#########..",
+      "...#######...",
+      "..##33333##..",
+      ".#331111133#.",
+      "#33111111133#",
+      "#33111111133#",
+      "#33111111133#",
+      "#33111111133#",
+      "#33333333333#",
+      ".#333333333#.",
+      "..#3333333#..",
+      "..#3333333#..",
+      "..##33333##..",
+      "..#.#...#.#..",
+    ],
+    B: [
+      "...........#..",
+      ".........###..",
+      "....#####.##..",
+      "..##33333###..",
+      ".#33333333##..",
+      "#3311111133#..",
+      "#3311111133#..",
+      "#3311111133#..",
+      "#3311111133#..",
+      "#33333333333#.",
+      ".#333333333#..",
+      "..#3333333#...",
+      "..#3333333#...",
+      "..##33333##...",
+      "...#.#.#.#....",
+    ],
+    C: [
+      "#..........#",
+      "##........##",
+      "#3#......#3#",
+      ".#3#....#3#.",
+      "..#3####3#..",
+      "..#33333#...",
+      ".#3311113#..",
+      "#331111113#.",
+      "#331111113##",
+      "#331111113##",
+      ".#333333333#",
+      "..#333333#..",
+      "..#333333#..",
+      "...#3##3#...",
+      "...#3##3#...",
+      "..#.#..#.#..",
+    ],
+    D: [
+      ".....#.#.....",
+      "....#####....",
+      "..##33333##..",
+      ".#333333333#.",
+      "#33111111133#",
+      "#33111111133#",
+      "#33111111133#",
+      "#33333333333#",
+      ".#333333333#.",
+      "..#3333333#..",
+      "..#3333333#..",
+      "..##33333##..",
+      "...#.#.#.#...",
+    ],
+    E: [
+      "#..#...#..#",
+      "##.##.###.##",
+      ".##########.",
+      "..#333333#..",
+      ".#33111133#.",
+      "#3311111133#",
+      "#3311111133#",
+      "#3311111133#",
+      "#3333333333#",
+      ".#33333333#.",
+      "..#333333#..",
+      "..#333333#..",
+      "..##3333##..",
+      "..#.#..#.#..",
+    ],
+  };
+
+  const artCache = new Map();
+  function artRows(frames) {
+    if (artCache.has(frames)) return artCache.get(frames);
+    const width = Math.max(...frames.map((f) => Math.max(...f.map((r) => r.length))));
+    const norm = frames.map((f) => f.map((r) => r.padEnd(width, ".")));
+    artCache.set(frames, norm);
+    return norm;
+  }
+
+  function palette(tint) {
+    return {
+      "#": mixHex(tint, "#04060b", 0.78),
+      "1": mixHex(tint, "#04060b", 0.42),
+      "2": tint,
+      "3": mixHex(tint, "#ffffff", 0.42),
+    };
+  }
+
+  function drawArt(ctx, frames, frame, cx, bottom, px, flip, tint, alpha) {
+    const rows = artRows(frames)[frame % frames.length];
+    const pal = palette(tint);
+    const w = rows[0].length * px;
+    const h = rows.length * px;
+    const left = cx - w / 2;
+    const top = bottom - h;
+    ctx.globalAlpha = alpha === undefined ? 1 : alpha;
+    for (let y = 0; y < rows.length; y += 1) {
+      const row = rows[y];
+      for (let x = 0; x < row.length; x += 1) {
+        const ch = row[flip ? row.length - 1 - x : x];
+        if (ch === "." || !pal[ch]) continue;
+        rect(ctx, Math.round(left + x * px), Math.round(top + y * px), Math.ceil(px), Math.ceil(px), pal[ch]);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
   /* ------------------------------------------------------------ враги */
   const ENEMY_RAMP = {
     crawler: "crawler",
@@ -588,15 +890,20 @@
   const ENEMY_SP = { crawler: 2, flyer: 2, spitter: 3, charger: 3, bomber: 2, weaver: 3 };
 
   function drawEnemy(ctx, enemy, theme, time) {
-    const sheet = Assets.sprite("slime", ENEMY_RAMP[enemy.kind] || "crawler");
-    const moving = Math.abs(enemy.vx) > 4 || enemy.kind === "crawler";
-    const state = enemy.dying ? "death" : enemy.flash > 0 ? "hurt" : moving ? "walk" : "idle";
-    const row = SHEET.rows[state];
-    const count = state === "hurt" ? 2 : 4;
-    const frame = animFrame(time + enemy.phase, FPS[state], count, state === "death");
-    const sp = ENEMY_SP[enemy.kind] || 2;
+    const frames = ENEMY_ART[enemy.kind] || ENEMY_ART.crawler;
+    const rows = artRows(frames)[0];
+    const px = (enemy.w * 1.15) / rows[0].length;
+    const frame = Math.floor((time + enemy.phase) * 7) % frames.length;
     const bob = enemy.kind === "flyer" ? Math.sin(time * 4 + enemy.phase) * 2 : 0;
-    drawSheet(ctx, sheet, row, frame, enemy.x, enemy.y + enemy.h / 2 + bob, sp, enemy.facing > 0);
+    const bottom = enemy.y + enemy.h / 2 + bob + (enemy.kind === "flyer" ? 0 : 1);
+    const fade = enemy.dying ? Core.clamp(enemy.deathTimer / 0.45, 0, 1) : 1;
+    drawArt(ctx, frames, frame, enemy.x, bottom, px, enemy.facing > 0, enemy.tint, fade);
+    // тень под ногами: без неё враг висит в воздухе
+    if (enemy.kind !== "flyer" && enemy.kind !== "weaver") {
+      ctx.globalAlpha = 0.3 * fade;
+      rect(ctx, enemy.x - enemy.w * 0.5, enemy.y + enemy.h / 2 - 1, enemy.w, 3, "#000000");
+      ctx.globalAlpha = 1;
+    }
 
     if (enemy.flash > 0) {
       ctx.globalCompositeOperation = "lighter";
@@ -620,28 +927,41 @@
 
   function drawBoss(ctx, boss, code, theme, time) {
     const enraged = boss.hp / boss.maxHp < 0.5;
-    const sheet = Assets.sprite("slime", enraged ? BOSS_RAMP[code] || "boss" : "boss");
-    const state = boss.dying ? "death" : boss.flash > 0 ? "hurt" : boss.state === "action" ? "attack" : "walk";
-    const row = SHEET.rows[state];
-    const count = state === "hurt" ? 2 : 4;
-    const frame = animFrame(time, FPS[state], count, state === "death");
-    const size = SHEET.frame * BOSS_SP;
+    const size = boss.h * 1.25;
+    const frames = [BOSS_ART[code] || BOSS_ART.A];
+    const rows = artRows(frames)[0];
+    const px = (boss.h * 1.25) / rows.length;
+    const breathe = Math.sin(time * 2.2) * px * 0.35;
+    const lunge = boss.state === "action" ? boss.facing * px * 1.2 : 0;
 
     ctx.globalAlpha = 0.35;
-    rect(ctx, boss.x - size * 0.3, boss.y + boss.h / 2 - 3, size * 0.6, 4, "#000000");
+    rect(ctx, boss.x - boss.w * 0.45, boss.y + boss.h / 2 - 2, boss.w * 0.9, 4, "#000000");
     ctx.globalAlpha = 1;
 
-    drawSheet(ctx, sheet, row, frame, boss.x, boss.y + boss.h / 2, BOSS_SP, boss.facing > 0);
+    const fade = boss.dying ? Core.clamp(boss.deathTimer / 1.2, 0, 1) : 1;
+    drawArt(
+      ctx, frames, 0,
+      boss.x + lunge, boss.y + boss.h / 2 + breathe, px,
+      boss.facing > 0, boss.cfg.tint, fade,
+    );
 
-    const crownPx = 4;
-    const crownColor = enraged ? theme.accent : withAlpha(theme.rim, 0.9);
-    CROWN_ART.forEach((line, cy) => {
-      for (let cx = 0; cx < line.length; cx += 1) {
-        if (line[cx] === ".") continue;
-        rect(ctx, boss.x - (line.length * crownPx) / 2 + cx * crownPx,
-          boss.y - boss.h / 2 - 12 + cy * crownPx, crownPx, crownPx, crownColor);
-      }
-    });
+    // корона только у короля: остальным боссам она бы шла как шапка клоуна
+    if (code === "A") {
+      const crownPx = 4;
+      const crownColor = enraged ? theme.accent : withAlpha(theme.rim, 0.9);
+      CROWN_ART.forEach((line, cy) => {
+        for (let cx = 0; cx < line.length; cx += 1) {
+          if (line[cx] === ".") continue;
+          rect(ctx, boss.x - (line.length * crownPx) / 2 + cx * crownPx,
+            boss.y - boss.h / 2 - 14 + cy * crownPx, crownPx, crownPx, crownColor);
+        }
+      });
+    }
+    if (enraged) {
+      ctx.globalAlpha = 0.18 + Math.sin(time * 6) * 0.06;
+      rect(ctx, boss.x - size * 0.45, boss.y - size * 0.5, size * 0.9, size, theme.accent);
+      ctx.globalAlpha = 1;
+    }
 
     if (boss.telegraph > 0) {
       const r = size * 0.42;
@@ -763,6 +1083,130 @@
   }
 
   /* --------------------------------------------------------- оверлеи */
+  /* Слой тьмы: буфер заливается темнотой, в нём «прорезаны» пятна света.
+   * Без этого зал выглядит равномерно освещённым и плоским. */
+  let lightBuf = null;
+  function lighting(ctx, view, lights, darkness, camX, camY, tint) {
+    if (!lightBuf) lightBuf = document.createElement("canvas");
+    if (lightBuf.width !== view.wBuf || lightBuf.height !== view.hBuf) {
+      lightBuf.width = view.wBuf;
+      lightBuf.height = view.hBuf;
+    }
+    const c = lightBuf.getContext("2d");
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalCompositeOperation = "source-over";
+    c.clearRect(0, 0, lightBuf.width, lightBuf.height);
+    c.fillStyle = withAlpha(tint || "#03040a", darkness);
+    c.fillRect(0, 0, lightBuf.width, lightBuf.height);
+
+    c.globalCompositeOperation = "destination-out";
+    c.setTransform(RES, 0, 0, RES, -camX * RES, -camY * RES);
+    lights.forEach((l) => {
+      if (!(l.r > 0) || !(l.a > 0)) return;
+      const g = c.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r);
+      g.addColorStop(0, `rgba(0, 0, 0, ${Math.min(1, l.a)})`);
+      g.addColorStop(0.45, `rgba(0, 0, 0, ${Math.min(1, l.a) * 0.62})`);
+      g.addColorStop(0.78, `rgba(0, 0, 0, ${Math.min(1, l.a) * 0.22})`);
+      g.addColorStop(1, "rgba(0, 0, 0, 0)");
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(l.x, l.y, l.r, 0, Math.PI * 2);
+      c.fill();
+    });
+    c.globalCompositeOperation = "source-over";
+    c.setTransform(1, 0, 0, 1, 0, 0);
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(lightBuf, 0, 0);
+  }
+
+  /* Цветной свет поверх тьмы: тёплые пятна от фонарей и холодный ореол души. */
+  function glow(ctx, lights) {
+    ctx.globalCompositeOperation = "lighter";
+    lights.forEach((l) => {
+      if (!(l.r > 0)) return;
+      const g = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r);
+      g.addColorStop(0, withAlpha(l.color, (l.glow || 0.16)));
+      g.addColorStop(0.4, withAlpha(l.color, (l.glow || 0.16) * 0.45));
+      g.addColorStop(1, withAlpha(l.color, 0));
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(l.x, l.y, l.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.globalCompositeOperation = "source-over";
+  }
+
+  /* Косые лучи сверху: дают объём и движение даже в пустом зале. */
+  function shafts(ctx, view, theme, camX, camY, time, seed) {
+    const top = camY - 20;
+    const h = view.h / view.scale * 1.1;
+    ctx.globalCompositeOperation = "lighter";
+    for (let i = 0; i < 3; i += 1) {
+      const period = view.w / view.scale * 0.9;
+      const base = (camX * 0.8 + i * period * 0.7 + seed * 53) % (period * 2) - period * 0.5;
+      const x = camX - view.w / view.scale / 2 + base + Math.sin(time * 0.25 + i) * 12;
+      const wTop = 26 + i * 9;
+      const wBottom = wTop * 2.6;
+      const lean = 40 + i * 14;
+      const g = ctx.createLinearGradient(x, top, x + lean, top + h);
+      g.addColorStop(0, withAlpha(theme.fog, 0.1));
+      g.addColorStop(0.55, withAlpha(theme.fog, 0.05));
+      g.addColorStop(1, withAlpha(theme.fog, 0));
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(x - wTop / 2, top);
+      ctx.lineTo(x + wTop / 2, top);
+      ctx.lineTo(x + lean + wBottom / 2, top + h);
+      ctx.lineTo(x + lean - wBottom / 2, top + h);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.globalCompositeOperation = "source-over";
+  }
+
+  /* Передний план: силуэты сталактитов и цепей поверх сцены, параллакс чуть быстрее. */
+  function foreground(ctx, view, theme, camX, camY, seed) {
+    // всё в буферных пикселях: контекст здесь без мировой трансформации
+    const pxw = view.wBuf;
+    const pxh = view.hBuf;
+    const ox = camX * RES * 1.18;
+    const oy = camY * RES * 1.18;
+    const dark = mixHex(theme.rock[0], "#000000", 0.6);
+
+    const topBand = Math.max(6, pxh * 0.05);
+    rect(ctx, 0, 0, pxw, topBand, withAlpha(dark, 0.95));
+    for (let i = 0; i < 9; i += 1) {
+      const step = pxw / 6;
+      const seedX = Math.floor((ox + i * step + seed * 37) / step) * step;
+      const x = seedX - ox;
+      const len = 16 + hash(i, seed) * 52;
+      const w = 5 + hash(i + 3, seed) * 9;
+      rect(ctx, x, topBand - 2, w, len, withAlpha(dark, 0.92));
+      rect(ctx, x + w * 0.35, topBand + len - 3, 2, 6, withAlpha(dark, 0.8));
+    }
+    for (let i = 0; i < 3; i += 1) {
+      const step = pxw / 2;
+      const seedX = Math.floor((ox + i * step + 90 + seed * 71) / step) * step;
+      const x = seedX - ox;
+      const len = Math.min(pxh * 0.5, 90 + hash(i + 9, seed) * 110);
+      rect(ctx, x, 0, 2, len, withAlpha(dark, 0.5));
+      for (let k = 0; k < len / 10; k += 1) {
+        rect(ctx, x - 1, k * 10, 4, 3, withAlpha(dark, 0.45));
+      }
+    }
+    const bottom = pxh * 0.972;
+    rect(ctx, 0, bottom, pxw, pxh - bottom, withAlpha(dark, 0.92));
+    for (let i = 0; i < 40; i += 1) {
+      const step = pxw / 14;
+      const seedX = Math.floor((ox + i * step + seed * 17) / step) * step;
+      const x = seedX - ox;
+      const h = 4 + hash(i, seed + 5) * 14;
+      rect(ctx, x, bottom - h + 3, 3, h, withAlpha(dark, 0.8));
+    }
+    void oy;
+  }
+
   function vignette(ctx, view, theme) {
     const step = 4;
     const w = view.wBuf;
@@ -781,6 +1225,10 @@
   }
 
   window.Art = {
+    shafts,
+    lighting,
+    glow,
+    foreground,
     RES,
     TILE_PX,
     withAlpha,

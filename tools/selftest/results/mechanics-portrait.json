@@ -1,7 +1,7 @@
 {
   "mode": "mechanics",
   "tag": "portrait",
-  "startedAt": "2026-12-23T22:19:57.456Z",
+  "startedAt": "2026-12-23T23:02:22.997Z",
   "viewport": "390×844",
   "errors": [],
   "notes": [
@@ -41,9 +41,9 @@
   },
   "perf": {
     "frames": 995,
-    "avgMs": 0.06,
+    "avgMs": 0.043,
     "p95Ms": 0.1,
-    "maxMs": 7.1
+    "maxMs": 4
   },
   "ok": true,
   "failures": [],
@@ -66,12 +66,12 @@
     {
       "name": "после шипов герой на опоре",
       "ok": true,
-      "detail": "y=345"
+      "detail": "y=297"
     },
     {
       "name": "из ямы возвращает на пол",
       "ok": true,
-      "detail": "y=201"
+      "detail": "y=297"
     },
     {
       "name": "герой не застрял в камне",
@@ -136,7 +136,7 @@
     {
       "name": "двойной прыжок поднимает выше",
       "ok": true,
-      "detail": "один 264, два 198"
+      "detail": "один 216, два 150"
     },
     {
       "name": "фокус лечит",
@@ -171,9 +171,9 @@
     {
       "name": "канвас размечен под вьюпорт",
       "ok": true,
-      "detail": "canvas 600×1298, view 600×1298"
+      "detail": "canvas 660×514, view 660×514"
     }
   ],
-  "finishedAt": "2026-12-23T22:19:59.668Z",
-  "durationMs": 2211
+  "finishedAt": "2026-12-23T23:02:25.161Z",
+  "durationMs": 2165
 }

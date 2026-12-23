@@ -9,6 +9,7 @@
 import argparse
 import json
 import pathlib
+import random
 
 ALLOWED = set(".#=^v~PDBXL|dfshbwCMVG")
 W, H = 48, 18
@@ -73,6 +74,66 @@ class Room:
             assert not bad, f"{self.name}: строка {y} содержит {bad}"
             out.append(line)
         return out
+
+
+def steps(room, seed):
+    """Пара ступеней в полу: ровная линия пола читается как коробка.
+    Ставим только на чистом полу — ямы, шипы и лужи не трогаем."""
+    rnd = random.Random(seed)
+    if any("X" in row for row in room.g):
+        return room
+    cols = list(range(7, room.w - 7))
+    rnd.shuffle(cols)
+    placed = 0
+    for x in cols:
+        if placed >= 3:
+            break
+        if any(ch in "^~" for ch in (room.g[room.floor_row - 1][x], room.g[room.floor_row][x])):
+            continue
+        ok = True
+        for dx in (-2, -1, 0, 1, 2):
+            cx = x + dx
+            if room.g[room.floor_row][cx] != "#" or room.g[room.floor_row - 1][cx] != ".":
+                ok = False
+        if not ok:
+            continue
+        for dx in (0, 1):
+            for y in range(room.floor_row - 1, room.floor_row + 1):
+                room.g[y][x + dx] = "#"
+        placed += 1
+    return room
+
+
+def resnap(room):
+    """После уступов существа могли остаться в воздухе — ставим их на пол."""
+    ents = []
+    for y in range(room.h):
+        for x in range(room.w):
+            if room.g[y][x] in "dfshbw":
+                ents.append((x, room.g[y][x]))
+                room.g[y][x] = "."
+    for x, ch in ents:
+        for y in range(room.h - 2, 0, -1):
+            if room.g[y][x] == "." and room.g[y + 1][x] == "#":
+                room.g[y][x] = ch
+                break
+    return room
+
+
+def compact(room, cut=2):
+    # зал на 18 тайлов давал над сценой полосу пустого неба: режем верх,
+    # но сначала переносим содержимое верхних рядов (прессы висят под потолком)
+    for y in range(cut):
+        for x in range(room.w):
+            ch = room.g[y][x]
+            if ch not in "#.":
+                room.g[cut + 1][x] = ch
+    room.g = room.g[cut:]
+    room.h -= cut
+    room.floor_row -= cut
+    for x in range(room.w):
+        room.g[0][x] = "#"
+    return room
 
 
 def hall(name, floor_row=15):
@@ -208,14 +269,14 @@ C.append(r)
 # ------------------------------------------------------------------ B
 B = []
 r = hall("B0")
-r.put(1, 12, "CC").put(1, 26, "CC").put(1, 38, "CC")
+r.put(5, 12, "CC").put(5, 26, "CC").put(5, 38, "CC")
 r.plat(12, 8, 14).plat(12, 30, 36)
 r.put(14, 2, "P").put(14, 45, "D")
 r.stand(14, 20, "h").stand(14, 34, "d").put(6, 24, "L")
 B.append(r)
 
 r = hall("B1")
-r.put(1, 10, "CC").put(1, 22, "CC").put(1, 34, "CC")
+r.put(5, 10, "CC").put(5, 22, "CC").put(5, 34, "CC")
 r.pit(16, 19)
 r.plat(12, 10, 15).plat(12, 24, 29).plat(9, 18, 23)
 r.put(14, 2, "P").put(14, 45, "D")
@@ -237,7 +298,7 @@ B.append(r)
 
 r = hall("B4")
 r.plat(12, 6, 13).plat(12, 33, 40).plat(9, 19, 27)
-r.put(1, 24, "CC")
+r.put(5, 24, "CC")
 r.put(14, 3, "P").put(14, 45, "D").put(8, 4, "X").put(4, 24, "L")
 B.append(r)
 
@@ -382,6 +443,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--write", action="store_true", help="вставить блок ROOMS в dungeons.js")
     args = parser.parse_args()
+    for code in DUNGEONS:
+        DUNGEONS[code] = [compact(r) if r.h == H else r for r in DUNGEONS[code]]
+    for code in DUNGEONS:
+        for r in DUNGEONS[code]:
+            if r.h != H - 2:
+                continue
+            resnap(r)
     check()
     text = fragment()
     here = pathlib.Path(__file__).resolve().parent / "rooms.js"

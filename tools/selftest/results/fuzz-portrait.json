@@ -1,7 +1,7 @@
 {
   "mode": "fuzz",
   "tag": "portrait",
-  "startedAt": "2026-12-23T22:20:04.408Z",
+  "startedAt": "2026-12-23T23:02:29.087Z",
   "viewport": "390×844",
   "errors": [],
   "notes": [
@@ -242,11 +242,11 @@
   },
   "perf": {
     "frames": 11000,
-    "avgMs": 0.037,
-    "p95Ms": 0.2,
-    "maxMs": 3.6
+    "avgMs": 0.055,
+    "p95Ms": 0.3,
+    "maxMs": 10.3
   },
   "ok": true,
-  "finishedAt": "2026-12-23T22:20:05.293Z",
-  "durationMs": 886
+  "finishedAt": "2026-12-23T23:02:30.328Z",
+  "durationMs": 1241
 }

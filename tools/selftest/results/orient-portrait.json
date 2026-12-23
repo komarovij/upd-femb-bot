@@ -1,7 +1,7 @@
 {
   "mode": "orient",
   "tag": "portrait",
-  "startedAt": "2026-12-23T22:20:17.038Z",
+  "startedAt": "2026-12-23T23:02:36.879Z",
   "viewport": "390×844",
   "errors": [],
   "notes": [
@@ -17,37 +17,37 @@
   "dungeons": [
     {
       "name": "portrait 390×844",
-      "viewport": "390×844",
-      "scale": 1.3,
-      "canvas": "600×1298",
+      "viewport": "390×304",
+      "scale": 1.182,
+      "canvas": "660×514",
       "portrait": true
     },
     {
       "name": "small 360×640",
-      "viewport": "360×640",
-      "scale": 1.2,
-      "canvas": "600×1067",
+      "viewport": "360×281",
+      "scale": 1.091,
+      "canvas": "660×515",
       "portrait": true
     },
     {
       "name": "landscape 844×390",
       "viewport": "844×390",
-      "scale": 1.758,
-      "canvas": "960×444",
+      "scale": 1.507,
+      "canvas": "1120×518",
       "portrait": false
     },
     {
       "name": "desktop 1440×900",
       "viewport": "1440×900",
-      "scale": 3,
-      "canvas": "960×600",
+      "scale": 2.571,
+      "canvas": "1120×700",
       "portrait": false
     },
     {
       "name": "tablet 768×1024",
-      "viewport": "768×1024",
-      "scale": 2.56,
-      "canvas": "600×800",
+      "viewport": "768×599",
+      "scale": 2.327,
+      "canvas": "660×515",
       "portrait": true
     }
   ],
@@ -58,12 +58,12 @@
   },
   "perf": {
     "frames": 120,
-    "avgMs": 0.057,
+    "avgMs": 0.053,
     "p95Ms": 0.1,
-    "maxMs": 1.7
+    "maxMs": 1.9
   },
   "ok": true,
   "failures": [],
-  "finishedAt": "2026-12-23T22:20:17.595Z",
-  "durationMs": 557
+  "finishedAt": "2026-12-23T23:02:37.617Z",
+  "durationMs": 737
 }

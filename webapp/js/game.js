@@ -879,19 +879,33 @@
     const terrain = Art.roomCanvas(room);
     ctx.drawImage(terrain, 0, 0, room.pixelW, room.pixelH);
 
-    // свет фонарей
-    ctx.globalCompositeOperation = "lighter";
+    // источники света комнаты
+    const lights = [];
     room.decor.forEach((d) => {
       if (d.kind !== "L") return;
-      const lx = (d.x + 0.5) * T;
-      const ly = (d.y + 0.7) * T;
-      const flicker = 0.72 + Math.sin(loop.elapsed * 6 + d.x) * 0.08;
-      const rings = [[5, 0.06], [9, 0.035], [14, 0.02], [20, 0.012]];
-      rings.forEach(([r, a]) => {
-        Art.rect(ctx, lx - r, ly - r, r * 2, r * 2, Art.withAlpha(room.theme.accent, a * flicker));
+      const flicker = 0.86 + Math.sin(loop.elapsed * 6 + d.x) * 0.07;
+      lights.push({
+        x: (d.x + 0.5) * T,
+        y: (d.y + 0.7) * T,
+        r: 132 * flicker,
+        a: 0.95,
+        color: room.theme.accent,
+        glow: 0.14,
       });
     });
-    ctx.globalCompositeOperation = "source-over";
+    if (room.bench) {
+      lights.push({
+        x: room.bench.x,
+        y: room.bench.y - 10,
+        r: 96,
+        a: 0.7,
+        color: room.theme.accent,
+        glow: 0.1,
+      });
+    }
+    if (room.gate && room.gate.active) {
+      lights.push({ x: room.gate.x, y: room.gate.y, r: 70, a: 0.6, color: room.theme.accent, glow: 0.12 });
+    }
 
     // опасности
     state.effects.forEach((fx) => {
@@ -944,13 +958,59 @@
     if (state.player) {
       Art.drawHero(ctx, state.player, state.hero, loop.elapsed);
       Art.drawSlash(ctx, state.player, state.hero);
+      lights.push({
+        x: state.player.x,
+        y: state.player.y,
+        r: 150,
+        a: 0.82,
+        color: state.hero.trail,
+        glow: 0.1,
+      });
     }
+    if (state.boss && !state.boss.dying) {
+      lights.push({
+        x: state.boss.x,
+        y: state.boss.y,
+        r: 170,
+        a: 0.55,
+        color: state.boss.cfg.tint,
+        glow: 0.1,
+      });
+    }
+    state.projectiles.forEach((pr) => {
+      lights.push({ x: pr.x, y: pr.y, r: 34, a: 0.5, color: pr.color, glow: 0.18 });
+    });
+    state.effects.forEach((fx) => {
+      if (fx.kind === "ember" && !(fx.delay > 0)) {
+        lights.push({ x: fx.x, y: fx.y, r: 40, a: 0.45, color: fx.color, glow: 0.16 });
+      }
+    });
+
+    // общий свет камеры: комната читается, но углы тонут в темноте
+    lights.push({
+      x: camera.x,
+      y: camera.y,
+      r: Math.max(view.w, view.h) / view.scale * 0.55,
+      a: 0.3,
+      color: room.theme.fog,
+      glow: 0,
+    });
+    // тьма и свет: сначала прорезаем пятна, потом подкрашиваем их
+    Art.lighting(
+      ctx, view, lights,
+      room.theme.darkness === undefined ? 0.34 : room.theme.darkness,
+      camX, camY, room.theme.sky[0],
+    );
+    ctx.setTransform(RES, 0, 0, RES, -camX * RES, -camY * RES);
+    Art.glow(ctx, lights);
+    Art.shafts(ctx, view, room.theme, camX, camY, loop.elapsed, 2 + state.roomIndex * 5);
 
     // частицы
     particles.items.forEach((p) => Art.drawParticle(ctx, p));
 
-    // затемнение по краям
+    // передний план и затемнение по краям
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    Art.foreground(ctx, view, room.theme, camX, camY, 3 + state.roomIndex * 7);
     Art.vignette(ctx, view, room.theme);
 
     // HUD
@@ -995,20 +1055,24 @@
     const w = window.innerWidth;
     const h = window.innerHeight;
     const portrait = h > w;
+    // в портрете мир живёт в широкой полосе: 27 тайлов неба над залом смотрелись пусто
+    const playW = w;
+    const playH = portrait ? Math.round(Math.min(h * 0.62, w * 0.78)) : h;
     // мир. единиц на CSS-пиксель: тайл 24 единицы
-    const scale = portrait ? w / 300 : Math.max(w / 480, h / 300);
-    const wBuf = Math.max(120, Math.round((w / scale) * RES));
-    const hBuf = Math.max(120, Math.round((h / scale) * RES));
+    const scale = portrait ? playW / 330 : Math.max(playW / 560, playH / 350);
+    const wBuf = Math.max(120, Math.round((playW / scale) * RES));
+    const hBuf = Math.max(120, Math.round((playH / scale) * RES));
 
     ui.canvas.width = wBuf;
     ui.canvas.height = hBuf;
-    ui.canvas.style.width = `${w}px`;
-    ui.canvas.style.height = `${h}px`;
+    ui.canvas.style.width = `${playW}px`;
+    ui.canvas.style.height = `${playH}px`;
+    ui.canvas.style.top = portrait ? `${Math.round(h * 0.1)}px` : "0px";
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.imageSmoothingEnabled = false;
 
-    state.view.w = w;
-    state.view.h = h;
+    state.view.w = playW;
+    state.view.h = playH;
     state.view.scale = scale;
     state.view.portrait = portrait;
     state.view.wBuf = wBuf;

@@ -1,7 +1,7 @@
 {
   "mode": "camera",
   "tag": "landscape",
-  "startedAt": "2026-12-23T22:20:03.371Z",
+  "startedAt": "2026-12-23T23:02:28.199Z",
   "viewport": "1440×900",
   "errors": [],
   "notes": [
@@ -12,20 +12,20 @@
     {
       "name": "E/0",
       "viewport": "1440×900",
-      "scale": 3,
+      "scale": 2.57,
       "canvas": "1440×900",
       "portrait": false,
       "camera": [
-        240,
-        282
+        280,
+        209
       ],
       "viewWorld": [
-        480,
-        300
+        560,
+        350
       ],
       "roomWorld": [
         1152,
-        432
+        384
       ],
       "playerVisible": true,
       "bossVisible": null,
@@ -35,20 +35,20 @@
     {
       "name": "E/1",
       "viewport": "1440×900",
-      "scale": 3,
+      "scale": 2.57,
       "canvas": "1440×900",
       "portrait": false,
       "camera": [
-        240,
-        282
+        280,
+        209
       ],
       "viewWorld": [
-        480,
-        300
+        560,
+        350
       ],
       "roomWorld": [
         1152,
-        432
+        384
       ],
       "playerVisible": true,
       "bossVisible": null,
@@ -58,16 +58,16 @@
     {
       "name": "E/2",
       "viewport": "1440×900",
-      "scale": 3,
+      "scale": 2.57,
       "canvas": "1440×900",
       "portrait": false,
       "camera": [
-        240,
-        426
+        280,
+        401
       ],
       "viewWorld": [
-        480,
-        300
+        560,
+        350
       ],
       "roomWorld": [
         624,
@@ -81,20 +81,20 @@
     {
       "name": "E/3",
       "viewport": "1440×900",
-      "scale": 3,
+      "scale": 2.57,
       "canvas": "1440×900",
       "portrait": false,
       "camera": [
-        240,
-        282
+        280,
+        209
       ],
       "viewWorld": [
-        480,
-        300
+        560,
+        350
       ],
       "roomWorld": [
         1152,
-        432
+        384
       ],
       "playerVisible": true,
       "bossVisible": null,
@@ -104,46 +104,46 @@
     {
       "name": "E/4",
       "viewport": "1440×900",
-      "scale": 3,
+      "scale": 2.57,
       "canvas": "1440×900",
       "portrait": false,
       "camera": [
-        240,
-        282
+        280,
+        209
       ],
       "viewWorld": [
-        480,
-        300
+        560,
+        350
       ],
       "roomWorld": [
         1152,
-        432
+        384
       ],
       "playerVisible": true,
       "bossVisible": true,
       "boss": [
         108,
-        329
+        281
       ],
       "insideRoom": true
     },
     {
       "name": "D/0",
       "viewport": "1440×900",
-      "scale": 3,
+      "scale": 2.57,
       "canvas": "1440×900",
       "portrait": false,
       "camera": [
-        240,
-        282
+        280,
+        209
       ],
       "viewWorld": [
-        480,
-        300
+        560,
+        350
       ],
       "roomWorld": [
         1152,
-        432
+        384
       ],
       "playerVisible": true,
       "bossVisible": null,
@@ -153,20 +153,20 @@
     {
       "name": "D/1",
       "viewport": "1440×900",
-      "scale": 3,
+      "scale": 2.57,
       "canvas": "1440×900",
       "portrait": false,
       "camera": [
-        240,
-        282
+        280,
+        209
       ],
       "viewWorld": [
-        480,
-        300
+        560,
+        350
       ],
       "roomWorld": [
         1152,
-        432
+        384
       ],
       "playerVisible": true,
       "bossVisible": null,
@@ -176,16 +176,16 @@
     {
       "name": "D/2",
       "viewport": "1440×900",
-      "scale": 3,
+      "scale": 2.57,
       "canvas": "1440×900",
       "portrait": false,
       "camera": [
-        240,
-        426
+        280,
+        401
       ],
       "viewWorld": [
-        480,
-        300
+        560,
+        350
       ],
       "roomWorld": [
         624,
@@ -199,20 +199,20 @@
     {
       "name": "D/3",
       "viewport": "1440×900",
-      "scale": 3,
+      "scale": 2.57,
       "canvas": "1440×900",
       "portrait": false,
       "camera": [
-        240,
-        282
+        280,
+        209
       ],
       "viewWorld": [
-        480,
-        300
+        560,
+        350
       ],
       "roomWorld": [
         1152,
-        432
+        384
       ],
       "playerVisible": true,
       "bossVisible": null,
@@ -222,46 +222,46 @@
     {
       "name": "D/4",
       "viewport": "1440×900",
-      "scale": 3,
+      "scale": 2.57,
       "canvas": "1440×900",
       "portrait": false,
       "camera": [
-        256,
-        282
+        280,
+        209
       ],
       "viewWorld": [
-        480,
-        300
+        560,
+        350
       ],
       "roomWorld": [
         1152,
-        432
+        384
       ],
       "playerVisible": true,
       "bossVisible": true,
       "boss": [
         152,
-        327
+        279
       ],
       "insideRoom": true
     },
     {
       "name": "C/0",
       "viewport": "1440×900",
-      "scale": 3,
+      "scale": 2.57,
       "canvas": "1440×900",
       "portrait": false,
       "camera": [
-        240,
-        282
+        280,
+        209
       ],
       "viewWorld": [
-        480,
-        300
+        560,
+        350
       ],
       "roomWorld": [
         1152,
-        432
+        384
       ],
       "playerVisible": true,
       "bossVisible": null,
@@ -271,20 +271,20 @@
     {
       "name": "C/1",
       "viewport": "1440×900",
-      "scale": 3,
+      "scale": 2.57,
       "canvas": "1440×900",
       "portrait": false,
       "camera": [
-        240,
-        282
+        280,
+        209
       ],
       "viewWorld": [
-        480,
-        300
+        560,
+        350
       ],
       "roomWorld": [
         1152,
-        432
+        384
       ],
       "playerVisible": true,
       "bossVisible": null,
@@ -294,16 +294,16 @@
     {
       "name": "C/2",
       "viewport": "1440×900",
-      "scale": 3,
+      "scale": 2.57,
       "canvas": "1440×900",
       "portrait": false,
       "camera": [
-        240,
-        426
+        280,
+        401
       ],
       "viewWorld": [
-        480,
-        300
+        560,
+        350
       ],
       "roomWorld": [
         624,
@@ -317,20 +317,20 @@
     {
       "name": "C/3",
       "viewport": "1440×900",
-      "scale": 3,
+      "scale": 2.57,
       "canvas": "1440×900",
       "portrait": false,
       "camera": [
-        240,
-        282
+        280,
+        209
       ],
       "viewWorld": [
-        480,
-        300
+        560,
+        350
       ],
       "roomWorld": [
         1152,
-        432
+        384
       ],
       "playerVisible": true,
       "bossVisible": null,
@@ -340,46 +340,46 @@
     {
       "name": "C/4",
       "viewport": "1440×900",
-      "scale": 3,
+      "scale": 2.57,
       "canvas": "1440×900",
       "portrait": false,
       "camera": [
-        240,
-        282
+        280,
+        209
       ],
       "viewWorld": [
-        480,
-        300
+        560,
+        350
       ],
       "roomWorld": [
         1152,
-        432
+        384
       ],
       "playerVisible": true,
       "bossVisible": true,
       "boss": [
         108,
-        328
+        280
       ],
       "insideRoom": true
     },
     {
       "name": "B/0",
       "viewport": "1440×900",
-      "scale": 3,
+      "scale": 2.57,
       "canvas": "1440×900",
       "portrait": false,
       "camera": [
-        240,
-        282
+        280,
+        209
       ],
       "viewWorld": [
-        480,
-        300
+        560,
+        350
       ],
       "roomWorld": [
         1152,
-        432
+        384
       ],
       "playerVisible": true,
       "bossVisible": null,
@@ -389,20 +389,20 @@
     {
       "name": "B/1",
       "viewport": "1440×900",
-      "scale": 3,
+      "scale": 2.57,
       "canvas": "1440×900",
       "portrait": false,
       "camera": [
-        240,
-        282
+        280,
+        209
       ],
       "viewWorld": [
-        480,
-        300
+        560,
+        350
       ],
       "roomWorld": [
         1152,
-        432
+        384
       ],
       "playerVisible": true,
       "bossVisible": null,
@@ -412,16 +412,16 @@
     {
       "name": "B/2",
       "viewport": "1440×900",
-      "scale": 3,
+      "scale": 2.57,
       "canvas": "1440×900",
       "portrait": false,
       "camera": [
-        240,
-        426
+        280,
+        401
       ],
       "viewWorld": [
-        480,
-        300
+        560,
+        350
       ],
       "roomWorld": [
         624,
@@ -435,20 +435,20 @@
     {
       "name": "B/3",
       "viewport": "1440×900",
-      "scale": 3,
+      "scale": 2.57,
       "canvas": "1440×900",
       "portrait": false,
       "camera": [
-        240,
-        282
+        280,
+        209
       ],
       "viewWorld": [
-        480,
-        300
+        560,
+        350
       ],
       "roomWorld": [
         1152,
-        432
+        384
       ],
       "playerVisible": true,
       "bossVisible": null,
@@ -458,46 +458,46 @@
     {
       "name": "B/4",
       "viewport": "1440×900",
-      "scale": 3,
+      "scale": 2.57,
       "canvas": "1440×900",
       "portrait": false,
       "camera": [
-        240,
-        282
+        280,
+        209
       ],
       "viewWorld": [
-        480,
-        300
+        560,
+        350
       ],
       "roomWorld": [
         1152,
-        432
+        384
       ],
       "playerVisible": true,
       "bossVisible": true,
       "boss": [
         108,
-        325
+        277
       ],
       "insideRoom": true
     },
     {
       "name": "A/0",
       "viewport": "1440×900",
-      "scale": 3,
+      "scale": 2.57,
       "canvas": "1440×900",
       "portrait": false,
       "camera": [
-        240,
-        282
+        280,
+        209
       ],
       "viewWorld": [
-        480,
-        300
+        560,
+        350
       ],
       "roomWorld": [
         1152,
-        432
+        384
       ],
       "playerVisible": true,
       "bossVisible": null,
@@ -507,20 +507,20 @@
     {
       "name": "A/1",
       "viewport": "1440×900",
-      "scale": 3,
+      "scale": 2.57,
       "canvas": "1440×900",
       "portrait": false,
       "camera": [
-        240,
-        282
+        280,
+        209
       ],
       "viewWorld": [
-        480,
-        300
+        560,
+        350
       ],
       "roomWorld": [
         1152,
-        432
+        384
       ],
       "playerVisible": true,
       "bossVisible": null,
@@ -530,16 +530,16 @@
     {
       "name": "A/2",
       "viewport": "1440×900",
-      "scale": 3,
+      "scale": 2.57,
       "canvas": "1440×900",
       "portrait": false,
       "camera": [
-        240,
-        426
+        280,
+        401
       ],
       "viewWorld": [
-        480,
-        300
+        560,
+        350
       ],
       "roomWorld": [
         624,
@@ -553,20 +553,20 @@
     {
       "name": "A/3",
       "viewport": "1440×900",
-      "scale": 3,
+      "scale": 2.57,
       "canvas": "1440×900",
       "portrait": false,
       "camera": [
-        240,
-        282
+        280,
+        209
       ],
       "viewWorld": [
-        480,
-        300
+        560,
+        350
       ],
       "roomWorld": [
         1152,
-        432
+        384
       ],
       "playerVisible": true,
       "bossVisible": null,
@@ -576,26 +576,26 @@
     {
       "name": "A/4",
       "viewport": "1440×900",
-      "scale": 3,
+      "scale": 2.57,
       "canvas": "1440×900",
       "portrait": false,
       "camera": [
-        240,
-        282
+        280,
+        209
       ],
       "viewWorld": [
-        480,
-        300
+        560,
+        350
       ],
       "roomWorld": [
         1152,
-        432
+        384
       ],
       "playerVisible": true,
       "bossVisible": true,
       "boss": [
         108,
-        326
+        278
       ],
       "insideRoom": true
     }
@@ -607,12 +607,12 @@
   },
   "perf": {
     "frames": 1750,
-    "avgMs": 0.015,
+    "avgMs": 0.025,
     "p95Ms": 0.1,
-    "maxMs": 1.8
+    "maxMs": 2.5
   },
   "ok": true,
   "failures": [],
-  "finishedAt": "2026-12-23T22:20:03.752Z",
-  "durationMs": 381
+  "finishedAt": "2026-12-23T23:02:28.651Z",
+  "durationMs": 452
 }
