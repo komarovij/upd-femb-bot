@@ -411,16 +411,20 @@
             c.stroke();
           }
         } else if (ch === "^") {
-          c.fillStyle = withAlpha(theme.rim, 0.9);
+          // шипы: тёмное тело с яркой кромкой, чтобы читались как опасность
           for (let k = 0; k < 3; k += 1) {
             const sx = px + 2 + k * 8;
-            poly(c, [[sx, py + T], [sx + 4, py + T - 13], [sx + 8, py + T]]);
+            poly(c, [[sx, py + T], [sx + 4, py + T - 14], [sx + 8, py + T]]);
+            c.fillStyle = "#0b0d14";
             c.fill();
+            c.strokeStyle = withAlpha(theme.accent, 0.85);
+            c.lineWidth = 1.2;
+            c.stroke();
           }
-          c.fillStyle = withAlpha(theme.accent, 0.4);
+          c.fillStyle = withAlpha(theme.accent, 0.5);
           for (let k = 0; k < 3; k += 1) {
             const sx = px + 2 + k * 8;
-            poly(c, [[sx + 3, py + T - 2], [sx + 4, py + T - 11], [sx + 5, py + T - 2]]);
+            poly(c, [[sx + 3.2, py + T - 1], [sx + 4, py + T - 12], [sx + 4.8, py + T - 1]]);
             c.fill();
           }
         }
@@ -889,17 +893,22 @@
   }
 
   // ------------------------------------------------------------- босс
+  // Фигура босса нарисована ростом ART_H от ступней; масштабируем её под хитбокс,
+  // иначе спрайт висит над полом, а удары попадают в пустоту.
+  const BOSS_ART_H = 86;
+
   function drawBoss(ctx, b, code, theme, time) {
     const flash = b.flash > 0;
+    const k = b.h / BOSS_ART_H;
     ctx.save();
-    ctx.translate(b.x, b.y);
-    ctx.scale(b.facing < 0 ? -1 : 1, 1);
+    ctx.translate(b.x, b.y + b.h / 2);
+    ctx.scale((b.facing < 0 ? -1 : 1) * k, k);
     if (b.dying) ctx.globalAlpha = Math.max(0, b.deathTimer / 1.4);
 
     ctx.globalAlpha *= 0.4;
     ctx.fillStyle = "#000";
     ctx.beginPath();
-    ctx.ellipse(0, 6, 34, 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 34, 6, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.globalAlpha = b.dying ? Math.max(0, b.deathTimer / 1.4) : 1;
 
@@ -919,18 +928,22 @@
     ctx.ellipse(0, -34, 56 * pulse, 60 * pulse, 0, 0, Math.PI * 2);
     ctx.fill();
     if (b.telegraph > 0) {
-      const blink = 0.35 + 0.4 * Math.abs(Math.sin(time * 14));
+      const blink = 0.35 + 0.45 * Math.abs(Math.sin(time * 14));
       ctx.strokeStyle = withAlpha(auraColor, blink);
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.ellipse(0, -32, 44 + Math.sin(time * 14) * 3, 50, 0, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = "round";
+      const spin = time * 2.4;
+      for (let k = 0; k < 3; k += 1) {
+        const start = spin + k * (Math.PI * 2 / 3);
+        ctx.beginPath();
+        ctx.arc(0, -32, 46 + Math.sin(time * 12) * 2, start, start + 1.15);
+        ctx.stroke();
+      }
     }
     ctx.globalCompositeOperation = "source-over";
 
-    // плащ
-    ctx.fillStyle = flash ? "#fff" : "#120d18";
-    poly(ctx, [
+    // плащ: рваный подол + контровой свет, чтобы силуэт читался на камне
+    const cloak = [
       [-20, -46 + breathe * 0.3],
       [-26, -6],
       [-21, 2],
@@ -945,10 +958,27 @@
       [22, -3],
       [26, -8],
       [20, -46 + breathe * 0.3],
+    ];
+    ctx.fillStyle = flash ? "#fff" : "#181022";
+    poly(ctx, cloak);
+    ctx.fill();
+    ctx.strokeStyle = withAlpha(theme.rim, 0.4);
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // мантия
+    ctx.fillStyle = flash ? "#fff" : "#241a33";
+    poly(ctx, [
+      [-22, -44 + breathe * 0.3],
+      [-10, -50 + breathe],
+      [10, -50 + breathe],
+      [22, -44 + breathe * 0.3],
+      [16, -32 + breathe],
+      [-16, -32 + breathe],
     ]);
     ctx.fill();
-    ctx.strokeStyle = withAlpha(theme.rim, 0.16);
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = withAlpha(theme.rim, 0.3);
+    ctx.lineWidth = 1.2;
     ctx.stroke();
 
     // ядро в груди
@@ -974,6 +1004,8 @@
     ctx.fill();
 
     ctx.fillStyle = withAlpha(theme.rim, 0.95);
+    ctx.strokeStyle = withAlpha("#05070c", 0.7);
+    ctx.lineWidth = 1.2;
     if (code === "E") {
       poly(ctx, [[-11, -66], [-6, -76], [0, -68], [6, -76], [11, -66]]);
       ctx.fill();
@@ -1239,7 +1271,7 @@
   function drawBossBar(ctx, boss, theme, view, name) {
     const w = Math.min(320, view.w * 0.62);
     const x = (view.w - w) / 2;
-    const y = view.portrait ? 112 : view.h - 26;
+    const y = view.portrait ? 112 : 62;
     ctx.save();
     ctx.globalAlpha = 0.9;
     ctx.fillStyle = withAlpha("#05070c", 0.7);
