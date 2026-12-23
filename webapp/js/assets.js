@@ -27,6 +27,7 @@
     bossE: ["#07090c", "#121c26", "#243849", "#3f5d75", "#7ea5bd", "#e6f6ff"],
   };
 
+  const ranges = Object.create(null);
   const masks = Object.create(null);
   const images = Object.create(null);
   const recolored = new Map();
@@ -45,6 +46,30 @@
     });
   }
 
+  /* Светлый спрайт (слизень) при подстановке по абсолютной яркости целиком
+     упирается в верхнюю ступень рампы и читается белым пятном. Поэтому яркость
+     нормируем по самому спрайту: крайние пиксели уходят в крайние ступени. */
+  function spriteRange(name) {
+    if (ranges[name]) return ranges[name];
+    const img = images[name];
+    const canvas = document.createElement("canvas");
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const c = canvas.getContext("2d");
+    c.drawImage(img, 0, 0);
+    const px = c.getImageData(0, 0, canvas.width, canvas.height).data;
+    let min = Infinity;
+    let max = -Infinity;
+    for (let i = 0; i < px.length; i += 4) {
+      if (px[i + 3] === 0) continue;
+      const l = lum(px[i], px[i + 1], px[i + 2]);
+      if (l < min) min = l;
+      if (l > max) max = l;
+    }
+    ranges[name] = { min: Number.isFinite(min) ? min : 0, max: Number.isFinite(max) ? max : 1 };
+    return ranges[name];
+  }
+
   function recolor(name, rampName) {
     const key = `${name}:${rampName}`;
     const cached = recolored.get(key);
@@ -52,6 +77,8 @@
 
     const img = images[name];
     const stops = rampStops(RAMPS[rampName] || RAMPS.hero);
+    const range = spriteRange(name);
+    const span = Math.max(1e-3, range.max - range.min);
     const canvas = document.createElement("canvas");
     canvas.width = img.width;
     canvas.height = img.height;
@@ -62,11 +89,8 @@
     const px = data.data;
     for (let i = 0; i < px.length; i += 4) {
       if (px[i + 3] === 0) continue;
-      const l = lum(px[i], px[i + 1], px[i + 2]);
-      let best = stops[0];
-      for (let s = 1; s < stops.length; s += 1) {
-        if (Math.abs(stops[s].l - l) < Math.abs(best.l - l)) best = stops[s];
-      }
+      const t = (lum(px[i], px[i + 1], px[i + 2]) - range.min) / span;
+      const best = stops[Math.max(0, Math.min(stops.length - 1, Math.round(t * (stops.length - 1))))];
       px[i] = best.r;
       px[i + 1] = best.g;
       px[i + 2] = best.b;

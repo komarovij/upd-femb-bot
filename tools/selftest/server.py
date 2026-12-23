@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Заглушка Telegram + песочница для автотеста данжей.
+"""Заглушка Telegram + песочница автотестов данжей.
 
 Мини-приложение требует валидный X-Telegram-Init-Data, поэтому тесты ходят
 сюда: сервер подделывает Telegram.WebApp, отдаёт мок /api/dungeon/state и
-принимает отчёт бота на /result.
+принимает отчёты сценариев на /result.
 
     python3 tools/selftest/server.py --port 8100
-    # http://127.0.0.1:8100/selftest — бот проходит все данжи и POST-ит отчёт
+    # http://127.0.0.1:8100/selftest?mode=play&dungeon_id=0123456789abcdef
 """
 from __future__ import annotations
 
@@ -19,8 +19,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 WEBAPP = ROOT / "webapp"
-RESULTS = ROOT / "tools" / "selftest" / "results"
-SHOTS = ROOT / "tools" / "selftest" / "shots"
+TOOL = ROOT / "tools" / "selftest"
+RESULTS = TOOL / "results"
+SHOTS = TOOL / "shots"
+
+SCRIPTS = ("harness.js", "checks.js", "bot.js", "scenarios.js")
 
 TELEGRAM_STUB = """<script>
 window.Telegram = { WebApp: {
@@ -46,7 +49,7 @@ SIZE_OVERRIDE = """<script>
 
 SELFTEST_HEAD = """<style>
 #selftest-log{position:fixed;left:8px;bottom:8px;z-index:9999;background:#0b0e18;
-  color:#9b8cff;font:12px monospace;padding:6px 10px;border:1px solid #232a44}
+  color:#9b8cff;font:12px monospace;padding:6px 10px;border:1px solid #232a44;max-width:70vw}
 </style>"""
 
 DUNGEON_STATE = {
@@ -83,26 +86,23 @@ CONTENT_TYPES = {
 }
 
 
-def page(with_bot: bool) -> str:
+def page(with_harness: bool) -> str:
     html = (WEBAPP / "index.html").read_text(encoding="utf-8")
     html = html.replace(
         '<script src="https://telegram.org/js/telegram-web-app.js"></script>',
         TELEGRAM_STUB,
     )
-    if not with_bot:
+    if not with_harness:
         return html
-    inject = (
-        SIZE_OVERRIDE
-        + SELFTEST_HEAD
-        + '<div id="selftest-log">загрузка…</div><script src="/selftest/bot.js"></script>'
-    )
+    scripts = "".join(f'<script src="/selftest/{name}"></script>' for name in SCRIPTS)
+    inject = SIZE_OVERRIDE + SELFTEST_HEAD + '<div id="selftest-log">загрузка…</div>' + scripts
     return html.replace("</head>", inject + "</head>")
 
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
-    def log_message(self, *args):  # noqa: D401 - тише в консоли прогона
+    def log_message(self, *args):  # тише в консоли прогона
         pass
 
     def _send(self, body, ctype="text/plain; charset=utf-8", code=200):
@@ -125,8 +125,13 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/selftest":
             self._send(page(True), "text/html; charset=utf-8")
             return
-        if path == "/selftest/bot.js":
-            self._send((ROOT / "tools" / "selftest" / "bot.js").read_bytes(), CONTENT_TYPES[".js"])
+        if path.startswith("/selftest/") and path.endswith(".js"):
+            name = path.rsplit("/", 1)[-1]
+            target = TOOL / name
+            if target.exists():
+                self._send(target.read_bytes(), CONTENT_TYPES[".js"])
+            else:
+                self._send("not found", code=404)
             return
         if path == "/api/dungeon/state":
             query = urllib.parse.parse_qs(parsed.query)
@@ -134,11 +139,10 @@ class Handler(BaseHTTPRequestHandler):
             data["dungeon"]["code"] = query.get("code", ["C"])[0]
             self._send(json.dumps(data), "application/json")
             return
-        if path.startswith("/static/"):
-            target = WEBAPP / path[len("/static/"):]
-            if not target.exists() or target.is_dir():
-                self._send("not found", code=404)
-                return
+        # статика мини-аппа: /js/…, /static/…, /assets/… и что угодно из webapp
+        rel = path[len("/static/"):] if path.startswith("/static/") else path.lstrip("/")
+        target = (WEBAPP / rel).resolve()
+        if target.is_file() and WEBAPP.resolve() in target.parents:
             self._send(target.read_bytes(), CONTENT_TYPES.get(target.suffix, "application/octet-stream"))
             return
         self._send("not found", code=404)
@@ -149,19 +153,24 @@ class Handler(BaseHTTPRequestHandler):
         payload = self.rfile.read(length) if length else b"{}"
 
         if parsed.path == "/result":
-            RESULTS.mkdir(parents=True, exist_ok=True)
             report = json.loads(payload or b"{}")
-            (RESULTS / "latest.json").write_text(
-                json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
+            RESULTS.mkdir(parents=True, exist_ok=True)
+            name = f"{report.get('mode', 'run')}-{report.get('tag', 'default')}.json"
+            text = json.dumps(report, ensure_ascii=False, indent=2)
+            (RESULTS / name).write_text(text, encoding="utf-8")
+            (RESULTS / "latest.json").write_text(text, encoding="utf-8")
+            print(
+                f"отчёт {name}: {'ok' if report.get('ok') else 'проблемы'}, "
+                f"ошибок {len(report.get('errors', []))}",
+                flush=True,
             )
-            summarise(report)
             self._send("ok")
             return
 
         if parsed.path == "/shot":
             query = urllib.parse.parse_qs(parsed.query)
             name = query.get("name", ["shot"])[0]
-            tag = query.get("tag", ["portrait"])[0]
+            tag = query.get("tag", ["default"])[0]
             raw = payload.decode()
             if raw.startswith("data:image/png;base64,"):
                 raw = raw.split(",", 1)[1]
@@ -172,29 +181,7 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         # завершение забега и прочие ручки мини-приложения
-        self._send(json.dumps({"ok": True}), "application/json")
-
-
-def summarise(report: dict) -> None:
-    print("\nданж  комнаты  итог          смертей  hp   время  кадры")
-    for d in report.get("dungeons", []):
-        print(
-            f"{d['code']:>4}  {d['roomsReached']:>2}/{d['roomsTotal']:<4}  "
-            f"{d['outcome']:<13}  {d['deaths']:>7}  {d.get('playerHp', 0):>3}  "
-            f"{d['simSeconds']:>5}с  {d['frames']:>6}"
-        )
-        for r in d["rooms"]:
-            boss = " босс" if r["boss"] else ""
-            print(
-                f"      комната {r['room']}{boss}: {r['outcome']:<10} "
-                f"hp {r['hpStart']}→{r['hpEnd']} убито {r['kills']} "
-                f"смертей {r['deaths']} кадров {r['frames']}"
-                + (f" hp босса {r['bossHp']}" if r["boss"] else "")
-            )
-    errors = report.get("errors", [])
-    print(f"\nошибок JS: {len(errors)}")
-    for e in errors[:10]:
-        print("  -", e.splitlines()[0])
+        self._send(json.dumps({"ok": True, "experience_awarded": 12, "coins_awarded": 30}), "application/json")
 
 
 def main() -> None:

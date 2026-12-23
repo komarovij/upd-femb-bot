@@ -1,0 +1,207 @@
+{
+  "mode": "fuzz",
+  "tag": "portrait",
+  "startedAt": "2026-12-23T21:17:47.396Z",
+  "viewport": "390×844",
+  "errors": [],
+  "notes": [
+    "режим fuzz"
+  ],
+  "shots": [],
+  "dungeons": [
+    {
+      "code": "E",
+      "room": 0,
+      "frames": 600,
+      "pauses": 7,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "E",
+      "room": 1,
+      "frames": 600,
+      "pauses": 7,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "E",
+      "room": 2,
+      "frames": 600,
+      "pauses": 7,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "E",
+      "room": 3,
+      "frames": 600,
+      "pauses": 7,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "D",
+      "room": 0,
+      "frames": 600,
+      "pauses": 7,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "D",
+      "room": 1,
+      "frames": 600,
+      "pauses": 7,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "D",
+      "room": 2,
+      "frames": 600,
+      "pauses": 7,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "D",
+      "room": 3,
+      "frames": 600,
+      "pauses": 7,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "C",
+      "room": 0,
+      "frames": 600,
+      "pauses": 7,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "C",
+      "room": 1,
+      "frames": 600,
+      "pauses": 7,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "C",
+      "room": 2,
+      "frames": 600,
+      "pauses": 7,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "C",
+      "room": 3,
+      "frames": 600,
+      "pauses": 7,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "B",
+      "room": 0,
+      "frames": 600,
+      "pauses": 7,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "B",
+      "room": 1,
+      "frames": 600,
+      "pauses": 7,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "B",
+      "room": 2,
+      "frames": 600,
+      "pauses": 7,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "B",
+      "room": 3,
+      "frames": 600,
+      "pauses": 7,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "A",
+      "room": 0,
+      "frames": 600,
+      "pauses": 7,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "A",
+      "room": 1,
+      "frames": 600,
+      "pauses": 7,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "A",
+      "room": 2,
+      "frames": 600,
+      "pauses": 7,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "A",
+      "room": 3,
+      "frames": 600,
+      "pauses": 7,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    }
+  ],
+  "checks": {
+    "total": 0,
+    "byKind": {},
+    "first": []
+  },
+  "perf": {
+    "frames": 12560,
+    "avgMs": 0.078,
+    "p95Ms": 0.3,
+    "maxMs": 15.7
+  },
+  "ok": true,
+  "finishedAt": "2026-12-23T21:17:49.656Z",
+  "durationMs": 2260
+}

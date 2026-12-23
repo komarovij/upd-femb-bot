@@ -402,7 +402,12 @@
         this.grounded = false;
       }
 
-      if (this.grounded) {
+      // шипы стоят в тайле пола, поэтому смотрим тайл под ногами: без этого
+      // по шипам можно было спокойно ходить
+      const feetY = this.y + this.h / 2 + 2;
+      const feetHazard = World.hazardAt(room, Math.floor(this.x / World.TILE), Math.floor(feetY / World.TILE));
+
+      if (this.grounded && !feetHazard) {
         this.safeClock += dt;
         if (this.safeClock > 0.18) {
           this.safeClock = 0;
@@ -411,9 +416,12 @@
       }
 
       // шипы и бездна под комнатой
-      const inSpikes = World.rectHazard(room, this.x, this.y, this.w - 4, this.h - 6);
-      if ((inSpikes || this.y > room.pixelH + 24) && this.hurtTimer <= 0) {
-        this.damage(1, this.x + (this.facing > 0 ? -30 : 30), game);
+      const inSpikes = feetHazard || World.rectHazard(room, this.x, this.y, this.w - 4, this.h - 6);
+      const inVoid = this.y > room.pixelH + 24;
+      if (inSpikes || inVoid) {
+        // возвращаем на опору всегда: иначе раненый (неуязвимый) герой падает
+        // сквозь пустоту, пока не кончится hurtTimer
+        if (this.hurtTimer <= 0) this.damage(1, this.x + (this.facing > 0 ? -30 : 30), game);
         this.x = this.lastSafe.x;
         this.y = this.lastSafe.y;
         this.vx = 0;
@@ -502,6 +510,7 @@
         lifeMax: 0.28,
       });
       if (this.hp <= 0) {
+        this.hp = 0;
         this.dying = true;
         this.deathTimer = 0.4;
         game.particles.burst(this.x, this.y, 16, {
@@ -566,6 +575,13 @@
         this.vy = Math.min(MAX_FALL, this.vy + GRAVITY * dt);
         const hitY = game.moveBody(this, 0, this.vy * dt);
         if (hitY.down) this.vy = 0;
+      }
+
+      // упал в яму — умирает, иначе летит вниз бесконечно и висит в списке врагов
+      if (this.y > room.pixelH + 40) {
+        this.hp = 0;
+        this.dying = true;
+        this.deathTimer = 0;
       }
     }
   }

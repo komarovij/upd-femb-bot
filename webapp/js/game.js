@@ -976,7 +976,17 @@
   // отладочный доступ: нужен для автотестов сцены
   window.__dbg = {
     state,
+    camera,
+    game: gameApi,
     startRun,
+    killPlayer() {
+      const p = state.player;
+      if (!p) return;
+      p.hp = 1;
+      p.hurtTimer = 0;
+      p.invulnBonus = 0;
+      p.damage(5, p.x + 10, gameApi);
+    },
     loadRoom,
     finishRun,
     togglePause,
