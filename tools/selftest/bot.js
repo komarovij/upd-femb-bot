@@ -22,6 +22,53 @@
     return window.World.hazardAt(room, tx, ty);
   }
 
+  function plat(room, tx, ty) {
+    return window.World.tileAt(room, tx, ty) === "=";
+  }
+
+  // ближайший уступ в пределах трёх рядов над героем и шаг к нему
+  function climbStep(room, p, acts, m, targetX) {
+    const col = Math.floor(p.x / T);
+    const base = Math.floor((p.y + p.h / 2) / T) - 1;
+    const goal = targetX === undefined ? p.x : targetX;
+    let bestCol = null;
+    let bestD = Infinity;
+    let bestScore = Infinity;
+    for (let r = base; r >= base - 3; r -= 1) {
+      for (let dx = -8; dx <= 8; dx += 1) {
+        if (!plat(room, col + dx, r)) continue;
+        // уступы за спиной (когда цель в другой стороне) не рассматриваем
+        if (Math.abs(dx) > 1 && Math.sign(dx) !== Math.sign(goal - p.x)) continue;
+        // уступ выбираем по направлению к цели, иначе бот уходит от врага
+        const score = Math.abs(dx) + Math.abs((col + dx) * T - goal) / T;
+        if (score < bestScore) {
+          bestScore = score;
+          bestD = Math.abs(dx);
+          bestCol = col + dx;
+        }
+      }
+    }
+    if (bestCol === null) return false;
+    const cx = bestCol * T + T / 2;
+    if (Math.abs(cx - p.x) > 10) {
+      acts.add(cx > p.x ? "right" : "left");
+      acts.delete(cx > p.x ? "left" : "right");
+    }
+    if (bestD <= 1 && p.grounded && m.jumpHold <= 0) m.jumpHold = 20;
+    return true;
+  }
+
+  // над героем есть уступ, на который можно заскочить
+  function ledgeAbove(room, p, rows) {
+    const col = Math.floor(p.x / T);
+    const from = Math.floor((p.y + p.h / 2) / T) - 1;
+    for (let r = from; r >= from - (rows || 3); r -= 1) {
+      if (solid(room, col, r)) return false;
+      if (plat(room, col, r)) return true;
+    }
+    return false;
+  }
+
   // ближайший «живой» враг или босс
   function targetOf(st) {
     if (st.boss && st.boss.hp > 0 && !st.boss.dying) return st.boss;
@@ -85,7 +132,8 @@
     let spikeDistance = Infinity;
     for (let step = 1; step <= 5; step += 1) {
       const col = Math.floor((p.x + dir * (p.w / 2 + step * T)) / T);
-      const hasFloor = solid(room, col, feetRow) || solid(room, col, feetRow + 1);
+      const hasFloor = solid(room, col, feetRow) || solid(room, col, feetRow + 1)
+        || plat(room, col, feetRow) || plat(room, col, feetRow + 1);
       const floorBelow = solid(room, col, feetRow + 2) || solid(room, col, feetRow + 3);
       if (!hasFloor && !floorBelow && gapDistance === Infinity) gapDistance = step * T;
       if (hazard(room, col, feetRow) || hazard(room, col, feetRow + 1)) {
@@ -94,7 +142,9 @@
     }
 
     const door = room.door;
-    const atDoor = door && st.doorOpen && Math.abs(p.x - door.x) < 52;
+    // дверь считается достигнутой только на её высоте: иначе бот встаёт под дверью
+    const atDoor = door && st.doorOpen && p.grounded && Math.abs(p.x - door.x) < 52
+      && Math.abs(p.y - (door.y - 20)) < 46;
     const target = targetOf(st);
     const targetDx = target ? target.x - p.x : 0;
     const targetDy = target ? target.y - p.y : 0;
@@ -109,6 +159,20 @@
         acts.add("left");
         acts.delete("right");
       }
+    }
+
+    // комната закрыта воротами: сначала добиваем всех, потом идём к двери
+    const mustClear = !st.arenaCleared && target && !st.boss;
+    if (mustClear) {
+      if (targetDx > 14) {
+        acts.add("right");
+        acts.delete("left");
+      } else if (targetDx < -14) {
+        acts.add("left");
+        acts.delete("right");
+      }
+      // цель на уступе — поднимаемся по платформам
+      if (targetDy < -36) climbStep(room, p, acts, m, target.x);
     }
 
     // уклонение от снарядов и телеграфов босса
@@ -150,10 +214,24 @@
     // ближний край опасности: прыгаем максимально поздно, чтобы дотянуть
     const edgeAhead = Math.min(gapDistance, spikeDistance, hazardAhead);
 
+    // дверь выше героя (шахта) — лезем по уступам
+    const doorAbove = door && door.y - 20 < p.y - 40;
+    if (doorAbove) {
+      const dxd = door.x - p.x;
+      if (dxd > 12) {
+        acts.add("right");
+        acts.delete("left");
+      } else if (dxd < -12) {
+        acts.add("left");
+        acts.delete("right");
+      }
+      climbStep(room, p, acts, m, door.x);
+    }
+
     // прыжки: стена, край пола, шипы
     if (p.grounded) {
       if (wallAhead || (edgeAhead <= 30 && edgeAhead < reach)) {
-        if (m.jumpHold <= 0) m.jumpHold = 16;
+        if (m.jumpHold <= 0) m.jumpHold = 20;
       }
     } else if (wallAhead && p.vy > -40 && m.wallCd <= 0) {
       // карабкаемся по стене ямы
@@ -163,7 +241,7 @@
 
     if (m.jumpHold > 0) {
       acts.add("jump");
-      if (m.jumpHold === 16 || m.jumpHold === 10) fresh.add("jump");
+      if (m.jumpHold === 20 || m.jumpHold === 14 || m.jumpHold === 10) fresh.add("jump");
       m.jumpHold -= 1;
     }
 
@@ -179,6 +257,18 @@
         acts.add("dash");
         fresh.add("dash");
       }
+    }
+
+    // пресс: не стоим под ним и не лезем под удар
+    const crushers = room.crushers || [];
+    for (const c of crushers) {
+      const near = Math.abs(p.x - c.x) < c.w / 2 + p.w / 2 + 10;
+      const danger = c.state === "warn" || c.state === "slam" || c.state === "hold";
+      if (!near || !danger) continue;
+      acts.delete("right");
+      acts.delete("left");
+      acts.add(p.x < c.x ? "left" : "right");
+      m.jumpHold = 0;
     }
 
     // атака

@@ -92,6 +92,9 @@
     shakeFlash: 0,
     roomTitle: 0,
     doorOpen: false,
+    arenaCleared: true,
+    arenaHazard: null,
+    arenaTimer: 0,
     deaths: 0,
     roomsCleared: 0,
     view: { w: 0, h: 0, scale: 1 },
@@ -219,6 +222,11 @@
   }
 
   // ------------------------------------------------------------- забег
+  function startArenaHazard(kind) {
+    state.arenaHazard = kind;
+    state.arenaTimer = 0.9;
+  }
+
   function startRun() {
     state.running = true;
     state.finished = false;
@@ -259,7 +267,12 @@
     state.boss = null;
     state.projectiles = [];
     state.effects = [];
-    state.doorOpen = index === state.roomsTotal - 1 ? false : true;
+    // арена с воротами закрывается до зачистки; обычные комнаты открыты
+    state.arenaCleared = !room.gate || state.enemies.length === 0;
+    state.doorOpen = index === state.roomsTotal - 1 ? false : state.arenaCleared;
+    if (room.gate) room.gate.active = !state.arenaCleared;
+    state.arenaHazard = null;
+    state.arenaTimer = 0;
 
     if (room.bossSpawn) {
       state.boss = new Entities.Boss(state.code, room.bossSpawn, state.diff);
@@ -436,6 +449,38 @@
     }));
   }
 
+  function spawnShard(x, y, angle, color) {
+    state.projectiles.push(new Entities.Projectile({
+      x,
+      y,
+      vx: Math.cos(angle) * 220,
+      vy: Math.sin(angle) * 220,
+      r: 5,
+      life: 2.2,
+      color,
+      damage: 1,
+      hostile: true,
+      gravity: 340,
+    }));
+  }
+
+  function spawnFan(x, y, baseAngle, count, spread, color) {
+    for (let i = 0; i < count; i += 1) {
+      const a = baseAngle + (i - (count - 1) / 2) * spread;
+      state.projectiles.push(new Entities.Projectile({
+        x,
+        y,
+        vx: Math.cos(a) * 175,
+        vy: Math.sin(a) * 175,
+        r: 5,
+        life: 3,
+        color,
+        damage: 1,
+        hostile: true,
+      }));
+    }
+  }
+
   function spawnShockwave(x, y, dir, color) {
     state.projectiles.push(new Entities.Projectile({
       x: x + dir * 16,
@@ -499,8 +544,9 @@
   }
 
   function spawnAdds(x1, x2, y) {
+    const room = state.room;
     [x1, x2].forEach((x) => {
-      const spawn = { x, y: y - 10 };
+      const spawn = { x: Math.max(30, Math.min(room.pixelW - 30, x)), y: y - 10 };
       const add = new Entities.Enemy("flyer", spawn, state.diff);
       state.enemies.push(add);
     });
@@ -521,6 +567,8 @@
     const p = state.player;
 
     p.update(dt, input, room, gameApi);
+    updateCrushers(dt);
+    updateMovers(dt);
 
     if (p.dead && p.deathTimer <= 0 && !state.finished) onPlayerDeath();
 
@@ -534,6 +582,14 @@
       }
     });
     state.enemies = state.enemies.filter((e) => !(e.dying && e.deathTimer <= 0));
+
+    if (!state.arenaCleared && state.enemies.length === 0) {
+      state.arenaCleared = true;
+      if (state.room.gate) state.room.gate.active = false;
+      if (!state.boss) state.doorOpen = true;
+      Sfx.door();
+      state.flashTimer = Math.max(state.flashTimer, 0.12);
+    }
 
     // босс
     if (state.boss) {
@@ -681,8 +737,119 @@
       }
     }
 
+    updateArenaHazard(dt);
     camera.follow(p, state.view.w / state.view.scale, state.view.h / state.view.scale, dt);
     input.endStep();
+  }
+
+  /* Прессы: висят под потолком, бьют по такту, внизу — короткая пауза. */
+  function updateCrushers(dt) {
+    const room = state.room;
+    if (!room || !room.crushers || !room.crushers.length) return;
+    const p = state.player;
+    room.crushers.forEach((c) => {
+      c.state = c.state || "idle";
+      c.t = (c.t || 0) + dt;
+      if (c.y === undefined) c.y = c.topY;
+
+      if (c.state === "idle") {
+        c.y = c.topY;
+        if (c.t > 1.35 + c.phase) {
+          c.state = "warn";
+          c.t = 0;
+        }
+      } else if (c.state === "warn") {
+        if (c.t > 0.42) {
+          c.state = "slam";
+          c.t = 0;
+          Sfx.land();
+        }
+      } else if (c.state === "slam") {
+        c.y += 1600 * dt;
+        if (c.y >= c.bottomY - c.h) {
+          c.y = c.bottomY - c.h;
+          c.state = "hold";
+          c.t = 0;
+          camera.kick(6);
+          gameApi.freeze(0.04);
+        }
+      } else if (c.state === "hold") {
+        if (c.t > 0.3) {
+          c.state = "rise";
+          c.t = 0;
+        }
+      } else if (c.state === "rise") {
+        c.y -= 230 * dt;
+        if (c.y <= c.topY) {
+          c.y = c.topY;
+          c.state = "idle";
+          c.t = 0;
+        }
+      }
+
+      const hot = c.state === "slam" || c.state === "hold";
+      if (hot && !p.dead
+        && Math.abs(p.x - c.x) < (c.w + p.w) / 2
+        && Math.abs(p.y - c.y) < (c.h + p.h) / 2) {
+        p.damage(1, c.x, gameApi);
+      }
+    });
+  }
+
+  function updateMovers(dt) {
+    const room = state.room;
+    if (!room || !room.movers || !room.movers.length) return;
+    const p = state.player;
+    room.movers.forEach((mv) => {
+      mv.t += dt;
+      const off = (Math.sin(mv.t * 1.1) * mv.range) / 2;
+      const nx = mv.axis === "x" ? mv.ox + off : mv.ox;
+      const ny = mv.axis === "y" ? mv.oy + off : mv.oy;
+      const dx = nx - mv.x;
+      mv.x = nx;
+      mv.y = ny;
+      if (p.dead) return;
+      const onTop = Math.abs(p.y + p.h / 2 - mv.y) < 9 && Math.abs(p.x - mv.x) < mv.w / 2 + p.w / 2;
+      if (onTop) {
+        p.x += dx;
+        p.y = mv.y - p.h / 2;
+        p.grounded = true;
+        if (p.vy > 0) p.vy = 0;
+      }
+    });
+  }
+
+  /* Фоновая опасность босса во второй фазе: сыплется с потолка по всей арене. */
+  function updateArenaHazard(dt) {
+    if (!state.arenaHazard) return;
+    const room = state.room;
+    if (!room) return;
+    state.arenaTimer -= dt;
+    if (state.arenaTimer > 0) return;
+    const tint = room.theme.accent;
+    if (state.arenaHazard === "dust") {
+      // редкие камни с потолка: первый босс учит смотреть вверх
+      state.arenaTimer = 1.5;
+      spawnFallingEmber(Core.rand(60, room.pixelW - 60), 0, tint);
+      return;
+    }
+    if (state.arenaHazard === "flames") {
+      state.arenaTimer = 1.25;
+      for (let i = 0; i < 2; i += 1) {
+        spawnGroundHazard(Core.rand(60, room.pixelW - 60), state.player.y + state.player.h / 2 + 4, tint);
+      }
+      return;
+    }
+    if (state.arenaHazard === "spores") {
+      state.arenaTimer = 1.5;
+      spawnGroundHazard(state.player.x + Core.rand(-70, 70), state.player.y + state.player.h / 2 + 4, tint);
+      return;
+    }
+    state.arenaTimer = state.arenaHazard === "embers" ? 0.55 : 0.85;
+    const count = state.arenaHazard === "crystals" ? 2 : 1;
+    for (let i = 0; i < count; i += 1) {
+      spawnFallingEmber(Core.rand(40, room.pixelW - 40), i * 0.18, tint);
+    }
   }
 
   function render() {
@@ -702,6 +869,7 @@
     ctx.fillRect(0, 0, view.wBuf, view.hBuf);
 
     Art.backdrop(ctx, view, room.theme, camX, camY, loop.elapsed, 7 + state.roomIndex * 3);
+    Art.ambient(ctx, view, room.theme, camX * RES, camY * RES, loop.elapsed);
 
     // буфер уже посчитан как «мировые единицы × RES», поэтому трансформа — чистый RES
     ctx.setTransform(RES, 0, 0, RES, -camX * RES, -camY * RES);
@@ -754,6 +922,16 @@
         ctx.globalCompositeOperation = "source-over";
       }
     });
+
+    // механизмы арены
+    if (room.gate && room.gate.active) Art.drawGate(ctx, room.gate, room.theme, loop.elapsed);
+    if (room.movers) room.movers.forEach((mv) => Art.drawMover(ctx, mv, room.theme));
+    if (room.crushers) room.crushers.forEach((c) => Art.drawCrusher(ctx, c, room.theme, loop.elapsed));
+    if (room.bench) {
+      // скамья: подсветка, чтобы её было видно в тёмном зале
+      Art.rect(ctx, room.bench.x - 14, room.bench.y - 30, 28, 4,
+        Art.withAlpha(room.theme.accent, 0.35 + Math.sin(loop.elapsed * 2) * 0.1));
+    }
 
     // враги и босс
     state.enemies.forEach((e) => Art.drawEnemy(ctx, e, room.theme, loop.elapsed));
@@ -817,8 +995,8 @@
     const w = window.innerWidth;
     const h = window.innerHeight;
     const portrait = h > w;
-    // мир. единиц на CSS-пиксель: тайл 24 единицы, значит на телефоне около 7 тайлов в ширину
-    const scale = portrait ? w / 175 : h / 200;
+    // мир. единиц на CSS-пиксель: тайл 24 единицы
+    const scale = portrait ? w / 300 : Math.max(w / 480, h / 300);
     const wBuf = Math.max(120, Math.round((w / scale) * RES));
     const hBuf = Math.max(120, Math.round((h / scale) * RES));
 
@@ -966,6 +1144,9 @@
     spawnPlayerSpell,
     spawnEnemyShot,
     spawnBossShot,
+    spawnShard,
+    spawnFan,
+    startArenaHazard,
     spawnShockwave,
     spawnGroundHazard,
     spawnFallingEmber,

@@ -1,7 +1,7 @@
 {
   "mode": "fuzz",
   "tag": "landscape",
-  "startedAt": "2026-12-23T21:17:49.254Z",
+  "startedAt": "2026-12-23T22:20:06.075Z",
   "viewport": "1440×900",
   "errors": [],
   "notes": [
@@ -12,8 +12,8 @@
     {
       "code": "E",
       "room": 0,
-      "frames": 600,
-      "pauses": 7,
+      "frames": 420,
+      "pauses": 5,
       "respawns": 0,
       "violations0": 0,
       "violations": 0
@@ -21,8 +21,8 @@
     {
       "code": "E",
       "room": 1,
-      "frames": 600,
-      "pauses": 7,
+      "frames": 420,
+      "pauses": 5,
       "respawns": 0,
       "violations0": 0,
       "violations": 0
@@ -30,8 +30,8 @@
     {
       "code": "E",
       "room": 2,
-      "frames": 600,
-      "pauses": 7,
+      "frames": 420,
+      "pauses": 5,
       "respawns": 0,
       "violations0": 0,
       "violations": 0
@@ -39,8 +39,17 @@
     {
       "code": "E",
       "room": 3,
-      "frames": 600,
-      "pauses": 7,
+      "frames": 420,
+      "pauses": 5,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "E",
+      "room": 4,
+      "frames": 420,
+      "pauses": 5,
       "respawns": 0,
       "violations0": 0,
       "violations": 0
@@ -48,8 +57,8 @@
     {
       "code": "D",
       "room": 0,
-      "frames": 600,
-      "pauses": 7,
+      "frames": 420,
+      "pauses": 5,
       "respawns": 0,
       "violations0": 0,
       "violations": 0
@@ -57,8 +66,8 @@
     {
       "code": "D",
       "room": 1,
-      "frames": 600,
-      "pauses": 7,
+      "frames": 420,
+      "pauses": 5,
       "respawns": 0,
       "violations0": 0,
       "violations": 0
@@ -66,8 +75,8 @@
     {
       "code": "D",
       "room": 2,
-      "frames": 600,
-      "pauses": 7,
+      "frames": 420,
+      "pauses": 5,
       "respawns": 0,
       "violations0": 0,
       "violations": 0
@@ -75,8 +84,17 @@
     {
       "code": "D",
       "room": 3,
-      "frames": 600,
-      "pauses": 7,
+      "frames": 420,
+      "pauses": 5,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "D",
+      "room": 4,
+      "frames": 420,
+      "pauses": 5,
       "respawns": 0,
       "violations0": 0,
       "violations": 0
@@ -84,8 +102,8 @@
     {
       "code": "C",
       "room": 0,
-      "frames": 600,
-      "pauses": 7,
+      "frames": 420,
+      "pauses": 5,
       "respawns": 0,
       "violations0": 0,
       "violations": 0
@@ -93,8 +111,8 @@
     {
       "code": "C",
       "room": 1,
-      "frames": 600,
-      "pauses": 7,
+      "frames": 420,
+      "pauses": 5,
       "respawns": 0,
       "violations0": 0,
       "violations": 0
@@ -102,8 +120,8 @@
     {
       "code": "C",
       "room": 2,
-      "frames": 600,
-      "pauses": 7,
+      "frames": 420,
+      "pauses": 5,
       "respawns": 0,
       "violations0": 0,
       "violations": 0
@@ -111,8 +129,17 @@
     {
       "code": "C",
       "room": 3,
-      "frames": 600,
-      "pauses": 7,
+      "frames": 420,
+      "pauses": 5,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "C",
+      "room": 4,
+      "frames": 420,
+      "pauses": 5,
       "respawns": 0,
       "violations0": 0,
       "violations": 0
@@ -120,8 +147,8 @@
     {
       "code": "B",
       "room": 0,
-      "frames": 600,
-      "pauses": 7,
+      "frames": 420,
+      "pauses": 5,
       "respawns": 0,
       "violations0": 0,
       "violations": 0
@@ -129,8 +156,8 @@
     {
       "code": "B",
       "room": 1,
-      "frames": 600,
-      "pauses": 7,
+      "frames": 420,
+      "pauses": 5,
       "respawns": 0,
       "violations0": 0,
       "violations": 0
@@ -138,8 +165,8 @@
     {
       "code": "B",
       "room": 2,
-      "frames": 600,
-      "pauses": 7,
+      "frames": 420,
+      "pauses": 5,
       "respawns": 0,
       "violations0": 0,
       "violations": 0
@@ -147,8 +174,17 @@
     {
       "code": "B",
       "room": 3,
-      "frames": 600,
-      "pauses": 7,
+      "frames": 420,
+      "pauses": 5,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "B",
+      "room": 4,
+      "frames": 420,
+      "pauses": 5,
       "respawns": 0,
       "violations0": 0,
       "violations": 0
@@ -156,8 +192,8 @@
     {
       "code": "A",
       "room": 0,
-      "frames": 600,
-      "pauses": 7,
+      "frames": 420,
+      "pauses": 5,
       "respawns": 0,
       "violations0": 0,
       "violations": 0
@@ -165,8 +201,8 @@
     {
       "code": "A",
       "room": 1,
-      "frames": 600,
-      "pauses": 7,
+      "frames": 420,
+      "pauses": 5,
       "respawns": 0,
       "violations0": 0,
       "violations": 0
@@ -174,8 +210,8 @@
     {
       "code": "A",
       "room": 2,
-      "frames": 600,
-      "pauses": 7,
+      "frames": 420,
+      "pauses": 5,
       "respawns": 0,
       "violations0": 0,
       "violations": 0
@@ -183,8 +219,17 @@
     {
       "code": "A",
       "room": 3,
-      "frames": 600,
-      "pauses": 7,
+      "frames": 420,
+      "pauses": 5,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "A",
+      "room": 4,
+      "frames": 420,
+      "pauses": 5,
       "respawns": 0,
       "violations0": 0,
       "violations": 0
@@ -196,12 +241,12 @@
     "first": []
   },
   "perf": {
-    "frames": 12560,
-    "avgMs": 0.091,
-    "p95Ms": 0.3,
-    "maxMs": 29.6
+    "frames": 11000,
+    "avgMs": 0.036,
+    "p95Ms": 0.2,
+    "maxMs": 2.3
   },
   "ok": true,
-  "finishedAt": "2026-12-23T21:17:51.333Z",
-  "durationMs": 2082
+  "finishedAt": "2026-12-23T22:20:06.932Z",
+  "durationMs": 857
 }

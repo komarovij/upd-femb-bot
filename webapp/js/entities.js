@@ -464,9 +464,12 @@
 
   // ---------------------------------------------------------------- враги
   const ENEMY_DEFS = {
-    d: { kind: "crawler", hp: 14, speed: 46, contact: 1, w: 20, h: 14, soul: 11 },
-    f: { kind: "flyer", hp: 11, speed: 58, contact: 1, w: 18, h: 12, soul: 11 },
-    s: { kind: "spitter", hp: 16, speed: 0, contact: 1, w: 16, h: 18, soul: 11 },
+    d: { kind: "crawler", hp: 14, speed: 46, contact: 1, w: 20, h: 14, soul: 11, tint: "#8aa785" },
+    f: { kind: "flyer", hp: 11, speed: 58, contact: 1, w: 18, h: 12, soul: 11, tint: "#a99fc4" },
+    s: { kind: "spitter", hp: 16, speed: 0, contact: 1, w: 16, h: 18, soul: 11, tint: "#ab8a68" },
+    h: { kind: "charger", hp: 30, speed: 44, contact: 1, w: 28, h: 20, soul: 16, tint: "#c86a4a" },
+    b: { kind: "bomber", hp: 18, speed: 60, contact: 1, w: 20, h: 16, soul: 13, tint: "#c9a227" },
+    w: { kind: "weaver", hp: 22, speed: 0, contact: 1, w: 18, h: 20, soul: 14, tint: "#9b8cff" },
   };
 
   class Enemy {
@@ -495,6 +498,13 @@
       this.baseY = this.y;
       this.phase = Math.random() * Math.PI * 2;
       this.homeX = this.x;
+      this.tint = def.tint;
+      this.mode = "patrol";
+      this.cool = 0.6 + Math.random() * 0.5;
+      this.stun = 0;
+      this.dashTimer = 0;
+      this.hopT = 0.4;
+      this.hops = 0;
     }
 
     hurt(dmg, game, dirX) {
@@ -561,6 +571,12 @@
         this.vy = (dy / dist) * speed * 0.7 + Math.sin(this.timer * 2.4 + this.phase) * 26;
         this.facing = dx < 0 ? -1 : 1;
         game.moveBody(this, this.vx * dt, this.vy * dt);
+      } else if (this.kind === "charger") {
+        this.updateCharger(dt, player, game);
+      } else if (this.kind === "bomber") {
+        this.updateBomber(dt, player, game);
+      } else if (this.kind === "weaver") {
+        this.updateWeaver(dt, player, game);
       } else {
         this.facing = player.x < this.x ? -1 : 1;
         if (this.charge > 0) {
@@ -577,11 +593,121 @@
         if (hitY.down) this.vy = 0;
       }
 
+      // за пределы комнаты враг выходить не должен: летун может вытолкнуться из камня
+      if (this.x < 8) this.x = 8;
+      else if (this.x > room.pixelW - 8) this.x = room.pixelW - 8;
+
       // упал в яму — умирает, иначе летит вниз бесконечно и висит в списке врагов
       if (this.y > room.pixelH + 40) {
         this.hp = 0;
         this.dying = true;
         this.deathTimer = 0;
+      }
+    }
+
+    updateCharger(dt, player, game) {
+      this.vy = Math.min(MAX_FALL, this.vy + GRAVITY * dt);
+      const hitY = game.moveBody(this, 0, this.vy * dt);
+      this.grounded = hitY.down;
+      if (hitY.down) this.vy = 0;
+      this.cool = Math.max(0, this.cool - dt);
+      this.stun = Math.max(0, this.stun - dt);
+
+      if (this.mode === "dash") {
+        const hit = game.moveBody(this, this.facing * this.speed * 3.6 * dt, 0);
+        this.dashTimer -= dt;
+        if (hit.left || hit.right) {
+          this.mode = "stun";
+          this.stun = 0.55;
+          this.cool = 1.1;
+          game.camera.kick(2.6);
+          game.particles.burst(this.x + this.facing * this.w / 2, this.y, 12, {
+            color: this.tint, speedMin: 40, speedMax: 150, lifeMax: 0.35,
+          });
+        } else if (this.dashTimer <= 0) {
+          this.mode = "patrol";
+          this.stun = 0.3;
+          this.cool = 1.2;
+        }
+        return;
+      }
+      if (this.stun > 0) return;
+
+      const dx = player.x - this.x;
+      const sameLevel = Math.abs(player.y - this.y) < 46;
+      if (this.mode === "wind") {
+        this.windTimer -= dt;
+        this.facing = dx < 0 ? -1 : 1;
+        if (this.windTimer <= 0) {
+          this.mode = "dash";
+          this.dashTimer = 0.42;
+          Sfx.nailSwing();
+        }
+        return;
+      }
+      if (this.cool <= 0 && sameLevel && Math.abs(dx) < 230) {
+        this.mode = "wind";
+        this.windTimer = 0.42;
+        this.facing = dx < 0 ? -1 : 1;
+        return;
+      }
+
+      this.vx = this.facing * this.speed;
+      const hit = game.moveBody(this, this.vx * dt, 0);
+      if (hit.left || hit.right) this.facing *= -1;
+      const aheadX = this.x + this.facing * (this.w / 2 + 6);
+      if (this.grounded && !World.pointSolid(this.room || game.room, aheadX, this.y + this.h / 2 + 4)) {
+        this.facing *= -1;
+      }
+    }
+
+    updateBomber(dt, player, game) {
+      this.vy = Math.min(MAX_FALL, this.vy + GRAVITY * dt);
+      const hitY = game.moveBody(this, 0, this.vy * dt);
+      this.grounded = hitY.down;
+      if (hitY.down) this.vy = 0;
+      const hitX = game.moveBody(this, this.vx * dt, 0);
+      if (hitX.left || hitX.right) this.vx *= -0.4;
+      this.vx *= 0.92;
+      this.hopT -= dt;
+      if (!this.grounded || this.hopT > 0) return;
+
+      this.hops += 1;
+      if (this.hops > 3) {
+        this.explode(game);
+        return;
+      }
+      this.vy = -430;
+      this.vx = Math.sign(player.x - this.x || 1) * 120;
+      this.facing = Math.sign(this.vx) || 1;
+      this.hopT = 0.72;
+      Sfx.jump();
+    }
+
+    explode(game) {
+      this.hp = 0;
+      this.dying = true;
+      this.deathTimer = 0.05;
+      game.camera.kick(4);
+      Sfx.land();
+      game.particles.burst(this.x, this.y, 22, {
+        color: this.tint, speedMin: 60, speedMax: 240, lifeMax: 0.5, gravity: 120,
+      });
+      for (let i = 0; i < 5; i += 1) {
+        const angle = -Math.PI / 2 + (i - 2) * 0.5;
+        game.spawnShard(this.x, this.y, angle, this.tint);
+      }
+    }
+
+    updateWeaver(dt, player, game) {
+      this.y = this.baseY + Math.sin(this.timer * 1.6 + this.phase) * 5;
+      this.facing = player.x < this.x ? -1 : 1;
+      this.cool -= dt;
+      const dx = Math.abs(player.x - this.x);
+      if (this.cool <= 0 && dx < 320 && Math.abs(player.y - this.y) < 240) {
+        this.cool = 2.1;
+        game.spawnFan(this.x, this.y + 8, Math.PI / 2, 3, 0.32, this.tint);
+        Sfx.spell();
       }
     }
   }
@@ -634,9 +760,11 @@
         this.phase = 2;
         this.state = "idle";
         this.stateTimer = 0.8;
-        this.tempo *= 0.72;
+        this.tempo *= 0.78;
+        this.patternIndex = 0;
         game.flash(0.5);
         game.camera.kick(9);
+        if (this.cfg.arena) game.startArenaHazard(this.cfg.arena);
         Sfx.bossRoar();
       }
       if (this.hp <= 0) {
@@ -652,9 +780,8 @@
     }
 
     _nextPattern() {
-      const list = this.phase >= 2 && this.cfg.enrage
-        ? [...this.cfg.patterns, "scythe", "ember"]
-        : this.cfg.patterns;
+      const cfg = this.cfg;
+      const list = this.phase >= 2 && cfg.patterns2 ? cfg.patterns2 : cfg.patterns;
       const name = list[this.patternIndex % list.length];
       this.patternIndex += 1;
       return name;

@@ -56,9 +56,15 @@ def run_one(mode: str, tag: str, width: int, height: int, port: int, timeout: in
     out = RESULTS / f"{mode}-{tag}.json"
     out.unlink(missing_ok=True)
     shots_dir = SHOTS / tag
-    if shots_dir.exists() and mode in ("play", "orient"):
-        for shot in shots_dir.glob("*.png"):
-            shot.unlink()
+    # чистим только свои кадры: иначе orient стирал скриншоты play
+    if shots_dir.exists():
+        patterns = {
+            "play": ("*-start.png", "*-victory.png", "*-phase2.png", "*-cleared.png"),
+            "orient": ("orient-*.png",),
+        }.get(mode, ())
+        for pattern in patterns:
+            for shot in shots_dir.glob(pattern):
+                shot.unlink()
 
     server = subprocess.Popen(
         [sys.executable, str(TOOL / "server.py"), "--port", str(port)],

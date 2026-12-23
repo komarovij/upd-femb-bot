@@ -1,1348 +1,845 @@
 {
-  "mode": "play",
-  "tag": "portrait",
-  "startedAt": "2026-12-23T21:17:53.930Z",
-  "viewport": "390×844",
+  "mode": "trace",
+  "tag": "landscape",
+  "startedAt": "2026-12-23T22:20:20.762Z",
+  "viewport": "1440×900",
   "errors": [],
   "notes": [
-    "режим play",
-    "E: комната 0",
-    "E: комната 1",
-    "E: комната 2",
-    "E: комната 3 (босс)",
-    "D: комната 0",
-    "D: комната 1",
-    "D: комната 2",
-    "D: комната 3 (босс)",
-    "C: комната 0",
-    "C: комната 1",
-    "C: комната 2",
-    "C: комната 3 (босс)",
-    "B: комната 0",
-    "B: комната 1",
-    "B: комната 2",
-    "B: комната 3 (босс)",
-    "A: комната 0",
-    "A: комната 1",
-    "A: комната 2",
-    "A: комната 3 (босс)",
-    "E: комната 0",
-    "E: комната 1",
-    "E: комната 2",
-    "E: комната 3 (босс)",
-    "D: комната 0",
-    "D: комната 1",
-    "D: комната 2",
-    "D: комната 3 (босс)",
-    "C: комната 0",
-    "C: комната 1",
-    "C: комната 2",
-    "C: комната 3 (босс)",
-    "B: комната 0",
-    "B: комната 1",
-    "B: комната 2",
-    "B: комната 3 (босс)",
-    "A: комната 0",
-    "A: комната 1",
-    "A: комната 2",
-    "A: комната 3 (босс)",
-    "E: комната 0",
-    "E: комната 1",
-    "E: комната 2",
-    "E: комната 3 (босс)",
-    "D: комната 0",
-    "D: комната 1",
-    "D: комната 2",
-    "D: комната 3 (босс)",
-    "C: комната 0",
-    "C: комната 1",
-    "C: комната 2",
-    "C: комната 3 (босс)",
-    "B: комната 0",
-    "B: комната 1",
-    "B: комната 2",
-    "B: комната 3 (босс)",
-    "A: комната 0",
-    "A: комната 1",
-    "A: комната 2",
-    "A: комната 3 (босс)"
+    "режим trace"
   ],
-  "shots": [
-    "E-0-start",
-    "E-1-start",
-    "E-2-start",
-    "E-3-start",
-    "E-3-phase2",
-    "E-victory",
-    "D-0-start",
-    "D-1-start",
-    "D-2-start",
-    "D-3-start",
-    "D-3-phase2",
-    "D-victory",
-    "C-0-start",
-    "C-1-start",
-    "C-2-start",
-    "C-3-start",
-    "C-3-phase2",
-    "C-victory",
-    "B-0-start",
-    "B-1-start",
-    "B-2-start",
-    "B-3-start",
-    "B-3-phase2",
-    "B-victory",
-    "A-0-start",
-    "A-1-start",
-    "A-2-start",
-    "A-3-start",
-    "A-3-phase2",
-    "A-victory",
-    "E-0-start",
-    "E-1-start",
-    "E-2-start",
-    "E-3-start",
-    "E-3-phase2",
-    "D-0-start",
-    "D-1-start",
-    "D-2-start",
-    "D-3-start",
-    "D-3-phase2",
-    "C-0-start",
-    "C-1-start",
-    "C-2-start",
-    "C-3-start",
-    "C-3-phase2",
-    "B-0-start",
-    "B-1-start",
-    "B-2-start",
-    "B-3-start",
-    "B-3-phase2",
-    "A-0-start",
-    "A-1-start",
-    "A-2-start",
-    "A-3-start",
-    "A-3-phase2",
-    "E-0-start",
-    "E-1-start",
-    "E-2-start",
-    "E-3-start",
-    "E-3-phase2",
-    "D-0-start",
-    "D-1-start",
-    "D-2-start",
-    "D-3-start",
-    "D-3-phase2",
-    "C-0-start",
-    "C-1-start",
-    "C-2-start",
-    "C-3-start",
-    "C-3-phase2",
-    "B-0-start",
-    "B-1-start",
-    "B-2-start",
-    "B-3-start",
-    "B-3-phase2",
-    "A-0-start",
-    "A-1-start",
-    "A-2-start",
-    "A-3-start",
-    "A-3-phase2"
-  ],
-  "dungeons": [
-    {
-      "code": "E",
-      "name": "Тренировочный двор",
-      "hero": "Новобранец",
-      "boss": "Спящий страж",
-      "roomsTotal": 4,
-      "rooms": [
-        {
-          "room": 0,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 322,
-          "hpStart": 6,
-          "hpEnd": 6,
-          "kills": 1,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 881,
-          "bossHp": null,
-          "patterns": []
-        },
-        {
-          "room": 1,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 310,
-          "hpStart": 6,
-          "hpEnd": 6,
-          "kills": 1,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 881,
-          "bossHp": null,
-          "patterns": []
-        },
-        {
-          "room": 2,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 334,
-          "hpStart": 6,
-          "hpEnd": 6,
-          "kills": 3,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 880,
-          "bossHp": 91,
-          "patterns": []
-        },
-        {
-          "room": 3,
-          "boss": true,
-          "outcome": "finished",
-          "frames": 585,
-          "hpStart": 6,
-          "hpEnd": 6,
-          "kills": 0,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 929,
-          "bossHp": 91,
-          "patterns": [
-            "slam",
-            "charge"
-          ],
-          "bossDown": true
-        }
-      ],
-      "roomsReached": 4,
-      "outcome": "finished",
-      "deaths": 0,
-      "frames": 1551,
-      "simSeconds": 26,
-      "playerHp": 6,
-      "bossHpEnd": null,
-      "resultScreen": true,
-      "finished": true,
-      "pass": 1
-    },
-    {
-      "code": "D",
-      "name": "Затонувший сад",
-      "hero": "Садовница",
-      "boss": "Гниющий садовник",
-      "roomsTotal": 4,
-      "rooms": [
-        {
-          "room": 0,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 310,
-          "hpStart": 5,
-          "hpEnd": 5,
-          "kills": 0,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 882,
-          "bossHp": null,
-          "patterns": []
-        },
-        {
-          "room": 1,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 309,
-          "hpStart": 5,
-          "hpEnd": 5,
-          "kills": 1,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 880,
-          "bossHp": null,
-          "patterns": []
-        },
-        {
-          "room": 2,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 317,
-          "hpStart": 5,
-          "hpEnd": 5,
-          "kills": 3,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 880,
-          "bossHp": 153,
-          "patterns": []
-        },
-        {
-          "room": 3,
-          "boss": true,
-          "outcome": "finished",
-          "frames": 663,
-          "hpStart": 5,
-          "hpEnd": 5,
-          "kills": 0,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 884,
-          "bossHp": 153,
-          "patterns": [
-            "charge",
-            "seeds",
-            "vines"
-          ],
-          "bossDown": true
-        }
-      ],
-      "roomsReached": 4,
-      "outcome": "finished",
-      "deaths": 0,
-      "frames": 1599,
-      "simSeconds": 27,
-      "playerHp": 5,
-      "bossHpEnd": null,
-      "resultScreen": true,
-      "finished": true,
-      "pass": 1
-    },
-    {
-      "code": "C",
-      "name": "Кристальные шахты",
-      "hero": "Кристальная",
-      "boss": "Хрустальная прядильщица",
-      "roomsTotal": 4,
-      "rooms": [
-        {
-          "room": 0,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 303,
-          "hpStart": 5,
-          "hpEnd": 5,
-          "kills": 0,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 880,
-          "bossHp": null,
-          "patterns": []
-        },
-        {
-          "room": 1,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 315,
-          "hpStart": 5,
-          "hpEnd": 5,
-          "kills": 2,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 882,
-          "bossHp": null,
-          "patterns": []
-        },
-        {
-          "room": 2,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 293,
-          "hpStart": 5,
-          "hpEnd": 5,
-          "kills": 2,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 879,
-          "bossHp": 230,
-          "patterns": []
-        },
-        {
-          "room": 3,
-          "boss": true,
-          "outcome": "finished",
-          "frames": 735,
-          "hpStart": 5,
-          "hpEnd": 5,
-          "kills": 0,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 902,
-          "bossHp": 230,
-          "patterns": [
-            "fan",
-            "blink",
-            "crystals"
-          ],
-          "bossDown": true
-        }
-      ],
-      "roomsReached": 4,
-      "outcome": "finished",
-      "deaths": 0,
-      "frames": 1646,
-      "simSeconds": 27,
-      "playerHp": 5,
-      "bossHpEnd": null,
-      "resultScreen": true,
-      "finished": true,
-      "pass": 1
-    },
-    {
-      "code": "B",
-      "name": "Кузня бездны",
-      "hero": "Кузнец",
-      "boss": "Кузнец бездны",
-      "roomsTotal": 4,
-      "rooms": [
-        {
-          "room": 0,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 352,
-          "hpStart": 7,
-          "hpEnd": 7,
-          "kills": 2,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 879,
-          "bossHp": null,
-          "patterns": []
-        },
-        {
-          "room": 1,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 323,
-          "hpStart": 7,
-          "hpEnd": 7,
-          "kills": 2,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 880,
-          "bossHp": null,
-          "patterns": []
-        },
-        {
-          "room": 2,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 340,
-          "hpStart": 7,
-          "hpEnd": 7,
-          "kills": 3,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 880,
-          "bossHp": 348,
-          "patterns": []
-        },
-        {
-          "room": 3,
-          "boss": true,
-          "outcome": "finished",
-          "frames": 736,
-          "hpStart": 7,
-          "hpEnd": 7,
-          "kills": 0,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 882,
-          "bossHp": 348,
-          "patterns": [
-            "hammer",
-            "sweep",
-            "ember"
-          ],
-          "bossDown": true
-        }
-      ],
-      "roomsReached": 4,
-      "outcome": "finished",
-      "deaths": 0,
-      "frames": 1751,
-      "simSeconds": 29,
-      "playerHp": 7,
-      "bossHpEnd": null,
-      "resultScreen": true,
-      "finished": true,
-      "pass": 1
-    },
-    {
-      "code": "A",
-      "name": "Пепельный трон",
-      "hero": "Пепельная",
-      "boss": "Королева пепла",
-      "roomsTotal": 4,
-      "rooms": [
-        {
-          "room": 0,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 240,
-          "hpStart": 4,
-          "hpEnd": 4,
-          "kills": 0,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 880,
-          "bossHp": null,
-          "patterns": []
-        },
-        {
-          "room": 1,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 264,
-          "hpStart": 4,
-          "hpEnd": 4,
-          "kills": 0,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 879,
-          "bossHp": null,
-          "patterns": []
-        },
-        {
-          "room": 2,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 284,
-          "hpStart": 4,
-          "hpEnd": 4,
-          "kills": 3,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 880,
-          "bossHp": 555,
-          "patterns": []
-        },
-        {
-          "room": 3,
-          "boss": true,
-          "outcome": "finished",
-          "frames": 1910,
-          "hpStart": 4,
-          "hpEnd": 4,
-          "kills": 0,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 882,
-          "bossHp": 555,
-          "patterns": [
-            "dash",
-            "ember",
-            "summon",
-            "scythe"
-          ],
-          "bossDown": true
-        }
-      ],
-      "roomsReached": 4,
-      "outcome": "finished",
-      "deaths": 0,
-      "frames": 2698,
-      "simSeconds": 45,
-      "playerHp": 4,
-      "bossHpEnd": null,
-      "resultScreen": true,
-      "finished": true,
-      "pass": 1
-    },
-    {
-      "code": "E",
-      "name": "Тренировочный двор",
-      "hero": "Новобранец",
-      "boss": "Спящий страж",
-      "roomsTotal": 4,
-      "rooms": [
-        {
-          "room": 0,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 322,
-          "hpStart": 6,
-          "hpEnd": 6,
-          "kills": 1,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 881,
-          "bossHp": null,
-          "patterns": []
-        },
-        {
-          "room": 1,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 310,
-          "hpStart": 6,
-          "hpEnd": 6,
-          "kills": 1,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 881,
-          "bossHp": null,
-          "patterns": []
-        },
-        {
-          "room": 2,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 334,
-          "hpStart": 6,
-          "hpEnd": 6,
-          "kills": 3,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 880,
-          "bossHp": 91,
-          "patterns": []
-        },
-        {
-          "room": 3,
-          "boss": true,
-          "outcome": "finished",
-          "frames": 585,
-          "hpStart": 6,
-          "hpEnd": 6,
-          "kills": 0,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 929,
-          "bossHp": 91,
-          "patterns": [
-            "slam",
-            "charge"
-          ],
-          "bossDown": true
-        }
-      ],
-      "roomsReached": 4,
-      "outcome": "finished",
-      "deaths": 0,
-      "frames": 1551,
-      "simSeconds": 26,
-      "playerHp": 6,
-      "bossHpEnd": null,
-      "pass": 2
-    },
-    {
-      "code": "D",
-      "name": "Затонувший сад",
-      "hero": "Садовница",
-      "boss": "Гниющий садовник",
-      "roomsTotal": 4,
-      "rooms": [
-        {
-          "room": 0,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 310,
-          "hpStart": 5,
-          "hpEnd": 5,
-          "kills": 0,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 882,
-          "bossHp": null,
-          "patterns": []
-        },
-        {
-          "room": 1,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 309,
-          "hpStart": 5,
-          "hpEnd": 5,
-          "kills": 1,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 880,
-          "bossHp": null,
-          "patterns": []
-        },
-        {
-          "room": 2,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 322,
-          "hpStart": 5,
-          "hpEnd": 5,
-          "kills": 3,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 880,
-          "bossHp": 153,
-          "patterns": []
-        },
-        {
-          "room": 3,
-          "boss": true,
-          "outcome": "finished",
-          "frames": 760,
-          "hpStart": 5,
-          "hpEnd": 5,
-          "kills": 0,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 884,
-          "bossHp": 153,
-          "patterns": [
-            "charge",
-            "seeds",
-            "vines"
-          ],
-          "bossDown": true
-        }
-      ],
-      "roomsReached": 4,
-      "outcome": "finished",
-      "deaths": 0,
-      "frames": 1701,
-      "simSeconds": 28,
-      "playerHp": 5,
-      "bossHpEnd": null,
-      "pass": 2
-    },
-    {
-      "code": "C",
-      "name": "Кристальные шахты",
-      "hero": "Кристальная",
-      "boss": "Хрустальная прядильщица",
-      "roomsTotal": 4,
-      "rooms": [
-        {
-          "room": 0,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 303,
-          "hpStart": 5,
-          "hpEnd": 5,
-          "kills": 0,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 880,
-          "bossHp": null,
-          "patterns": []
-        },
-        {
-          "room": 1,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 327,
-          "hpStart": 5,
-          "hpEnd": 5,
-          "kills": 2,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 881,
-          "bossHp": null,
-          "patterns": []
-        },
-        {
-          "room": 2,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 293,
-          "hpStart": 5,
-          "hpEnd": 5,
-          "kills": 2,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 880,
-          "bossHp": 230,
-          "patterns": []
-        },
-        {
-          "room": 3,
-          "boss": true,
-          "outcome": "finished",
-          "frames": 840,
-          "hpStart": 5,
-          "hpEnd": 5,
-          "kills": 0,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 885,
-          "bossHp": 230,
-          "patterns": [
-            "fan",
-            "blink",
-            "crystals"
-          ],
-          "bossDown": true
-        }
-      ],
-      "roomsReached": 4,
-      "outcome": "finished",
-      "deaths": 0,
-      "frames": 1763,
-      "simSeconds": 29,
-      "playerHp": 5,
-      "bossHpEnd": null,
-      "pass": 2
-    },
-    {
-      "code": "B",
-      "name": "Кузня бездны",
-      "hero": "Кузнец",
-      "boss": "Кузнец бездны",
-      "roomsTotal": 4,
-      "rooms": [
-        {
-          "room": 0,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 352,
-          "hpStart": 7,
-          "hpEnd": 7,
-          "kills": 2,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 879,
-          "bossHp": null,
-          "patterns": []
-        },
-        {
-          "room": 1,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 323,
-          "hpStart": 7,
-          "hpEnd": 7,
-          "kills": 2,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 880,
-          "bossHp": null,
-          "patterns": []
-        },
-        {
-          "room": 2,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 340,
-          "hpStart": 7,
-          "hpEnd": 7,
-          "kills": 3,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 880,
-          "bossHp": 348,
-          "patterns": []
-        },
-        {
-          "room": 3,
-          "boss": true,
-          "outcome": "finished",
-          "frames": 862,
-          "hpStart": 7,
-          "hpEnd": 7,
-          "kills": 0,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 882,
-          "bossHp": 348,
-          "patterns": [
-            "hammer",
-            "sweep",
-            "ember"
-          ],
-          "bossDown": true
-        }
-      ],
-      "roomsReached": 4,
-      "outcome": "finished",
-      "deaths": 0,
-      "frames": 1877,
-      "simSeconds": 31,
-      "playerHp": 7,
-      "bossHpEnd": null,
-      "pass": 2
-    },
-    {
-      "code": "A",
-      "name": "Пепельный трон",
-      "hero": "Пепельная",
-      "boss": "Королева пепла",
-      "roomsTotal": 4,
-      "rooms": [
-        {
-          "room": 0,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 240,
-          "hpStart": 4,
-          "hpEnd": 4,
-          "kills": 0,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 880,
-          "bossHp": null,
-          "patterns": []
-        },
-        {
-          "room": 1,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 264,
-          "hpStart": 4,
-          "hpEnd": 4,
-          "kills": 0,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 879,
-          "bossHp": null,
-          "patterns": []
-        },
-        {
-          "room": 2,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 284,
-          "hpStart": 4,
-          "hpEnd": 4,
-          "kills": 3,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 880,
-          "bossHp": 555,
-          "patterns": []
-        },
-        {
-          "room": 3,
-          "boss": true,
-          "outcome": "finished",
-          "frames": 1496,
-          "hpStart": 4,
-          "hpEnd": 4,
-          "kills": 0,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 884,
-          "bossHp": 555,
-          "patterns": [
-            "dash",
-            "ember",
-            "summon",
-            "scythe"
-          ],
-          "bossDown": true
-        }
-      ],
-      "roomsReached": 4,
-      "outcome": "finished",
-      "deaths": 0,
-      "frames": 2284,
-      "simSeconds": 38,
-      "playerHp": 4,
-      "bossHpEnd": null,
-      "pass": 2
-    },
-    {
-      "code": "E",
-      "name": "Тренировочный двор",
-      "hero": "Новобранец",
-      "boss": "Спящий страж",
-      "roomsTotal": 4,
-      "rooms": [
-        {
-          "room": 0,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 322,
-          "hpStart": 6,
-          "hpEnd": 6,
-          "kills": 1,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 881,
-          "bossHp": null,
-          "patterns": []
-        },
-        {
-          "room": 1,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 310,
-          "hpStart": 6,
-          "hpEnd": 6,
-          "kills": 1,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 881,
-          "bossHp": null,
-          "patterns": []
-        },
-        {
-          "room": 2,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 334,
-          "hpStart": 6,
-          "hpEnd": 6,
-          "kills": 3,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 880,
-          "bossHp": 91,
-          "patterns": []
-        },
-        {
-          "room": 3,
-          "boss": true,
-          "outcome": "finished",
-          "frames": 585,
-          "hpStart": 6,
-          "hpEnd": 6,
-          "kills": 0,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 929,
-          "bossHp": 91,
-          "patterns": [
-            "slam",
-            "charge"
-          ],
-          "bossDown": true
-        }
-      ],
-      "roomsReached": 4,
-      "outcome": "finished",
-      "deaths": 0,
-      "frames": 1551,
-      "simSeconds": 26,
-      "playerHp": 6,
-      "bossHpEnd": null,
-      "pass": 3
-    },
-    {
-      "code": "D",
-      "name": "Затонувший сад",
-      "hero": "Садовница",
-      "boss": "Гниющий садовник",
-      "roomsTotal": 4,
-      "rooms": [
-        {
-          "room": 0,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 310,
-          "hpStart": 5,
-          "hpEnd": 5,
-          "kills": 0,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 882,
-          "bossHp": null,
-          "patterns": []
-        },
-        {
-          "room": 1,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 309,
-          "hpStart": 5,
-          "hpEnd": 5,
-          "kills": 1,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 880,
-          "bossHp": null,
-          "patterns": []
-        },
-        {
-          "room": 2,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 322,
-          "hpStart": 5,
-          "hpEnd": 5,
-          "kills": 3,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 880,
-          "bossHp": 153,
-          "patterns": []
-        },
-        {
-          "room": 3,
-          "boss": true,
-          "outcome": "finished",
-          "frames": 760,
-          "hpStart": 5,
-          "hpEnd": 5,
-          "kills": 0,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 884,
-          "bossHp": 153,
-          "patterns": [
-            "charge",
-            "seeds",
-            "vines"
-          ],
-          "bossDown": true
-        }
-      ],
-      "roomsReached": 4,
-      "outcome": "finished",
-      "deaths": 0,
-      "frames": 1701,
-      "simSeconds": 28,
-      "playerHp": 5,
-      "bossHpEnd": null,
-      "pass": 3
-    },
-    {
-      "code": "C",
-      "name": "Кристальные шахты",
-      "hero": "Кристальная",
-      "boss": "Хрустальная прядильщица",
-      "roomsTotal": 4,
-      "rooms": [
-        {
-          "room": 0,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 303,
-          "hpStart": 5,
-          "hpEnd": 5,
-          "kills": 0,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 880,
-          "bossHp": null,
-          "patterns": []
-        },
-        {
-          "room": 1,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 315,
-          "hpStart": 5,
-          "hpEnd": 5,
-          "kills": 2,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 881,
-          "bossHp": null,
-          "patterns": []
-        },
-        {
-          "room": 2,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 293,
-          "hpStart": 5,
-          "hpEnd": 5,
-          "kills": 2,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 879,
-          "bossHp": 230,
-          "patterns": []
-        },
-        {
-          "room": 3,
-          "boss": true,
-          "outcome": "finished",
-          "frames": 735,
-          "hpStart": 5,
-          "hpEnd": 5,
-          "kills": 0,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 902,
-          "bossHp": 230,
-          "patterns": [
-            "fan",
-            "blink",
-            "crystals"
-          ],
-          "bossDown": true
-        }
-      ],
-      "roomsReached": 4,
-      "outcome": "finished",
-      "deaths": 0,
-      "frames": 1646,
-      "simSeconds": 27,
-      "playerHp": 5,
-      "bossHpEnd": null,
-      "pass": 3
-    },
-    {
-      "code": "B",
-      "name": "Кузня бездны",
-      "hero": "Кузнец",
-      "boss": "Кузнец бездны",
-      "roomsTotal": 4,
-      "rooms": [
-        {
-          "room": 0,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 352,
-          "hpStart": 7,
-          "hpEnd": 7,
-          "kills": 2,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 879,
-          "bossHp": null,
-          "patterns": []
-        },
-        {
-          "room": 1,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 335,
-          "hpStart": 7,
-          "hpEnd": 7,
-          "kills": 1,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 880,
-          "bossHp": null,
-          "patterns": []
-        },
-        {
-          "room": 2,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 341,
-          "hpStart": 7,
-          "hpEnd": 7,
-          "kills": 3,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 882,
-          "bossHp": 348,
-          "patterns": []
-        },
-        {
-          "room": 3,
-          "boss": true,
-          "outcome": "finished",
-          "frames": 736,
-          "hpStart": 7,
-          "hpEnd": 7,
-          "kills": 0,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 882,
-          "bossHp": 348,
-          "patterns": [
-            "hammer",
-            "sweep",
-            "ember"
-          ],
-          "bossDown": true
-        }
-      ],
-      "roomsReached": 4,
-      "outcome": "finished",
-      "deaths": 0,
-      "frames": 1764,
-      "simSeconds": 29,
-      "playerHp": 7,
-      "bossHpEnd": null,
-      "pass": 3
-    },
-    {
-      "code": "A",
-      "name": "Пепельный трон",
-      "hero": "Пепельная",
-      "boss": "Королева пепла",
-      "roomsTotal": 4,
-      "rooms": [
-        {
-          "room": 0,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 240,
-          "hpStart": 4,
-          "hpEnd": 4,
-          "kills": 0,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 880,
-          "bossHp": null,
-          "patterns": []
-        },
-        {
-          "room": 1,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 264,
-          "hpStart": 4,
-          "hpEnd": 4,
-          "kills": 0,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 879,
-          "bossHp": null,
-          "patterns": []
-        },
-        {
-          "room": 2,
-          "boss": false,
-          "outcome": "cleared",
-          "frames": 284,
-          "hpStart": 4,
-          "hpEnd": 4,
-          "kills": 3,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 880,
-          "bossHp": 555,
-          "patterns": []
-        },
-        {
-          "room": 3,
-          "boss": true,
-          "outcome": "finished",
-          "frames": 1815,
-          "hpStart": 4,
-          "hpEnd": 4,
-          "kills": 0,
-          "deaths": 0,
-          "retries": 0,
-          "maxX": 885,
-          "bossHp": 555,
-          "patterns": [
-            "dash",
-            "ember",
-            "summon",
-            "scythe"
-          ],
-          "bossDown": true
-        }
-      ],
-      "roomsReached": 4,
-      "outcome": "finished",
-      "deaths": 0,
-      "frames": 2603,
-      "simSeconds": 43,
-      "playerHp": 4,
-      "bossHpEnd": null,
-      "pass": 3
-    }
-  ],
+  "shots": [],
+  "dungeons": [],
   "checks": {
     "total": 0,
     "byKind": {},
     "first": []
   },
   "perf": {
-    "frames": 27686,
-    "avgMs": 0.044,
+    "frames": 474,
+    "avgMs": 0.053,
     "p95Ms": 0.2,
-    "maxMs": 18.1
+    "maxMs": 2.7
   },
   "ok": true,
-  "finishedAt": "2026-12-23T21:17:58.318Z",
-  "durationMs": 4388
+  "trace": [
+    {
+      "f": 0,
+      "x": 60,
+      "y": 344,
+      "vx": 18,
+      "vy": 26,
+      "g": false,
+      "hp": 7,
+      "room": 0,
+      "acts": "right+attack",
+      "still": 1,
+      "en": [
+        [
+          491,
+          349,
+          "charger"
+        ],
+        [
+          827,
+          352,
+          "crawler"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 15,
+      "x": 94,
+      "y": 344,
+      "vx": 164,
+      "vy": 0,
+      "g": false,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          480,
+          350,
+          "charger"
+        ],
+        [
+          815,
+          353,
+          "crawler"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 30,
+      "x": 135,
+      "y": 344,
+      "vx": 164,
+      "vy": 0,
+      "g": true,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          468,
+          350,
+          "charger"
+        ],
+        [
+          803,
+          353,
+          "crawler"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 45,
+      "x": 176,
+      "y": 345,
+      "vx": 164,
+      "vy": 0,
+      "g": false,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          456,
+          350,
+          "charger"
+        ],
+        [
+          791,
+          353,
+          "crawler"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 60,
+      "x": 217,
+      "y": 345,
+      "vx": 164,
+      "vy": 0,
+      "g": true,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          445,
+          350,
+          "charger"
+        ],
+        [
+          778,
+          353,
+          "crawler"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 75,
+      "x": 258,
+      "y": 344,
+      "vx": 164,
+      "vy": 0,
+      "g": true,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          445,
+          350,
+          "charger"
+        ],
+        [
+          766,
+          353,
+          "crawler"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 90,
+      "x": 299,
+      "y": 345,
+      "vx": 164,
+      "vy": 0,
+      "g": false,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          434,
+          349,
+          "charger"
+        ],
+        [
+          754,
+          352,
+          "crawler"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 105,
+      "x": 340,
+      "y": 345,
+      "vx": 164,
+      "vy": 0,
+      "g": true,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          392,
+          349,
+          "charger"
+        ],
+        [
+          742,
+          352,
+          "crawler"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 120,
+      "x": 351,
+      "y": 345,
+      "vx": 75,
+      "vy": 26,
+      "g": false,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 11,
+      "en": [
+        [
+          373,
+          349,
+          "charger"
+        ],
+        [
+          730,
+          352,
+          "crawler"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 135,
+      "x": 364,
+      "y": 345,
+      "vx": 15,
+      "vy": 0,
+      "g": false,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 7,
+      "en": [
+        [
+          369,
+          349,
+          "charger"
+        ],
+        [
+          717,
+          352,
+          "crawler"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 150,
+      "x": 397,
+      "y": 345,
+      "vx": 164,
+      "vy": 0,
+      "g": true,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          357,
+          349,
+          "charger"
+        ],
+        [
+          705,
+          352,
+          "crawler"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 165,
+      "x": 438,
+      "y": 345,
+      "vx": 164,
+      "vy": 26,
+      "g": false,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          345,
+          350,
+          "charger"
+        ],
+        [
+          693,
+          353,
+          "crawler"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 180,
+      "x": 479,
+      "y": 344,
+      "vx": 164,
+      "vy": 0,
+      "g": false,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          334,
+          350,
+          "charger"
+        ],
+        [
+          681,
+          353,
+          "crawler"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 195,
+      "x": 520,
+      "y": 345,
+      "vx": 164,
+      "vy": 0,
+      "g": true,
+      "hp": 7,
+      "room": 0,
+      "acts": "right+attack",
+      "still": 0,
+      "en": [
+        [
+          331,
+          350,
+          "charger"
+        ],
+        [
+          669,
+          353,
+          "crawler"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 210,
+      "x": 561,
+      "y": 345,
+      "vx": 164,
+      "vy": 26,
+      "g": false,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          331,
+          350,
+          "charger"
+        ],
+        [
+          657,
+          353,
+          "crawler"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 225,
+      "x": 602,
+      "y": 344,
+      "vx": 164,
+      "vy": 0,
+      "g": false,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          373,
+          350,
+          "charger"
+        ],
+        [
+          644,
+          353,
+          "crawler"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 240,
+      "x": 624,
+      "y": 344,
+      "vx": -27,
+      "vy": 0,
+      "g": true,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 5,
+      "en": [
+        [
+          404,
+          350,
+          "charger"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 255,
+      "x": 652,
+      "y": 345,
+      "vx": 164,
+      "vy": 26,
+      "g": false,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          405,
+          350,
+          "charger"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 270,
+      "x": 693,
+      "y": 344,
+      "vx": 164,
+      "vy": 0,
+      "g": false,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          417,
+          350,
+          "charger"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 285,
+      "x": 734,
+      "y": 344,
+      "vx": 164,
+      "vy": 0,
+      "g": true,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          428,
+          350,
+          "charger"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 300,
+      "x": 775,
+      "y": 345,
+      "vx": 164,
+      "vy": 26,
+      "g": false,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          440,
+          350,
+          "charger"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 315,
+      "x": 816,
+      "y": 344,
+      "vx": 164,
+      "vy": 0,
+      "g": false,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          452,
+          349,
+          "charger"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 330,
+      "x": 857,
+      "y": 344,
+      "vx": 164,
+      "vy": 0,
+      "g": true,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          463,
+          349,
+          "charger"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 345,
+      "x": 893,
+      "y": 345,
+      "vx": 62,
+      "vy": 0,
+      "g": false,
+      "hp": 7,
+      "room": 0,
+      "acts": "left",
+      "still": 0,
+      "en": [
+        [
+          475,
+          349,
+          "charger"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 360,
+      "x": 875,
+      "y": 344,
+      "vx": -76,
+      "vy": 0,
+      "g": false,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 15,
+      "en": [
+        [
+          487,
+          349,
+          "charger"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 375,
+      "x": 893,
+      "y": 344,
+      "vx": 164,
+      "vy": 0,
+      "g": true,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 30,
+      "en": [
+        [
+          498,
+          350,
+          "charger"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 390,
+      "x": 916,
+      "y": 345,
+      "vx": -41,
+      "vy": 0,
+      "g": false,
+      "hp": 7,
+      "room": 0,
+      "acts": "left",
+      "still": 5,
+      "en": [
+        [
+          510,
+          350,
+          "charger"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 405,
+      "x": 896,
+      "y": 345,
+      "vx": 19,
+      "vy": 0,
+      "g": true,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 20,
+      "en": [
+        [
+          522,
+          350,
+          "charger"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 420,
+      "x": 930,
+      "y": 344,
+      "vx": 164,
+      "vy": 0,
+      "g": true,
+      "hp": 7,
+      "room": 0,
+      "acts": "right+attack",
+      "still": 0,
+      "en": [
+        [
+          533,
+          350,
+          "charger"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 435,
+      "x": 971,
+      "y": 345,
+      "vx": 164,
+      "vy": 0,
+      "g": false,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          545,
+          349,
+          "charger"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 450,
+      "x": 1012,
+      "y": 345,
+      "vx": 164,
+      "vy": 0,
+      "g": true,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          557,
+          350,
+          "charger"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 465,
+      "x": 1053,
+      "y": 345,
+      "vx": 164,
+      "vy": 26,
+      "g": false,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          568,
+          350,
+          "charger"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 473,
+      "x": 60,
+      "y": 344,
+      "vx": 0,
+      "vy": 0,
+      "g": false,
+      "hp": 7,
+      "room": 1,
+      "acts": "right",
+      "still": 1,
+      "en": [
+        [
+          636,
+          279,
+          "bomber"
+        ],
+        [
+          204,
+          349,
+          "charger"
+        ],
+        [
+          876,
+          349,
+          "charger"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 1
+    }
+  ],
+  "failures": [],
+  "finishedAt": "2026-12-23T22:20:21.111Z",
+  "durationMs": 349
 }

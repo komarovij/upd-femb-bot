@@ -141,8 +141,26 @@
     if (st.finished && st.running) add("state", "finished, но running = true");
     if (num(st.respawnsLeft) && st.respawnsLeft < 0) add("state", "respawnsLeft < 0");
     if (st.doorOpen && !room.door) add("state", "doorOpen без двери в комнате");
-    if (!st.doorOpen && room.door && st.roomIndex < st.roomsTotal - 1 && !st.boss) {
+    if (!st.doorOpen && room.door && st.roomIndex < st.roomsTotal - 1 && !st.boss && st.arenaCleared && room.gate) {
       add("state", "дверь закрыта в обычной комнате");
+    }
+    if (st.arenaCleared && room.gate && room.gate.active) {
+      add("state", "ворота закрыты, хотя арена зачищена");
+    }
+    if (!st.arenaCleared && st.enemies.length === 0) {
+      add("state", "арена не зачищена, но врагов нет");
+    }
+
+    // механизмы комнаты
+    for (const c of room.crushers || []) {
+      finite("crusher", c, ["x", "y", "w", "h", "topY", "bottomY"]);
+      if (num(c.y) && num(c.topY) && num(c.bottomY) && (c.y < c.topY - 2 || c.y > c.bottomY)) {
+        add("range", `пресс уехал: y = ${Math.round(c.y)} при ${c.topY}..${c.bottomY}`);
+      }
+    }
+    for (const mv of room.movers || []) {
+      finite("mover", mv, ["x", "y", "w", "h"]);
+      if (num(mv.x) && (mv.x < -40 || mv.x > room.pixelW + 40)) add("range", `лифт уехал по x: ${Math.round(mv.x)}`);
     }
   }
 

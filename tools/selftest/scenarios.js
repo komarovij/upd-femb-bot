@@ -247,6 +247,10 @@
       H.report.dungeons.push(out);
       }
     }
+    // незакрытый данж — это провал сценария, а не «ok»
+    H.report.failures = H.report.dungeons
+      .filter((d) => d.outcome !== "finished" && d.outcome !== "boss-down")
+      .map((d) => `${d.code}: ${d.outcome} (комнат пройдено ${d.roomsReached}/${d.roomsTotal})`);
     return shots;
   }
 
@@ -336,12 +340,24 @@
     // 2. шипы снимают маску и отбрасывают на опору
     startDungeon("A");
     dbg().loadRoom(0);
-    const spikes = st().room;
     let spikeCol = -1;
-    for (let x = 0; x < spikes.width; x += 1) {
-      if (window.World.hazardAt(spikes, x, 11)) {
-        spikeCol = x;
-        break;
+    let spikeRow = -1;
+    let spikes = st().room;
+    outer: for (const code of Object.keys(D.ROOMS)) {
+      for (let idx = 0; idx < D.ROOMS[code].length; idx += 1) {
+        startDungeon(code);
+        dbg().loadRoom(idx);
+        const room = st().room;
+        for (let y = 0; y < room.height; y += 1) {
+          for (let x = 0; x < room.width; x += 1) {
+            if (World.tileAt(room, x, y) === "^") {
+              spikeCol = x;
+              spikeRow = y;
+              spikes = room;
+              break outer;
+            }
+          }
+        }
       }
     }
     if (spikeCol >= 0) {
@@ -350,14 +366,14 @@
       p.hurtTimer = 0;
       p.invulnBonus = 0;
       p.x = (spikeCol + 0.5) * 24;
-      p.y = 11 * 24 - p.h / 2;
+      p.y = spikeRow * 24 - p.h / 2;
       p.vx = 0;
       p.vy = 0;
       stepN(30);
       expect("шипы снимают маску", p.hp < p.maxHp, `hp ${p.hp}/${p.maxHp}`);
-      expect("после шипов герой на опоре", p.y <= 11 * 24 + 8, `y=${Math.round(p.y)}`);
+      expect("после шипов герой на опоре", p.y <= spikeRow * 24 + 8, `y=${Math.round(p.y)}`);
     } else {
-      expect("шипы найдены в A/0", false);
+      expect("шипы найдены хоть в одной комнате", false);
     }
 
     // 3. падение в яму не оставляет героя под полом
@@ -671,10 +687,19 @@
       check(`${code}: босс описан`, Boolean(boss && boss.hp > 0 && boss.patterns && boss.patterns.length));
       check(`${code}: палитра полная`, Boolean(theme && theme.sky && theme.rock && theme.accent));
 
+      // у каждого данжа свой набор механик и вторая фаза босса
+      const all = rooms.map((r) => r.join("")).join("");
+      const has = (ch) => all.includes(ch);
+      check(`${code}: есть ловушки`, has("^") || has("~") || has("v") || has("C"), "шипы/разлив/прессы");
+      check(`${code}: есть арена с воротами`, has("G"), "нет G");
+      check(`${code}: есть шахта`, rooms.some((r) => r.length > 18), "нет вертикальной комнаты");
+      check(`${code}: босс со второй фазой`, Boolean(boss.patterns2 && boss.patterns2.length), "нет patterns2");
+      check(`${code}: у босса есть опасность арены`, Boolean(boss.arena), "нет arena");
+
       rooms.forEach((rows, index) => {
         const width = rows[0].length;
         check(`${code}/${index}: строки одной длины`, rows.every((r) => r.length === width), `${width}`);
-        check(`${code}/${index}: высота комнаты`, rows.length === 14, `${rows.length}`);
+        check(`${code}/${index}: высота комнаты`, rows.length >= 12 && rows.length <= 32, `${rows.length}`);
 
         const joined = rows.join("");
         const count = (ch) => joined.split(ch).length - 1;
@@ -686,9 +711,11 @@
         // спавны не должны висеть в камне и в воздухе без опоры
         rows.forEach((row, y) => {
           [...row].forEach((ch, x) => {
-            if (ch !== "P" && ch !== "d" && ch !== "f" && ch !== "s") return;
-            const inRock = World.pointSolid({ grid: rows.map((r) => [...r]), width, height: rows.length }, x, y);
-            if (inRock) failures.push(`${code}/${index}: спавн «${ch}» в камне на ${x},${y}`);
+            if (!"PDBdfshbw".includes(ch)) return;
+            const below = rows[y + 1] ? rows[y + 1][x] : "#";
+            const onGround = below === "#" || below === "=" || (ch === "f" || ch === "w");
+            if (!onGround) failures.push(`${code}/${index}: спавн «${ch}» в воздухе на ${x},${y}`);
+            if ("#^v~".includes(rows[y][x])) failures.push(`${code}/${index}: спавн «${ch}» в тайле ${rows[y][x]}`);
           });
         });
       });
@@ -801,6 +828,10 @@
           room: s.roomIndex,
           acts: [...acts].join("+"),
           still,
+          en: s.enemies.filter((e) => !e.dying).map((e) => [Math.round(e.x), Math.round(e.y), e.kind]),
+          clear: s.arenaCleared,
+          boss: s.boss ? [Math.round(s.boss.x), Math.round(s.boss.y), Math.round(s.boss.hp), s.boss.state, s.boss.pattern] : null,
+          ri: s.roomIndex,
         });
       }
       if (trace.length > 400) break;

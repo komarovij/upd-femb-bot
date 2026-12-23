@@ -85,6 +85,35 @@
     rect(c, x, y + size - 2, size, 2, withAlpha(theme.accent, 0.5));
   }
 
+  function paintCeilingSpikes(c, tx, ty, theme) {
+    const size = TILE_PX;
+    const x = tx * size;
+    const y = ty * size;
+    const step = size / 4;
+    for (let i = 0; i < 4; i += 1) {
+      const bx = x + i * step + step / 2;
+      for (let row = 0; row < 3; row += 1) {
+        const w = Math.max(1, step - row * 2);
+        rect(c, bx - w / 2, y + row * (size / 6), w, size / 6, row === 0 ? theme.accent : theme.rim);
+      }
+    }
+    rect(c, x, y, size, 2, withAlpha(theme.accent, 0.5));
+  }
+
+  function paintLiquid(c, tx, ty, theme, seed) {
+    const size = TILE_PX;
+    const x = tx * size;
+    const y = ty * size;
+    const top = y + 3 + Math.round(Math.sin(seed * 1.7) * 2);
+    rect(c, x, top, size, size - (top - y), withAlpha(theme.rim, 0.55));
+    rect(c, x, top, size, 4, withAlpha(theme.accent, 0.75));
+    rect(c, x, top + 6, size, 2, withAlpha(theme.accent, 0.25));
+    if (hash(seed, 7) > 0.55) {
+      rect(c, x + 5, top + 9, 3, 2, withAlpha(theme.accent, 0.5));
+      rect(c, x + 13, top + 14, 2, 2, withAlpha(theme.accent, 0.35));
+    }
+  }
+
   function paintRoom(c, room, theme) {
     const img = Assets.img.tiles;
     const size = TILE_PX;
@@ -123,9 +152,16 @@
             const cell = Tiles.FLOOR.flag_a;
             blit(c, img, cell[0], cell[1], tx * size, ty * size, size);
           }
-          rect(c, tx * size, ty * size + size - 3, size, 3, withAlpha(theme.rock[1], 0.9));
+          // платформа уходит в цвет породы, иначе серый тайл спорит с палитрой зала
+          rect(c, tx * size, ty * size, size, size, withAlpha(theme.rock[1], 0.34));
+          rect(c, tx * size, ty * size, size, 2, withAlpha(theme.accent, 0.4));
+          rect(c, tx * size, ty * size + size - 3, size, 3, withAlpha(theme.rock[0], 0.9));
         } else if (ch === "^") {
           paintSpikes(c, tx, ty, theme);
+        } else if (ch === "v") {
+          paintCeilingSpikes(c, tx, ty, theme);
+        } else if (ch === "~") {
+          paintLiquid(c, tx, ty, theme, tx);
         }
       }
     }
@@ -155,6 +191,9 @@
         rect(c, tx * size + size - 2, top, 2, deep, withAlpha(theme.rim, 0.25));
       }
     }
+
+    paintBackdrop(c, room, theme);
+    paintMotif(c, room, theme);
 
     // реквизит: создаёт «обжитость» комнаты
     if (Assets.img.props) {
@@ -194,6 +233,147 @@
     if (room.door && Assets.img.door) {
       c.drawImage(Assets.img.door, 0, 0, ATLAS, ATLAS,
         room.door.x - size / 2, room.door.y - size * 2, size, size * 2);
+    }
+  }
+
+  /* Мотив данжа: знамёна, корни, кристаллы, цепи, арки — в пустоте комнаты. */
+  /* Дальний план: пилястры, аркада под потолком и дымка у пола.
+   * Без него стены читаются как плоская заливка, и зал кажется пустым. */
+  function paintBackdrop(c, room, theme) {
+    const size = TILE_PX;
+    const w = room.width;
+    const h = room.height;
+    const px = w * size;
+    const py = h * size;
+
+    // пилястры: вертикальные полосы через каждые 6 тайлов
+    for (let tx = 3; tx < w - 1; tx += 6) {
+      const x = tx * size;
+      rect(c, x, size, size * 0.9, py - size * 2, withAlpha(theme.rock[1], 0.1));
+      rect(c, x, size, 3, py - size * 2, withAlpha(theme.rim, 0.16));
+      rect(c, x + size * 0.9 - 2, size, 2, py - size * 2, withAlpha(theme.accent, 0.08));
+      // капитель
+      rect(c, x - 2, size * 1.5, size + 4, 5, withAlpha(theme.rim, 0.2));
+    }
+
+    // аркада под потолком
+    for (let tx = 1; tx < w - 3; tx += 8) {
+      const x = tx * size;
+      const top = size * 1.2;
+      const rw = size * 2.4;
+      for (let i = 0; i < 10; i += 1) {
+        const a = (Math.PI * i) / 9;
+        const ax = x + Math.cos(a) * rw * 0.5 + rw * 0.5;
+        const ay = top + Math.sin(-a + Math.PI) * size * 0.9 + size * 0.9;
+        rect(c, ax, ay, 2, 2, withAlpha(theme.rim, 0.14));
+      }
+      rect(c, x, top + size * 0.9, 2, size * 1.2, withAlpha(theme.rim, 0.12));
+      rect(c, x + rw, top + size * 0.9, 2, size * 1.2, withAlpha(theme.rim, 0.12));
+    }
+
+    // карниз на середине стены с кронштейнами — делит пустую плоскость
+    const midY = Math.round(py * 0.52);
+    rect(c, 0, midY, px, 3, withAlpha(theme.rim, 0.16));
+    rect(c, 0, midY + 3, px, 2, "rgba(2, 3, 7, 0.35)");
+    for (let tx = 2; tx < w - 2; tx += 4) {
+      rect(c, tx * size, midY + 5, 6, size * 0.5, withAlpha(theme.rock[1], 0.22));
+      rect(c, tx * size, midY + 5, 2, size * 0.5, withAlpha(theme.rim, 0.12));
+    }
+
+    // ниши в стене под карнизом: глухие арки, в них каменная кладка темнее
+    for (let tx = 1; tx < w - 2; tx += 5) {
+      const x = tx * size + size * 0.2;
+      const nw = size * 1.6;
+      const nh = size * 2.6;
+      const ny = midY + size * 1.1;
+      rect(c, x, ny, nw, nh, "rgba(3, 4, 9, 0.45)");
+      rect(c, x, ny, nw, 3, withAlpha(theme.rim, 0.14));
+      rect(c, x, ny, 2, nh, withAlpha(theme.rim, 0.1));
+      rect(c, x + nw - 2, ny, 2, nh, "rgba(2, 3, 7, 0.4)");
+    }
+
+    // дымка: темнее к верху и мягкая пелена у пола
+    const sky = c.createLinearGradient(0, 0, 0, py);
+    sky.addColorStop(0, "rgba(2, 3, 7, 0.55)");
+    sky.addColorStop(0.35, "rgba(2, 3, 7, 0.12)");
+    sky.addColorStop(1, "rgba(2, 3, 7, 0)");
+    c.fillStyle = sky;
+    c.fillRect(0, 0, px, py);
+    const fog = c.createLinearGradient(0, py - size * 5, 0, py);
+    fog.addColorStop(0, "rgba(2, 3, 7, 0)");
+    fog.addColorStop(1, withAlpha(theme.rock[1], 0.22));
+    c.fillStyle = fog;
+    c.fillRect(0, py - size * 5, px, size * 5);
+  }
+
+  function paintMotif(c, room, theme) {
+    const size = TILE_PX;
+    const motif = theme.motif;
+    const w = room.width;
+    const h = room.height;
+    if (!motif) return;
+    for (let tx = 2; tx < w - 2; tx += 1) {
+      const r = hash(tx * 7 + 3, room.index * 11 + 5);
+      if (r < 0.62) continue;
+      let floor = -1;
+      for (let ty = 1; ty < h; ty += 1) {
+        if (SOLID.has(room.grid[ty][tx]) && !SOLID.has(room.grid[ty - 1][tx])) {
+          floor = ty;
+          break;
+        }
+      }
+      if (floor < 3) continue;
+      const x = tx * size;
+      if (motif === "banners") {
+        const len = Math.round(size * (1.4 + r));
+        rect(c, x + 3, 0, size - 6, len, withAlpha(theme.rim, 0.35));
+        rect(c, x + 3, len - 4, size - 6, 4, withAlpha(theme.accent, 0.25));
+        rect(c, x + 3, 0, 2, len, withAlpha(theme.accent, 0.18));
+      } else if (motif === "roots") {
+        for (let i = 0; i < 5; i += 1) {
+          const y = -8 + i * size * 0.9;
+          const off = Math.round(Math.sin(tx + i) * 5);
+          rect(c, x + 4 + off, y, 3, size * 0.9, withAlpha(theme.rim, 0.3));
+          rect(c, x + size - 8 - off, y + 4, 2, size * 0.7, withAlpha(theme.rim, 0.22));
+        }
+      } else if (motif === "crystals") {
+        const cy = floor * size - size * (1 + r);
+        for (let i = 0; i < 3; i += 1) {
+          const hh = Math.round(size * (0.5 + i * 0.4));
+          rect(c, x + 6 + i * 5, cy - hh, 4, hh, withAlpha(theme.accent, 0.28 - i * 0.05));
+        }
+      } else if (motif === "chains") {
+        for (let i = 0; i < Math.floor(floor * 0.9); i += 1) {
+          const y = i * size * 0.8;
+          rect(c, x + 9, y, 3, size * 0.5, withAlpha(theme.rim, 0.42));
+          rect(c, x + 8, y + size * 0.5, 5, 2, withAlpha(theme.accent, 0.2));
+        }
+      } else if (motif === "arches") {
+        const ay = floor * size - size * 2.4;
+        rect(c, x + 2, ay, size - 4, size * 2.4, withAlpha(theme.rock[0], 0.55));
+        rect(c, x + 2, ay, size - 4, 3, withAlpha(theme.accent, 0.25));
+        rect(c, x + size / 2 - 1, ay + 3, 2, size * 2.4 - 3, withAlpha(theme.rock[1], 0.6));
+      }
+    }
+  }
+
+  /* Амбиент: пыль, светляки, искры, пепел — поверх задника, но под комнатой. */
+  function ambient(ctx, view, theme, camX, camY, time) {
+    const kind = theme.ambient;
+    if (!kind) return;
+    const w = view.wBuf;
+    const h = view.hBuf;
+    const n = kind === "fireflies" ? 18 : 26;
+    for (let i = 0; i < n; i += 1) {
+      const seed = i * 37.7;
+      const speed = kind === "embers" || kind === "ash" ? 14 : 6;
+      const x = ((seed * 13.7 + time * speed * (0.4 + (i % 5) * 0.2) - camX * 0.35) % (w + 40) + w + 40) % (w + 40) - 20;
+      const drift = Math.sin(time * 0.7 + i) * 8;
+      const y = ((seed * 7.3 + time * (kind === "ash" ? 18 : 5) - camY * 0.2) % (h + 40) + h + 40) % (h + 40) - 20;
+      const a = 0.16 + (i % 4) * 0.07;
+      const size = i % 5 === 0 ? 2 : 1;
+      const color = kind === "embers" ? theme.accent : kind === "fireflies" ? theme.fog : theme.rim;
+      rect(ctx, x + drift, y, size, size, withAlpha(color, a));
     }
   }
 
@@ -304,6 +484,44 @@
     void camY;
   }
 
+  /* --------------------------------------------------- механизмы арены */
+  function drawGate(ctx, gate, theme, time) {
+    const w = gate.w;
+    const h = gate.h;
+    const x = gate.x;
+    const y = gate.y;
+    const pulse = 0.55 + Math.sin(time * 5) * 0.12;
+    rect(ctx, x - w / 2, y - h / 2, w, h, withAlpha(theme.rock[0], 0.9));
+    for (let i = 0; i < 4; i += 1) {
+      rect(ctx, x - w / 2 + i * (w / 3), y - h / 2, 2, h, withAlpha(theme.accent, pulse * 0.5));
+    }
+    rect(ctx, x - w / 2, y - h / 2, w, 3, withAlpha(theme.accent, pulse));
+    rect(ctx, x - w / 2, y + h / 2 - 3, w, 3, withAlpha(theme.accent, pulse));
+  }
+
+  function drawCrusher(ctx, c, theme, time) {
+    const x = c.x;
+    const y = c.y + c.h / 2;
+    const warning = c.state === "warn";
+    const shake = warning ? Math.round(Math.sin(time * 40) * 2) : 0;
+    rect(ctx, x - c.w / 2 + shake, y - c.h, c.w, c.h, theme.rock[0]);
+    rect(ctx, x - c.w / 2 + shake, y - c.h, c.w, 3, withAlpha(theme.accent, warning ? 0.9 : 0.45));
+    rect(ctx, x - c.w / 2 + 3 + shake, y - 4, c.w - 6, 4, withAlpha(theme.rock[1], 0.9));
+    for (let i = 0; i < 3; i += 1) {
+      rect(ctx, x - c.w / 2 + 4 + i * (c.w / 3) + shake, y - 2, 4, 4, withAlpha(theme.accent, 0.5));
+    }
+    if (warning) {
+      rect(ctx, x - c.w / 2, y + 2, c.w, 2, withAlpha(theme.accent, 0.35));
+    }
+  }
+
+  function drawMover(ctx, mv, theme) {
+    rect(ctx, mv.x - mv.w / 2, mv.y, mv.w, mv.h, theme.rock[0]);
+    rect(ctx, mv.x - mv.w / 2, mv.y, mv.w, 2, withAlpha(theme.accent, 0.6));
+    rect(ctx, mv.x - mv.w / 2, mv.y + mv.h - 2, mv.w, 2, withAlpha(theme.rim, 0.5));
+    rect(ctx, mv.x - 3, mv.y + mv.h - 2, 6, 3, withAlpha(theme.accent, 0.4));
+  }
+
   /* ------------------------------------------------------------ герой */
   const SHEET = { frame: 16, rows: { idle: 0, walk: 1, attack: 2, hurt: 3, death: 4 } };
   const FPS = { idle: 5, walk: 8, attack: 10, hurt: 8, death: 7 };
@@ -359,7 +577,15 @@
   }
 
   /* ------------------------------------------------------------ враги */
-  const ENEMY_RAMP = { crawler: "crawler", flyer: "flyer", spitter: "spitter" };
+  const ENEMY_RAMP = {
+    crawler: "crawler",
+    flyer: "flyer",
+    spitter: "spitter",
+    charger: "charger",
+    bomber: "bomber",
+    weaver: "weaver",
+  };
+  const ENEMY_SP = { crawler: 2, flyer: 2, spitter: 3, charger: 3, bomber: 2, weaver: 3 };
 
   function drawEnemy(ctx, enemy, theme, time) {
     const sheet = Assets.sprite("slime", ENEMY_RAMP[enemy.kind] || "crawler");
@@ -368,7 +594,7 @@
     const row = SHEET.rows[state];
     const count = state === "hurt" ? 2 : 4;
     const frame = animFrame(time + enemy.phase, FPS[state], count, state === "death");
-    const sp = enemy.kind === "spitter" ? 3 : 2;
+    const sp = ENEMY_SP[enemy.kind] || 2;
     const bob = enemy.kind === "flyer" ? Math.sin(time * 4 + enemy.phase) * 2 : 0;
     drawSheet(ctx, sheet, row, frame, enemy.x, enemy.y + enemy.h / 2 + bob, sp, enemy.facing > 0);
 
@@ -570,6 +796,10 @@
     drawParticle,
     drawMasks,
     drawSoul,
+    drawGate,
+    drawCrusher,
+    drawMover,
+    ambient,
     vignette,
   };
 })();

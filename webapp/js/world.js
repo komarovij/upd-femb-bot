@@ -5,7 +5,8 @@
   const TILE = Core.TILE;
   const SOLID = new Set(["#", "X"]);
   const PLATFORM = "=";
-  const HAZARD = "^";
+  // ^ шипы на полу, v шипы с потолка, ~ кислотный разлив
+  const HAZARDS = new Set(["^", "v", "~"]);
 
   function buildRoom(code, index) {
     const rows = Dungeons.ROOMS[code][index];
@@ -14,6 +15,9 @@
     const grid = [];
     const decor = [];
     const spawns = { enemies: [], boss: null, player: null, door: null, bench: null };
+    const crushers = [];
+    const movers = [];
+    let gate = null;
 
     for (let y = 0; y < height; y += 1) {
       const row = new Array(width).fill(".");
@@ -28,9 +32,17 @@
           row[x] = ".";
         } else if (ch === "L" || ch === "|") {
           decor.push({ x, y, kind: ch });
-        } else if (ch === "d" || ch === "f" || ch === "s") {
+        } else if ("dfshbw".includes(ch) && ch !== "" && ch !== ".") {
           spawns.enemies.push({ x, y, kind: ch });
-        } else if (ch === "#" || ch === "=" || ch === "^") {
+        } else if (ch === "C") {
+          crushers.push({ x, y });
+        } else if (ch === "M") {
+          movers.push({ x, y, axis: "x" });
+        } else if (ch === "V") {
+          movers.push({ x, y, axis: "y" });
+        } else if (ch === "G") {
+          gate = { x, y };
+        } else if (ch === "#" || ch === "=" || HAZARDS.has(ch)) {
           row[x] = ch;
         }
       }
@@ -89,12 +101,58 @@
       };
     }
 
-    const KIND_BY_CHAR = { d: "crawler", f: "flyer", s: "spitter" };
+    const KIND_BY_CHAR = {
+      d: "crawler",
+      f: "flyer",
+      s: "spitter",
+      h: "charger",
+      b: "bomber",
+      w: "weaver",
+    };
     room.enemySpawns = spawns.enemies.map((e) => ({
       kind: KIND_BY_CHAR[e.kind] || e.kind,
       x: (e.x + 0.5) * TILE,
       y: (e.y + 1) * TILE - 1,
     }));
+
+    room.crushers = crushers.map((c) => {
+      let floor = c.y + 1;
+      while (floor < height - 1 && !SOLID.has(grid[floor][c.x])) floor += 1;
+      return {
+        x: (c.x + 0.5) * TILE,
+        w: TILE * 2,
+        h: TILE * 1.4,
+        topY: c.y * TILE,
+        bottomY: floor * TILE,
+        phase: (c.x * 0.37) % 1,
+      };
+    });
+
+    room.movers = movers.map((m) => {
+      const span = m.axis === "x" ? 4 : 3;
+      return {
+        x: (m.x + 1.5) * TILE,
+        y: m.y * TILE,
+        ox: (m.x + 1.5) * TILE,
+        oy: m.y * TILE,
+        w: TILE * 3,
+        h: 10,
+        axis: m.axis,
+        range: TILE * span,
+        speed: 48,
+        t: (m.x * 0.5 + m.y * 0.25) % (Math.PI * 2),
+      };
+    });
+
+    if (gate) {
+      room.gate = {
+        x: (gate.x + 0.5) * TILE,
+        y: (gate.y + 1) * TILE,
+        w: TILE * 0.8,
+        h: TILE * 3,
+        active: false,
+      };
+    }
 
     return room;
   }
@@ -106,11 +164,17 @@
   }
 
   function solidAt(room, tx, ty) {
-    return SOLID.has(tileAt(room, tx, ty));
+    if (SOLID.has(tileAt(room, tx, ty))) return true;
+    // закрытые ворота арены держат и героя, и врагов
+    const gate = room.gate;
+    if (!gate || !gate.active) return false;
+    const px = (tx + 0.5) * TILE;
+    const py = (ty + 0.5) * TILE;
+    return Math.abs(px - gate.x) < gate.w / 2 && Math.abs(py - gate.y) < gate.h / 2;
   }
 
   function hazardAt(room, tx, ty) {
-    return tileAt(room, tx, ty) === HAZARD;
+    return HAZARDS.has(tileAt(room, tx, ty));
   }
 
   function rectSolid(room, x, y, w, h) {

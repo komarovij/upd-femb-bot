@@ -1,0 +1,391 @@
+"""Генератор карт данжей: сетка + хелперы, проверка проходимости, печать в JS.
+
+    python3 tools/levelgen/gen.py            # печатает блок ROOMS и пишет tools/levelgen/rooms.js
+    python3 tools/levelgen/gen.py --write    # сразу вставляет блок в webapp/js/dungeons.js
+
+Проходимость проверяется BFS-ем по стойкам: прыжок героя ~3 вверх и ~5 в сторону,
+односторонние платформы («=») не считаются потолком.
+"""
+import argparse
+import json
+import pathlib
+
+ALLOWED = set(".#=^v~PDBXL|dfshbwCMVG")
+W, H = 48, 18
+SHAFT_W, SHAFT_H = 26, 24
+
+
+class Room:
+    def __init__(self, w=W, h=H, floor_row=15, name=""):
+        self.w, self.h, self.floor_row, self.name = w, h, floor_row, name
+        self.g = [["."] * w for _ in range(h)]
+        for y in range(floor_row, h):
+            for x in range(w):
+                self.g[y][x] = "#"
+        for x in range(w):
+            self.g[0][x] = "#"
+
+    def fill(self, row, x0, x1, ch):
+        for x in range(x0, x1 + 1):
+            self.g[row][x] = ch
+        return self
+
+    def plat(self, row, x0, x1):
+        return self.fill(row, x0, x1, "=")
+
+    def spikes(self, row, x0, x1):
+        return self.fill(row, x0, x1, "^")
+
+    def ceil_spikes(self, row, x0, x1):
+        return self.fill(row, x0, x1, "v")
+
+    def acid(self, x0, x1, depth=2):
+        # яма с разливом: убираем пол и кладём кислоту на дно ямы
+        for y in range(self.floor_row, self.h):
+            for x in range(x0, x1 + 1):
+                self.g[y][x] = "."
+        for x in range(x0, x1 + 1):
+            self.g[self.h - 1][x] = "~"
+        return self
+
+    def pit(self, x0, x1):
+        # бездонная яма: убираем пол до низа комнаты
+        for y in range(self.floor_row, self.h):
+            for x in range(x0, x1 + 1):
+                self.g[y][x] = "."
+        return self
+
+    def put(self, row, col, s):
+        for i, ch in enumerate(s):
+            self.g[row][col + i] = ch
+        return self
+
+    def stand(self, row, col, ch):
+        # ставим существо на поверхность снизу от row
+        self.g[row][col] = ch
+        return self
+
+    def rows(self):
+        out = []
+        for y in range(self.h):
+            line = "".join(self.g[y])
+            bad = set(line) - ALLOWED
+            assert not bad, f"{self.name}: строка {y} содержит {bad}"
+            out.append(line)
+        return out
+
+
+def hall(name, floor_row=15):
+    return Room(W, H, floor_row, name)
+
+
+def shaft(name):
+    room = Room(SHAFT_W, SHAFT_H, SHAFT_H - 3, name)
+    # над выходом — камень: иначе герой улетает в угол под потолок и не находит дверь
+    for y in range(0, 5):
+        for x in range(room.w):
+            room.g[y][x] = "#"
+    return room
+
+
+def shaft_ledges(r, rows=(18, 15, 12, 9, 7)):
+    # лестница у правой стены: шаг 3 тайла, герой берёт прыжком ~3.5
+    for row in rows:
+        r.plat(row, 12, 24)
+
+
+def shaft_door(r, row=6, col=22):
+    r.put(row, col, "D")
+
+
+# ------------------------------------------------------------------ E
+E = []
+r = hall("E0")
+r.put(4, 38, "L").put(7, 16, "====").put(10, 32, "====").put(12, 8, "===")
+r.spikes(15, 18, 20)
+r.put(14, 2, "P").put(14, 44, "D")
+r.stand(14, 12, "d").stand(14, 36, "d")
+E.append(r)
+
+r = hall("E1")
+r.pit(12, 15).pit(24, 27).pit(36, 38)
+r.spikes(15, 16, 17).spikes(15, 28, 29)
+r.plat(12, 11, 16).plat(12, 23, 28).plat(12, 35, 39).plat(9, 30, 34)
+r.put(14, 2, "P").put(14, 45, "D")
+r.stand(11, 13, "d").stand(14, 20, "d").stand(8, 32, "f").put(6, 20, "L")
+E.append(r)
+
+r = shaft("E2")
+r.put(20, 2, "P")
+shaft_ledges(r)
+shaft_door(r)
+r.put(13, 20, "L")
+E.append(r)
+
+r = hall("E3")
+r.plat(12, 10, 16).plat(12, 30, 36).plat(9, 20, 26).put(14, 3, "B").put(14, 40, "G")
+r.put(14, 2, "P").put(14, 45, "D")
+r.stand(14, 8, "d").stand(14, 18, "h").stand(11, 33, "d").put(3, 40, "L")
+E.append(r)
+
+r = hall("E4")
+r.plat(12, 6, 12).plat(12, 34, 40).plat(9, 19, 27)
+r.put(14, 3, "P").put(14, 45, "D").put(8, 4, "X").put(4, 24, "L")
+E.append(r)
+
+# ------------------------------------------------------------------ D
+D = []
+r = hall("D0")
+r.acid(14, 20, 2).acid(30, 36, 2)
+r.plat(13, 13, 20).plat(13, 30, 37).plat(10, 22, 28)
+r.put(14, 2, "P").put(14, 45, "D")
+r.stand(14, 8, "b").stand(12, 17, "b").put(6, 26, "L")
+D.append(r)
+
+r = hall("D1")
+r.acid(18, 24, 2).plat(12, 10, 14).put(14, 2, "P").put(14, 45, "D")
+r.put(12, 19, "MM").plat(12, 17, 22).plat(12, 27, 31)
+r.stand(14, 6, "d").stand(11, 29, "s").stand(8, 36, "f").put(5, 40, "L")
+D.append(r)
+
+r = shaft("D2")
+shaft_ledges(r)
+r.acid(9, 11, 1)
+r.put(5, 20, "VV").put(20, 2, "P")
+shaft_door(r)
+r.put(13, 6, "L")
+D.append(r)
+
+r = hall("D3")
+r.plat(12, 8, 14).plat(12, 30, 36).plat(9, 19, 26).put(14, 3, "B").put(14, 40, "G")
+r.put(14, 2, "P").put(14, 45, "D")
+r.stand(14, 9, "b").stand(14, 20, "d").stand(11, 33, "b").put(3, 42, "L")
+D.append(r)
+
+r = hall("D4")
+r.acid(11, 14, 2).acid(30, 33, 2)
+r.plat(12, 8, 16).plat(12, 31, 39).plat(9, 20, 27)
+r.put(14, 8, "P").put(14, 45, "D").put(8, 4, "X").put(4, 24, "L")
+D.append(r)
+
+# ------------------------------------------------------------------ C
+C = []
+r = hall("C0")
+r.plat(12, 8, 14).plat(12, 30, 36)
+r.ceil_spikes(10, 20, 28)
+r.put(14, 2, "P").put(14, 45, "D")
+r.stand(6, 12, "w").stand(6, 34, "w").stand(14, 24, "d").put(9, 6, "L")
+C.append(r)
+
+r = hall("C1")
+r.pit(18, 22)
+r.plat(12, 6, 10).plat(12, 14, 17).plat(12, 23, 26).plat(12, 30, 34).plat(9, 17, 23)
+r.ceil_spikes(10, 10, 18).ceil_spikes(6, 20, 26)
+r.put(14, 2, "P").put(14, 45, "D")
+r.stand(8, 20, "w").stand(11, 31, "s").stand(14, 40, "h").put(5, 40, "L")
+C.append(r)
+
+r = shaft("C2")
+shaft_ledges(r)
+r.put(5, 12, "VV").put(21, 2, "P")
+shaft_door(r)
+r.put(13, 4, "L")
+C.append(r)
+
+r = hall("C3")
+r.plat(12, 8, 14).plat(12, 30, 36).plat(9, 19, 26).put(14, 3, "B").put(14, 40, "G")
+r.ceil_spikes(6, 18, 28).ceil_spikes(10, 30, 38)
+r.put(14, 2, "P").put(14, 45, "D")
+r.stand(14, 20, "d").stand(11, 33, "w").stand(11, 12, "w").put(3, 42, "L")
+C.append(r)
+
+r = hall("C4")
+r.plat(12, 6, 13).plat(12, 33, 40).plat(9, 19, 27)
+r.ceil_spikes(6, 14, 32)
+r.put(14, 3, "P").put(14, 45, "D").put(8, 4, "X").put(4, 24, "L")
+C.append(r)
+
+# ------------------------------------------------------------------ B
+B = []
+r = hall("B0")
+r.put(1, 12, "CC").put(1, 26, "CC").put(1, 38, "CC")
+r.plat(12, 8, 14).plat(12, 30, 36)
+r.put(14, 2, "P").put(14, 45, "D")
+r.stand(14, 20, "h").stand(14, 34, "d").put(6, 24, "L")
+B.append(r)
+
+r = hall("B1")
+r.put(1, 10, "CC").put(1, 22, "CC").put(1, 34, "CC")
+r.pit(16, 19)
+r.plat(12, 10, 15).plat(12, 24, 29).plat(9, 18, 23)
+r.put(14, 2, "P").put(14, 45, "D")
+r.stand(14, 8, "h").stand(11, 26, "b").stand(14, 36, "h").put(6, 40, "L")
+B.append(r)
+
+r = shaft("B2")
+shaft_ledges(r)
+r.put(21, 2, "P")
+shaft_door(r)
+r.put(13, 5, "L")
+B.append(r)
+
+r = hall("B3")
+r.plat(12, 8, 14).plat(12, 30, 36).plat(9, 19, 26).put(14, 3, "B").put(14, 40, "G")
+r.put(14, 2, "P").put(14, 45, "D")
+r.stand(14, 10, "h").stand(14, 24, "b").stand(11, 33, "d").put(3, 42, "L")
+B.append(r)
+
+r = hall("B4")
+r.plat(12, 6, 13).plat(12, 33, 40).plat(9, 19, 27)
+r.put(1, 24, "CC")
+r.put(14, 3, "P").put(14, 45, "D").put(8, 4, "X").put(4, 24, "L")
+B.append(r)
+
+# ------------------------------------------------------------------ A
+A = []
+r = hall("A0")
+r.pit(22, 25)
+r.plat(12, 8, 14).put(12, 22, "MM").plat(12, 28, 34)
+r.put(14, 2, "P").put(14, 45, "D")
+r.stand(14, 31, "b").stand(8, 31, "w").put(6, 16, "L")
+A.append(r)
+
+r = hall("A1")
+r.acid(12, 17, 2).acid(30, 35, 2)
+r.plat(13, 12, 17).plat(13, 30, 35).plat(10, 20, 27)
+r.ceil_spikes(6, 20, 27)
+r.put(14, 2, "P").put(14, 45, "D")
+r.stand(14, 8, "h").stand(9, 22, "d").put(4, 40, "L")
+A.append(r)
+
+r = shaft("A2")
+shaft_ledges(r)
+r.put(9, 14, "VV").put(21, 2, "P")
+shaft_door(r)
+r.put(13, 4, "L")
+A.append(r)
+
+r = hall("A3")
+r.plat(12, 8, 14).plat(12, 30, 36).plat(9, 19, 26).put(14, 3, "B").put(14, 40, "G")
+r.ceil_spikes(6, 18, 28)
+r.put(14, 2, "P").put(14, 45, "D")
+r.stand(14, 9, "h").stand(14, 21, "b").stand(11, 33, "d").stand(11, 12, "w").put(3, 42, "L")
+A.append(r)
+
+r = hall("A4")
+r.plat(12, 6, 13).plat(12, 33, 40).plat(9, 19, 27)
+r.ceil_spikes(6, 14, 32)
+r.put(14, 3, "P").put(14, 45, "D").put(8, 4, "X").put(4, 24, "L")
+A.append(r)
+
+DUNGEONS = dict(E=E, D=D, C=C, B=B, A=A)
+
+
+def check():
+    problems = []
+    for code, rooms in DUNGEONS.items():
+        for i, r in enumerate(rooms):
+            rows = r.rows()
+            w = max(len(x) for x in rows)
+            txt = "\n".join(rows)
+            for ch in "PD":
+                if txt.count(ch) != 1:
+                    problems.append(f"{code}/{i}: {ch} встречается {txt.count(ch)} раз")
+            if "X" not in txt and i == len(rooms) - 1:
+                problems.append(f"{code}/{i}: нет босса")
+            # существа не должны висеть в воздухе без опоры
+            for y in range(r.h):
+                for x in range(w):
+                    ch = rows[y][x]
+                    if ch in "dfshbwPDB":
+                        below = []
+                        for yy in range(y + 1, r.h):
+                            below.append(rows[yy][x])
+                        if not any(c in "#=" for c in below):
+                            problems.append(f"{code}/{i}: {ch} в ({x},{y}) без опоры под ногами")
+            # высоты уступов: не выше 3 тайлов между опорами
+            # проходимость: от старта до двери и до каждого врага
+            start = None
+            en = []
+            door = None
+            for y in range(r.h):
+                for x in range(w):
+                    ch = rows[y][x]
+                    if ch == "P":
+                        start = (x, y)
+                    elif ch == "D":
+                        door = (x, y)
+                    elif ch in "dfshbw":
+                        en.append(((x, y), ch))
+            # летуны и ткачи сами летят к игроку — путь к ним не проверяем
+            targets = [t for t, c in en if c not in "fw"] + ([door] if door else [])
+            res = reachable(rows, w, r.h, start, targets)
+            for t, ok in res.items():
+                if not ok:
+                    problems.append(f"{code}/{i}: нет пути до {t}")
+            print(f"{code}/{i}: {r.w}x{r.h}, врагов {len(en)}")
+    print("\n".join(problems) if problems else "геометрия ок")
+    return problems
+
+
+def stands(rows, w, h, x, y):
+    if not (0 <= x < w and 1 <= y < h):
+        return False
+    if rows[y][x] in "#=^v~":
+        return False
+    return rows[y + 1][x] in "#=" if y + 1 < h else False
+
+
+def reachable(rows, w, h, start, targets):
+    """Грубая проверка проходимости: прыжок на 3 тайла вверх и 5 в сторону."""
+    from collections import deque
+    seen = {start}
+    q = deque([start])
+    while q:
+        x, y = q.popleft()
+        for dx in range(-5, 6):
+            for dy in range(-3, 7):
+                nx, ny = x + dx, y + dy
+                if (nx, ny) in seen or not stands(rows, w, h, nx, ny):
+                    continue
+                # односторонняя платформа не мешает прыжку снизу, только камень
+                if dy < 0 and (rows[y - 1][x] == "#" or rows[y - 2][x] == "#"):
+                    continue
+                seen.add((nx, ny))
+                q.append((nx, ny))
+    return {t: (t in seen) for t in targets}
+
+
+def fragment():
+    out = []
+    for code in "EDCBA":
+        out.append(f"    {code}: [")
+        for r in DUNGEONS[code]:
+            out.append("      [")
+            for line in r.rows():
+                out.append(f'        "{line}",')
+            out.append("      ],")
+        out.append("    ],")
+    return "\n".join(out)
+
+
+def write_into_bundle(text):
+    bundle = pathlib.Path(__file__).resolve().parents[2] / "webapp" / "js" / "dungeons.js"
+    lines = bundle.read_text().splitlines()
+    start = next(i for i, line in enumerate(lines) if line.strip().startswith("const ROOMS = {"))
+    end = next(i for i in range(start + 1, len(lines)) if lines[i] == "  };")
+    bundle.write_text("\n".join(lines[:start + 1] + text.splitlines() + lines[end:]) + "\n")
+    print(f"dungeons.js обновлён: строки {start + 1}..{end}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--write", action="store_true", help="вставить блок ROOMS в dungeons.js")
+    args = parser.parse_args()
+    check()
+    text = fragment()
+    here = pathlib.Path(__file__).resolve().parent / "rooms.js"
+    here.write_text(text + "\n")
+    print(f"rooms.js готов: {len(text.splitlines())} строк")
+    if args.write:
+        write_into_bundle(text)

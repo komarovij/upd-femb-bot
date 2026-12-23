@@ -1,7 +1,7 @@
 {
   "mode": "trace",
   "tag": "portrait",
-  "startedAt": "2026-12-23T21:17:55.769Z",
+  "startedAt": "2026-12-23T22:20:19.722Z",
   "viewport": "390×844",
   "errors": [],
   "notes": [
@@ -15,315 +15,831 @@
     "first": []
   },
   "perf": {
-    "frames": 352,
-    "avgMs": 0.147,
-    "p95Ms": 0.6,
-    "maxMs": 12.4
+    "frames": 474,
+    "avgMs": 0.051,
+    "p95Ms": 0.3,
+    "maxMs": 2.4
   },
   "ok": true,
   "trace": [
     {
       "f": 0,
       "x": 60,
-      "y": 248,
+      "y": 344,
       "vx": 18,
       "vy": 26,
       "g": false,
       "hp": 7,
       "room": 0,
       "acts": "right+attack",
-      "still": 1
+      "still": 1,
+      "en": [
+        [
+          491,
+          349,
+          "charger"
+        ],
+        [
+          827,
+          352,
+          "crawler"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
     },
     {
       "f": 15,
-      "x": 93,
-      "y": 248,
-      "vx": 158,
+      "x": 94,
+      "y": 344,
+      "vx": 164,
       "vy": 0,
       "g": false,
       "hp": 7,
       "room": 0,
       "acts": "right",
-      "still": 0
+      "still": 0,
+      "en": [
+        [
+          480,
+          350,
+          "charger"
+        ],
+        [
+          815,
+          353,
+          "crawler"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
     },
     {
       "f": 30,
-      "x": 132,
-      "y": 229,
-      "vx": 158,
-      "vy": -176,
-      "g": false,
-      "hp": 7,
-      "room": 0,
-      "acts": "right+jump",
-      "still": 1
-    },
-    {
-      "f": 45,
-      "x": 172,
-      "y": 207,
-      "vx": 158,
-      "vy": 82,
-      "g": false,
-      "hp": 7,
-      "room": 0,
-      "acts": "right+down",
-      "still": 0
-    },
-    {
-      "f": 60,
-      "x": 211,
-      "y": 249,
-      "vx": 158,
-      "vy": 0,
-      "g": false,
-      "hp": 7,
-      "room": 0,
-      "acts": "right",
-      "still": 1
-    },
-    {
-      "f": 75,
-      "x": 218,
-      "y": 249,
-      "vx": 128,
+      "x": 135,
+      "y": 344,
+      "vx": 164,
       "vy": 0,
       "g": true,
       "hp": 7,
       "room": 0,
       "acts": "right",
-      "still": 13
+      "still": 0,
+      "en": [
+        [
+          468,
+          350,
+          "charger"
+        ],
+        [
+          803,
+          353,
+          "crawler"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 45,
+      "x": 176,
+      "y": 345,
+      "vx": 164,
+      "vy": 0,
+      "g": false,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          456,
+          350,
+          "charger"
+        ],
+        [
+          791,
+          353,
+          "crawler"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 60,
+      "x": 217,
+      "y": 345,
+      "vx": 164,
+      "vy": 0,
+      "g": true,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          445,
+          350,
+          "charger"
+        ],
+        [
+          778,
+          353,
+          "crawler"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 75,
+      "x": 258,
+      "y": 344,
+      "vx": 164,
+      "vy": 0,
+      "g": true,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          445,
+          350,
+          "charger"
+        ],
+        [
+          766,
+          353,
+          "crawler"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
     },
     {
       "f": 90,
-      "x": 229,
-      "y": 249,
+      "x": 299,
+      "y": 345,
+      "vx": 164,
+      "vy": 0,
+      "g": false,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          434,
+          349,
+          "charger"
+        ],
+        [
+          754,
+          352,
+          "crawler"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 105,
+      "x": 340,
+      "y": 345,
+      "vx": 164,
+      "vy": 0,
+      "g": true,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          392,
+          349,
+          "charger"
+        ],
+        [
+          742,
+          352,
+          "crawler"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 120,
+      "x": 351,
+      "y": 345,
       "vx": 75,
       "vy": 26,
       "g": false,
       "hp": 7,
       "room": 0,
       "acts": "right",
-      "still": 11
-    },
-    {
-      "f": 105,
-      "x": 266,
-      "y": 249,
-      "vx": -130,
-      "vy": 0,
-      "g": false,
-      "hp": 7,
-      "room": 0,
-      "acts": "right",
-      "still": 1
-    },
-    {
-      "f": 120,
-      "x": 274,
-      "y": 249,
-      "vx": 158,
-      "vy": 0,
-      "g": true,
-      "hp": 7,
-      "room": 0,
-      "acts": "right",
-      "still": 0
+      "still": 11,
+      "en": [
+        [
+          373,
+          349,
+          "charger"
+        ],
+        [
+          730,
+          352,
+          "crawler"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
     },
     {
       "f": 135,
-      "x": 313,
-      "y": 249,
-      "vx": 158,
-      "vy": 26,
+      "x": 364,
+      "y": 345,
+      "vx": 15,
+      "vy": 0,
       "g": false,
       "hp": 7,
       "room": 0,
       "acts": "right",
-      "still": 1
+      "still": 7,
+      "en": [
+        [
+          369,
+          349,
+          "charger"
+        ],
+        [
+          717,
+          352,
+          "crawler"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
     },
     {
       "f": 150,
-      "x": 353,
-      "y": 249,
-      "vx": 158,
+      "x": 397,
+      "y": 345,
+      "vx": 164,
       "vy": 0,
-      "g": false,
+      "g": true,
       "hp": 7,
       "room": 0,
       "acts": "right",
-      "still": 0
+      "still": 0,
+      "en": [
+        [
+          357,
+          349,
+          "charger"
+        ],
+        [
+          705,
+          352,
+          "crawler"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
     },
     {
       "f": 165,
-      "x": 392,
-      "y": 207,
-      "vx": 158,
-      "vy": -100,
+      "x": 438,
+      "y": 345,
+      "vx": 164,
+      "vy": 26,
       "g": false,
       "hp": 7,
       "room": 0,
-      "acts": "right+jump",
-      "still": 1
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          345,
+          350,
+          "charger"
+        ],
+        [
+          693,
+          353,
+          "crawler"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
     },
     {
       "f": 180,
-      "x": 432,
-      "y": 234,
-      "vx": 158,
-      "vy": 290,
+      "x": 479,
+      "y": 344,
+      "vx": 164,
+      "vy": 0,
       "g": false,
       "hp": 7,
       "room": 0,
       "acts": "right",
-      "still": 0
+      "still": 0,
+      "en": [
+        [
+          334,
+          350,
+          "charger"
+        ],
+        [
+          681,
+          353,
+          "crawler"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
     },
     {
       "f": 195,
-      "x": 471,
-      "y": 249,
-      "vx": 158,
-      "vy": 26,
-      "g": false,
+      "x": 520,
+      "y": 345,
+      "vx": 164,
+      "vy": 0,
+      "g": true,
       "hp": 7,
       "room": 0,
       "acts": "right+attack",
-      "still": 1
+      "still": 0,
+      "en": [
+        [
+          331,
+          350,
+          "charger"
+        ],
+        [
+          669,
+          353,
+          "crawler"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
     },
     {
       "f": 210,
-      "x": 511,
-      "y": 248,
-      "vx": 158,
-      "vy": 0,
-      "g": false,
-      "hp": 7,
-      "room": 0,
-      "acts": "right",
-      "still": 0
-    },
-    {
-      "f": 225,
-      "x": 550,
-      "y": 248,
-      "vx": 158,
-      "vy": 0,
-      "g": true,
-      "hp": 7,
-      "room": 0,
-      "acts": "right",
-      "still": 1
-    },
-    {
-      "f": 240,
-      "x": 590,
-      "y": 249,
-      "vx": 158,
+      "x": 561,
+      "y": 345,
+      "vx": 164,
       "vy": 26,
       "g": false,
       "hp": 7,
       "room": 0,
       "acts": "right",
-      "still": 0
+      "still": 0,
+      "en": [
+        [
+          331,
+          350,
+          "charger"
+        ],
+        [
+          657,
+          353,
+          "crawler"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 225,
+      "x": 602,
+      "y": 344,
+      "vx": 164,
+      "vy": 0,
+      "g": false,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          373,
+          350,
+          "charger"
+        ],
+        [
+          644,
+          353,
+          "crawler"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 240,
+      "x": 624,
+      "y": 344,
+      "vx": -27,
+      "vy": 0,
+      "g": true,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 5,
+      "en": [
+        [
+          404,
+          350,
+          "charger"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
     },
     {
       "f": 255,
-      "x": 629,
-      "y": 248,
-      "vx": 158,
-      "vy": 0,
+      "x": 652,
+      "y": 345,
+      "vx": 164,
+      "vy": 26,
       "g": false,
       "hp": 7,
       "room": 0,
       "acts": "right",
-      "still": 1
+      "still": 0,
+      "en": [
+        [
+          405,
+          350,
+          "charger"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
     },
     {
       "f": 270,
-      "x": 669,
-      "y": 248,
-      "vx": 158,
+      "x": 693,
+      "y": 344,
+      "vx": 164,
       "vy": 0,
-      "g": true,
+      "g": false,
       "hp": 7,
       "room": 0,
       "acts": "right",
-      "still": 0
+      "still": 0,
+      "en": [
+        [
+          417,
+          350,
+          "charger"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
     },
     {
       "f": 285,
-      "x": 708,
-      "y": 204,
-      "vx": 158,
-      "vy": -48,
-      "g": false,
+      "x": 734,
+      "y": 344,
+      "vx": 164,
+      "vy": 0,
+      "g": true,
       "hp": 7,
       "room": 0,
-      "acts": "right+jump",
-      "still": 1
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          428,
+          350,
+          "charger"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
     },
     {
       "f": 300,
-      "x": 748,
-      "y": 244,
-      "vx": 158,
-      "vy": 342,
+      "x": 775,
+      "y": 345,
+      "vx": 164,
+      "vy": 26,
       "g": false,
       "hp": 7,
       "room": 0,
       "acts": "right",
-      "still": 0
+      "still": 0,
+      "en": [
+        [
+          440,
+          350,
+          "charger"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
     },
     {
       "f": 315,
-      "x": 787,
-      "y": 248,
-      "vx": 158,
+      "x": 816,
+      "y": 344,
+      "vx": 164,
       "vy": 0,
       "g": false,
       "hp": 7,
       "room": 0,
       "acts": "right",
-      "still": 1
+      "still": 0,
+      "en": [
+        [
+          452,
+          349,
+          "charger"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
     },
     {
       "f": 330,
-      "x": 827,
-      "y": 248,
-      "vx": 158,
+      "x": 857,
+      "y": 344,
+      "vx": 164,
       "vy": 0,
       "g": true,
       "hp": 7,
       "room": 0,
       "acts": "right",
-      "still": 0
+      "still": 0,
+      "en": [
+        [
+          463,
+          349,
+          "charger"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
     },
     {
       "f": 345,
-      "x": 866,
-      "y": 249,
-      "vx": 158,
+      "x": 893,
+      "y": 345,
+      "vx": 62,
+      "vy": 0,
+      "g": false,
+      "hp": 7,
+      "room": 0,
+      "acts": "left",
+      "still": 0,
+      "en": [
+        [
+          475,
+          349,
+          "charger"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 360,
+      "x": 875,
+      "y": 344,
+      "vx": -76,
       "vy": 0,
       "g": false,
       "hp": 7,
       "room": 0,
       "acts": "right",
-      "still": 1
+      "still": 15,
+      "en": [
+        [
+          487,
+          349,
+          "charger"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
     },
     {
-      "f": 351,
-      "x": 60,
-      "y": 248,
-      "vx": 0,
+      "f": 375,
+      "x": 893,
+      "y": 344,
+      "vx": 164,
       "vy": 0,
       "g": true,
       "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 30,
+      "en": [
+        [
+          498,
+          350,
+          "charger"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 390,
+      "x": 916,
+      "y": 345,
+      "vx": -41,
+      "vy": 0,
+      "g": false,
+      "hp": 7,
+      "room": 0,
+      "acts": "left",
+      "still": 5,
+      "en": [
+        [
+          510,
+          350,
+          "charger"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 405,
+      "x": 896,
+      "y": 345,
+      "vx": 19,
+      "vy": 0,
+      "g": true,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 20,
+      "en": [
+        [
+          522,
+          350,
+          "charger"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 420,
+      "x": 930,
+      "y": 344,
+      "vx": 164,
+      "vy": 0,
+      "g": true,
+      "hp": 7,
+      "room": 0,
+      "acts": "right+attack",
+      "still": 0,
+      "en": [
+        [
+          533,
+          350,
+          "charger"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 435,
+      "x": 971,
+      "y": 345,
+      "vx": 164,
+      "vy": 0,
+      "g": false,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          545,
+          349,
+          "charger"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 450,
+      "x": 1012,
+      "y": 345,
+      "vx": 164,
+      "vy": 0,
+      "g": true,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          557,
+          350,
+          "charger"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 465,
+      "x": 1053,
+      "y": 345,
+      "vx": 164,
+      "vy": 26,
+      "g": false,
+      "hp": 7,
+      "room": 0,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          568,
+          350,
+          "charger"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 0
+    },
+    {
+      "f": 473,
+      "x": 60,
+      "y": 344,
+      "vx": 0,
+      "vy": 0,
+      "g": false,
+      "hp": 7,
       "room": 1,
       "acts": "right",
-      "still": 2
+      "still": 1,
+      "en": [
+        [
+          636,
+          279,
+          "bomber"
+        ],
+        [
+          204,
+          349,
+          "charger"
+        ],
+        [
+          876,
+          349,
+          "charger"
+        ]
+      ],
+      "clear": true,
+      "boss": null,
+      "ri": 1
     }
   ],
   "failures": [],
-  "finishedAt": "2026-12-23T21:17:56.206Z",
-  "durationMs": 437
+  "finishedAt": "2026-12-23T22:20:20.062Z",
+  "durationMs": 340
 }

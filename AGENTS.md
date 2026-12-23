@@ -16,7 +16,10 @@ Telegram Mini App dungeon crawler (`webapp/`) served by the FastAPI app in `api/
 
 ## Conventions
 
-- Rooms are arrays of equal-width strings, 40x14: `#` rock, `=` platform, `^` spikes, `d`/`f`/`s` enemy spawns, `P` player spawn, `D` door, `X` boss spawn, `B` bench, `|` column, `L` lantern. Floors sit on rows 11-13, so anything at row 10 stands on the ground; pits are floor columns left empty (falling out of the room costs a mask and respawns at the last safe tile).
+- Rooms are arrays of equal-width strings: halls 48x18 (floor rows 15-17), shafts 26x24 (floor rows 21-23). Legend: `#` rock, `=` one-way platform, `^` floor spikes, `v` ceiling spikes, `~` liquid, `C` crusher (two per 2-char marker), `M`/`V` moving platform, `P` player spawn, `D` door, `X` boss spawn, `B` bench, `G` arena gate, `|` column, `L` lantern, `d` crawler, `f` flyer, `s` spitter, `h` charger, `b` bomber, `w` weaver.
+- Maps are generated, not hand-edited: `python3 tools/levelgen/gen.py --write` rebuilds the `ROOMS` block in `webapp/js/dungeons.js` and validates reachability (BFS over standable tiles, jump ~3 up / 5 across, `=` never counts as a ceiling). Edit `tools/levelgen/gen.py`, not the strings.
+- Rooms with a `G` gate lock their door until every enemy is dead (`state.arenaCleared`); all other rooms keep the door open so traversal can't soft-lock.
+- Camera scale is `w / 300` in portrait and `max(w / 480, h / 300)` in landscape, so a hall shows ~12-16 tiles across.
 - Room canvas is cached per `(dungeon, code, index)`; mutate visuals inside the cache builder, not per frame.
 - No build step and no bundler: plain ES2020 scripts, `node --check` each file after edits.
 - `window.__dbg` (`state`, `game`, `camera`, `startRun`, `loadRoom`, `finishRun`, `togglePause`, `respawn`, `killPlayer`, `input`, `step`, `draw`) exists for automated scene tests: `step(n)` прокручивает n кадров логики без отрисовки, `draw()` рисует один кадр, `game` — тот же объект, что получает `Player.damage`.
@@ -48,8 +51,11 @@ python3 tools/selftest/run.py --modes trace --code B --room 3 --trace-frames 200
 - `server.py` подделывает `Telegram.WebApp` и `/api/dungeon/state`, отдаёт `webapp/`, принимает отчёт на `/result` и кадры на `/shot`.
 - `harness.js` — `window.__H`: `step`, `hold/release`, `startDungeon`, `shot`, `finish`; валит прогон при ошибке JS.
 - `checks.js` — инварианты кадра (`window.__CHECKS`): конечность чисел, границы комнаты, центр в камне, камера, hp/скорости в диапазоне; первое нарушение каждого вида попадает в отчёт.
-- `bot.js` — политика: прыжки через ямы и шипы (сканирует все ряды тела), воздушный рывок, атака/заклинание, фокус-хил, погоня за живым боссом и выход к двери после смерти босса, возврат в комнату при застревании.
+- `bot.js` — политика: прыжки через ямы и шипы (сканирует все ряды тела), лазание по односторонним платформам к цели (`climbStep` выбирает уступ в сторону цели), уклонение от снарядов/телеграфов/прессов, добивание врагов в арене с воротами, погоня за живым боссом и выход к двери после его смерти, возврат в комнату при застревании.
+- Дверь считается достигнутой только по высоте (`|y - (door.y - 20)| < 46`) и на земле: иначе бот вставал под дверью в шахте и не поднимался.
 - `run.py` поднимает сервер и браузер (свой `--user-data-dir` на прогон), ждёт отчёт, повторяет упавший сценарий, собирает `REPORT.md` и `report.html`.
+
+Сценарий `play` теперь валит прогон, если данж не закрыт (раньше таймаут комнаты молча считался «ok»).
 
 Текущий прогон: все пять данжей (E, D, C, B, A) закрываются, 0 смертей, 0 ошибок JS, 0 нарушений инвариантов на портрете и ландшафте; отчёты — `tools/selftest/REPORT.md`, `report.html`, кадры — `tools/selftest/shots/<tag>/`.
 

@@ -1,0 +1,134 @@
+{
+  "mode": "play",
+  "tag": "quick",
+  "startedAt": "2026-12-23T22:19:31.432Z",
+  "viewport": "1440×900",
+  "errors": [],
+  "notes": [
+    "режим play",
+    "E: комната 0",
+    "E: комната 1",
+    "E: комната 2",
+    "E: комната 3",
+    "E: комната 4 (босс)"
+  ],
+  "shots": [
+    "E-0-start",
+    "E-1-start",
+    "E-2-start",
+    "E-3-start",
+    "E-4-start",
+    "E-4-phase2",
+    "E-victory"
+  ],
+  "dungeons": [
+    {
+      "code": "E",
+      "name": "Тренировочный двор",
+      "hero": "Новобранец",
+      "boss": "Спящий страж",
+      "roomsTotal": 5,
+      "rooms": [
+        {
+          "room": 0,
+          "boss": false,
+          "outcome": "cleared",
+          "frames": 370,
+          "hpStart": 6,
+          "hpEnd": 6,
+          "kills": 2,
+          "deaths": 0,
+          "retries": 0,
+          "maxX": 1049,
+          "bossHp": null,
+          "patterns": []
+        },
+        {
+          "room": 1,
+          "boss": false,
+          "outcome": "cleared",
+          "frames": 991,
+          "hpStart": 6,
+          "hpEnd": 6,
+          "kills": 3,
+          "deaths": 0,
+          "retries": 1,
+          "maxX": 1121,
+          "bossHp": null,
+          "patterns": []
+        },
+        {
+          "room": 2,
+          "boss": false,
+          "outcome": "cleared",
+          "frames": 262,
+          "hpStart": 6,
+          "hpEnd": 6,
+          "kills": 0,
+          "deaths": 0,
+          "retries": 0,
+          "maxX": 593,
+          "bossHp": null,
+          "patterns": []
+        },
+        {
+          "room": 3,
+          "boss": false,
+          "outcome": "cleared",
+          "frames": 454,
+          "hpStart": 6,
+          "hpEnd": 6,
+          "kills": 3,
+          "deaths": 0,
+          "retries": 0,
+          "maxX": 1072,
+          "bossHp": 91,
+          "patterns": []
+        },
+        {
+          "room": 4,
+          "boss": true,
+          "outcome": "finished",
+          "frames": 627,
+          "hpStart": 6,
+          "hpEnd": 6,
+          "kills": 0,
+          "deaths": 0,
+          "retries": 0,
+          "maxX": 1075,
+          "bossHp": 91,
+          "patterns": [
+            "slam",
+            "charge"
+          ],
+          "bossDown": true
+        }
+      ],
+      "roomsReached": 5,
+      "outcome": "finished",
+      "deaths": 0,
+      "frames": 2704,
+      "simSeconds": 45,
+      "playerHp": 6,
+      "bossHpEnd": null,
+      "resultScreen": true,
+      "finished": true,
+      "pass": 1
+    }
+  ],
+  "checks": {
+    "total": 0,
+    "byKind": {},
+    "first": []
+  },
+  "perf": {
+    "frames": 2704,
+    "avgMs": 0.037,
+    "p95Ms": 0.2,
+    "maxMs": 2.3
+  },
+  "ok": true,
+  "failures": [],
+  "finishedAt": "2026-12-23T22:19:32.208Z",
+  "durationMs": 776
+}

@@ -1,7 +1,7 @@
 {
   "mode": "mechanics",
   "tag": "portrait",
-  "startedAt": "2026-12-23T21:17:40.499Z",
+  "startedAt": "2026-12-23T22:19:57.456Z",
   "viewport": "390×844",
   "errors": [],
   "notes": [
@@ -40,10 +40,10 @@
     "first": []
   },
   "perf": {
-    "frames": 913,
-    "avgMs": 0.089,
-    "p95Ms": 0.2,
-    "maxMs": 8.6
+    "frames": 995,
+    "avgMs": 0.06,
+    "p95Ms": 0.1,
+    "maxMs": 7.1
   },
   "ok": true,
   "failures": [],
@@ -61,17 +61,17 @@
     {
       "name": "шипы снимают маску",
       "ok": true,
-      "detail": "hp 3/4"
+      "detail": "hp 5/6"
     },
     {
       "name": "после шипов герой на опоре",
       "ok": true,
-      "detail": "y=249"
+      "detail": "y=345"
     },
     {
       "name": "из ямы возвращает на пол",
       "ok": true,
-      "detail": "y=249"
+      "detail": "y=201"
     },
     {
       "name": "герой не застрял в камне",
@@ -91,12 +91,12 @@
     {
       "name": "босс переходит во вторую фазу",
       "ok": true,
-      "detail": "hp=0"
+      "detail": "hp=40"
     },
     {
       "name": "герой бьёт босса",
       "ok": true,
-      "detail": "dealt=55"
+      "detail": "dealt=15"
     },
     {
       "name": "рывок запускает кулдаун",
@@ -136,7 +136,7 @@
     {
       "name": "двойной прыжок поднимает выше",
       "ok": true,
-      "detail": "один 218, два 193"
+      "detail": "один 264, два 198"
     },
     {
       "name": "фокус лечит",
@@ -171,9 +171,9 @@
     {
       "name": "канвас размечен под вьюпорт",
       "ok": true,
-      "detail": "canvas 350×757, view 350×757"
+      "detail": "canvas 600×1298, view 600×1298"
     }
   ],
-  "finishedAt": "2026-12-23T21:17:43.080Z",
-  "durationMs": 2581
+  "finishedAt": "2026-12-23T22:19:59.668Z",
+  "durationMs": 2211
 }

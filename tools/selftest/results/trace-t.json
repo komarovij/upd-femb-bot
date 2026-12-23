@@ -1,0 +1,2030 @@
+{
+  "mode": "trace",
+  "tag": "t",
+  "startedAt": "2026-12-23T22:05:32.047Z",
+  "viewport": "1440×900",
+  "errors": [],
+  "notes": [
+    "режим trace"
+  ],
+  "shots": [],
+  "dungeons": [],
+  "checks": {
+    "total": 0,
+    "byKind": {},
+    "first": []
+  },
+  "perf": {
+    "frames": 1200,
+    "avgMs": 0.045,
+    "p95Ms": 0.3,
+    "maxMs": 2.4
+  },
+  "ok": true,
+  "trace": [
+    {
+      "f": 0,
+      "x": 60,
+      "y": 344,
+      "vx": 18,
+      "vy": 26,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right+attack",
+      "still": 1,
+      "en": [
+        [
+          564,
+          206,
+          "spitter"
+        ],
+        [
+          803,
+          280,
+          "crawler"
+        ],
+        [
+          203,
+          352,
+          "crawler"
+        ],
+        [
+          443,
+          349,
+          "charger"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 15,
+      "x": 95,
+      "y": 344,
+      "vx": 176,
+      "vy": 0,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          803,
+          281,
+          "crawler"
+        ],
+        [
+          193,
+          353,
+          "crawler"
+        ],
+        [
+          433,
+          350,
+          "charger"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 30,
+      "x": 139,
+      "y": 344,
+      "vx": 176,
+      "vy": 0,
+      "g": true,
+      "hp": 6,
+      "room": 3,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          802,
+          281,
+          "crawler"
+        ],
+        [
+          183,
+          353,
+          "crawler"
+        ],
+        [
+          424,
+          350,
+          "charger"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 45,
+      "x": 163,
+      "y": 345,
+      "vx": -27,
+      "vy": 0,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right",
+      "still": 5,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          803,
+          281,
+          "crawler"
+        ],
+        [
+          172,
+          353,
+          "crawler"
+        ],
+        [
+          414,
+          350,
+          "charger"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 60,
+      "x": 191,
+      "y": 345,
+      "vx": 159,
+      "vy": 0,
+      "g": true,
+      "hp": 6,
+      "room": 3,
+      "acts": "left",
+      "still": 0,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          802,
+          281,
+          "crawler"
+        ],
+        [
+          174,
+          353,
+          "crawler"
+        ],
+        [
+          407,
+          350,
+          "charger"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 75,
+      "x": 231,
+      "y": 344,
+      "vx": 176,
+      "vy": 0,
+      "g": true,
+      "hp": 6,
+      "room": 3,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          803,
+          281,
+          "crawler"
+        ],
+        [
+          407,
+          350,
+          "charger"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 90,
+      "x": 275,
+      "y": 345,
+      "vx": 176,
+      "vy": 0,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          802,
+          281,
+          "crawler"
+        ],
+        [
+          388,
+          349,
+          "charger"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 105,
+      "x": 319,
+      "y": 345,
+      "vx": 176,
+      "vy": 0,
+      "g": true,
+      "hp": 6,
+      "room": 3,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          803,
+          281,
+          "crawler"
+        ],
+        [
+          352,
+          349,
+          "charger"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 120,
+      "x": 327,
+      "y": 295,
+      "vx": 0,
+      "vy": -448,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right+jump+attack",
+      "still": 9,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          802,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 135,
+      "x": 357,
+      "y": 235,
+      "vx": 176,
+      "vy": -58,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          803,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 150,
+      "x": 427,
+      "y": 237,
+      "vx": 176,
+      "vy": 0,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          802,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 165,
+      "x": 472,
+      "y": 282,
+      "vx": 176,
+      "vy": 364,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          803,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 180,
+      "x": 501,
+      "y": 344,
+      "vx": -4,
+      "vy": 26,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "left",
+      "still": 4,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          802,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 195,
+      "x": 468,
+      "y": 344,
+      "vx": -176,
+      "vy": 0,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "left+attack",
+      "still": 19,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          803,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 210,
+      "x": 424,
+      "y": 329,
+      "vx": -176,
+      "vy": -463,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "left+jump",
+      "still": 34,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          802,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 225,
+      "x": 353,
+      "y": 309,
+      "vx": -88,
+      "vy": 26,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right+jump",
+      "still": 49,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          803,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 240,
+      "x": 363,
+      "y": 322,
+      "vx": 97,
+      "vy": -437,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right+jump",
+      "still": 64,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          802,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 255,
+      "x": 404,
+      "y": 241,
+      "vx": 176,
+      "vy": -162,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right+jump",
+      "still": 79,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          803,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 270,
+      "x": 464,
+      "y": 237,
+      "vx": 176,
+      "vy": 0,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right",
+      "still": 94,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          802,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 285,
+      "x": 519,
+      "y": 260,
+      "vx": 176,
+      "vy": 260,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right+up",
+      "still": 0,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          803,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 300,
+      "x": 558,
+      "y": 345,
+      "vx": 81,
+      "vy": 0,
+      "g": true,
+      "hp": 6,
+      "room": 3,
+      "acts": "left",
+      "still": 1,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          802,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 315,
+      "x": 538,
+      "y": 345,
+      "vx": -176,
+      "vy": 26,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "left",
+      "still": 14,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          803,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 330,
+      "x": 494,
+      "y": 344,
+      "vx": -176,
+      "vy": 0,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "left",
+      "still": 29,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          802,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 345,
+      "x": 450,
+      "y": 344,
+      "vx": -176,
+      "vy": 0,
+      "g": true,
+      "hp": 6,
+      "room": 3,
+      "acts": "left+attack",
+      "still": 44,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          803,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 360,
+      "x": 388,
+      "y": 344,
+      "vx": -176,
+      "vy": 0,
+      "g": true,
+      "hp": 6,
+      "room": 3,
+      "acts": "right+jump",
+      "still": 59,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          802,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 375,
+      "x": 369,
+      "y": 288,
+      "vx": 102,
+      "vy": -422,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right+jump",
+      "still": 74,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          803,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 390,
+      "x": 411,
+      "y": 234,
+      "vx": 176,
+      "vy": -32,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right",
+      "still": 89,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          802,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 405,
+      "x": 483,
+      "y": 237,
+      "vx": 106,
+      "vy": 0,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right",
+      "still": 104,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          803,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 420,
+      "x": 525,
+      "y": 289,
+      "vx": 176,
+      "vy": 390,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right+attack+up",
+      "still": 119,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          802,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 435,
+      "x": 551,
+      "y": 344,
+      "vx": -21,
+      "vy": 0,
+      "g": true,
+      "hp": 6,
+      "room": 3,
+      "acts": "left",
+      "still": 134,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          803,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 450,
+      "x": 515,
+      "y": 344,
+      "vx": -176,
+      "vy": 26,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "left",
+      "still": 149,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          802,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 465,
+      "x": 471,
+      "y": 344,
+      "vx": -176,
+      "vy": 0,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "left",
+      "still": 164,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          803,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 480,
+      "x": 427,
+      "y": 344,
+      "vx": -176,
+      "vy": 0,
+      "g": true,
+      "hp": 6,
+      "room": 3,
+      "acts": "left",
+      "still": 179,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          802,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 495,
+      "x": 360,
+      "y": 339,
+      "vx": -53,
+      "vy": 78,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right+jump+attack",
+      "still": 194,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          803,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 510,
+      "x": 363,
+      "y": 281,
+      "vx": 84,
+      "vy": -396,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right+jump",
+      "still": 209,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          802,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 525,
+      "x": 404,
+      "y": 234,
+      "vx": 176,
+      "vy": -6,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right",
+      "still": 224,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          803,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 540,
+      "x": 476,
+      "y": 237,
+      "vx": 123,
+      "vy": 26,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right",
+      "still": 239,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          802,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 555,
+      "x": 518,
+      "y": 295,
+      "vx": 176,
+      "vy": 416,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right+up",
+      "still": 254,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          803,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 570,
+      "x": 537,
+      "y": 345,
+      "vx": -64,
+      "vy": 26,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "left",
+      "still": 269,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          802,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 585,
+      "x": 497,
+      "y": 344,
+      "vx": -176,
+      "vy": 0,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "left",
+      "still": 284,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          803,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 600,
+      "x": 453,
+      "y": 344,
+      "vx": -176,
+      "vy": 0,
+      "g": true,
+      "hp": 6,
+      "room": 3,
+      "acts": "left",
+      "still": 299,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          802,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 615,
+      "x": 391,
+      "y": 344,
+      "vx": -176,
+      "vy": 0,
+      "g": true,
+      "hp": 6,
+      "room": 3,
+      "acts": "right+jump",
+      "still": 314,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          803,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 630,
+      "x": 371,
+      "y": 288,
+      "vx": 102,
+      "vy": -422,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right+jump",
+      "still": 329,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          802,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 645,
+      "x": 413,
+      "y": 234,
+      "vx": 176,
+      "vy": -32,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right",
+      "still": 344,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          803,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 660,
+      "x": 486,
+      "y": 236,
+      "vx": 106,
+      "vy": 0,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right",
+      "still": 359,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          802,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 675,
+      "x": 528,
+      "y": 288,
+      "vx": 176,
+      "vy": 390,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right+up",
+      "still": 374,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          803,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 690,
+      "x": 554,
+      "y": 344,
+      "vx": -21,
+      "vy": 0,
+      "g": true,
+      "hp": 6,
+      "room": 3,
+      "acts": "left",
+      "still": 389,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          802,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 705,
+      "x": 518,
+      "y": 345,
+      "vx": -176,
+      "vy": 0,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "left",
+      "still": 404,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          803,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 720,
+      "x": 474,
+      "y": 345,
+      "vx": -176,
+      "vy": 0,
+      "g": true,
+      "hp": 6,
+      "room": 3,
+      "acts": "left",
+      "still": 419,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          802,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 735,
+      "x": 430,
+      "y": 344,
+      "vx": -176,
+      "vy": 0,
+      "g": true,
+      "hp": 6,
+      "room": 3,
+      "acts": "left",
+      "still": 434,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          803,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 750,
+      "x": 363,
+      "y": 338,
+      "vx": -53,
+      "vy": 78,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right+jump",
+      "still": 449,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          802,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 765,
+      "x": 386,
+      "y": 281,
+      "vx": 176,
+      "vy": -396,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right+jump",
+      "still": 464,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          803,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 780,
+      "x": 430,
+      "y": 234,
+      "vx": 176,
+      "vy": -6,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right",
+      "still": 479,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          802,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 795,
+      "x": 501,
+      "y": 237,
+      "vx": 123,
+      "vy": 26,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right+attack",
+      "still": 494,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          803,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 810,
+      "x": 544,
+      "y": 295,
+      "vx": 176,
+      "vy": 416,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right+up",
+      "still": 509,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          802,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 825,
+      "x": 566,
+      "y": 345,
+      "vx": -46,
+      "vy": 26,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "left",
+      "still": 5,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          803,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 840,
+      "x": 528,
+      "y": 344,
+      "vx": -176,
+      "vy": 0,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "left",
+      "still": 20,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          802,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 855,
+      "x": 484,
+      "y": 344,
+      "vx": -176,
+      "vy": 0,
+      "g": true,
+      "hp": 6,
+      "room": 3,
+      "acts": "left",
+      "still": 35,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          803,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 870,
+      "x": 422,
+      "y": 344,
+      "vx": -176,
+      "vy": 0,
+      "g": true,
+      "hp": 6,
+      "room": 3,
+      "acts": "left+jump",
+      "still": 50,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          802,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 885,
+      "x": 402,
+      "y": 288,
+      "vx": 102,
+      "vy": -422,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right+jump",
+      "still": 65,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          803,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 900,
+      "x": 444,
+      "y": 234,
+      "vx": 176,
+      "vy": -32,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right",
+      "still": 80,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          802,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 915,
+      "x": 516,
+      "y": 236,
+      "vx": 106,
+      "vy": 0,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right",
+      "still": 95,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          803,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 930,
+      "x": 559,
+      "y": 288,
+      "vx": 176,
+      "vy": 390,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right+up",
+      "still": 110,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          802,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 945,
+      "x": 602,
+      "y": 344,
+      "vx": 176,
+      "vy": 0,
+      "g": true,
+      "hp": 6,
+      "room": 3,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          803,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 960,
+      "x": 646,
+      "y": 345,
+      "vx": 176,
+      "vy": 0,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          802,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 975,
+      "x": 690,
+      "y": 345,
+      "vx": 176,
+      "vy": 0,
+      "g": true,
+      "hp": 6,
+      "room": 3,
+      "acts": "right",
+      "still": 0,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          803,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 990,
+      "x": 749,
+      "y": 315,
+      "vx": 176,
+      "vy": 0,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right+jump+attack",
+      "still": 0,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          798,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 1005,
+      "x": 804,
+      "y": 338,
+      "vx": 176,
+      "vy": 260,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right+up",
+      "still": 0,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          792,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 1020,
+      "x": 823,
+      "y": 259,
+      "vx": 78,
+      "vy": -292,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "left+jump",
+      "still": 2,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          799,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 1035,
+      "x": 817,
+      "y": 236,
+      "vx": -132,
+      "vy": 0,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right+dash+attack",
+      "still": 14,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          801,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 1050,
+      "x": 876,
+      "y": 243,
+      "vx": 18,
+      "vy": 130,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "left",
+      "still": 3,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          802,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 1065,
+      "x": 848,
+      "y": 273,
+      "vx": -176,
+      "vy": 0,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "left",
+      "still": 18,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ],
+        [
+          812,
+          281,
+          "crawler"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 1080,
+      "x": 835,
+      "y": 273,
+      "vx": -57,
+      "vy": 0,
+      "g": true,
+      "hp": 6,
+      "room": 3,
+      "acts": "left+attack",
+      "still": 33,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 1095,
+      "x": 764,
+      "y": 273,
+      "vx": -176,
+      "vy": 0,
+      "g": true,
+      "hp": 6,
+      "room": 3,
+      "acts": "left",
+      "still": 48,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 1110,
+      "x": 720,
+      "y": 273,
+      "vx": -176,
+      "vy": 0,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "left+jump",
+      "still": 63,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 1125,
+      "x": 676,
+      "y": 207,
+      "vx": -176,
+      "vy": -4,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "left",
+      "still": 78,
+      "en": [
+        [
+          564,
+          207,
+          "spitter"
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "f": 1140,
+      "x": 633,
+      "y": 155,
+      "vx": -141,
+      "vy": -24,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right",
+      "still": 93,
+      "en": [],
+      "clear": false
+    },
+    {
+      "f": 1155,
+      "x": 687,
+      "y": 158,
+      "vx": 106,
+      "vy": 0,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right",
+      "still": 108,
+      "en": [],
+      "clear": false
+    },
+    {
+      "f": 1170,
+      "x": 729,
+      "y": 210,
+      "vx": 176,
+      "vy": 390,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right",
+      "still": 123,
+      "en": [],
+      "clear": true
+    },
+    {
+      "f": 1185,
+      "x": 773,
+      "y": 273,
+      "vx": 176,
+      "vy": 0,
+      "g": false,
+      "hp": 6,
+      "room": 3,
+      "acts": "right",
+      "still": 138,
+      "en": [],
+      "clear": true
+    }
+  ],
+  "failures": [],
+  "finishedAt": "2026-12-23T22:05:32.434Z",
+  "durationMs": 387
+}
