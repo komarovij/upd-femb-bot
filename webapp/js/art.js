@@ -1186,7 +1186,7 @@
   }
 
   // ------------------------------------------------------------- HUD
-  function drawMasks(ctx, x, y, hp, max, hero, time) {
+  function drawMasks(ctx, x, y, hp, max, hero, time, theme) {
     for (let i = 0; i < max; i += 1) {
       const cx = x + i * 22;
       const alive = i < hp;
@@ -1209,6 +1209,13 @@
         ctx.beginPath();
         ctx.ellipse(0, 6, 3, 1.2, 0, 0, Math.PI * 2);
         ctx.fill();
+        if (theme) {
+          ctx.strokeStyle = withAlpha(theme.rim, 0.4);
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 10.5, 11.5, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
       } else {
         ctx.strokeStyle = withAlpha(hero.mask, 0.28);
         ctx.lineWidth = 1.3;
@@ -1227,7 +1234,7 @@
     }
   }
 
-  function drawSoul(ctx, x, y, soul, max, hero, time) {
+  function drawSoul(ctx, x, y, soul, max, hero, time, theme) {
     ctx.save();
     ctx.translate(x, y);
     const pct = Core.clamp(soul / max, 0, 1);
@@ -1235,7 +1242,7 @@
     ctx.beginPath();
     ctx.arc(0, 0, 19, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = withAlpha(hero.mask, 0.55);
+    ctx.strokeStyle = withAlpha(theme ? theme.rim : hero.mask, 0.55);
     ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.arc(0, 0, 19, 0, Math.PI * 2);
@@ -1249,7 +1256,7 @@
       ctx.globalCompositeOperation = "lighter";
       const level = -16 + pct * 32;
       const wob = Math.sin(time * 4) * 1.6;
-      ctx.fillStyle = withAlpha(hero.trail, 0.55);
+      ctx.fillStyle = withAlpha(theme ? theme.accent : hero.trail, 0.55);
       ctx.beginPath();
       ctx.moveTo(-18, level + wob);
       for (let i = -18; i <= 18; i += 3) {

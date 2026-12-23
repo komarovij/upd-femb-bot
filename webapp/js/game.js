@@ -786,8 +786,8 @@
     // HUD
     const p = state.player;
     if (p) {
-      Art.drawMasks(ctx, 26, 32, p.hp, p.maxHp, state.hero, loop.elapsed);
-      Art.drawSoul(ctx, 40, 32 + Math.ceil(p.maxHp / 6) * 22 + 22, p.soul, p.maxSoul, state.hero, loop.elapsed);
+      Art.drawMasks(ctx, 26, 32, p.hp, p.maxHp, state.hero, loop.elapsed, room.theme);
+      Art.drawSoul(ctx, 40, 32 + Math.ceil(p.maxHp / 6) * 22 + 22, p.soul, p.maxSoul, state.hero, loop.elapsed, room.theme);
     }
 
     if (state.boss) Art.drawBossBar(ctx, state.boss, room.theme, view, state.boss.name);
