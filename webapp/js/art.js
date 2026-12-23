@@ -97,9 +97,17 @@
         for (let tx = 0; tx < width; tx += 1) {
           const ch = room.grid[ty][tx];
           if (SOLID.has(ch) || ch === "^" || !darkTiles.length) continue;
-          const cell = darkTiles[(tx + ty) % darkTiles.length];
+          const cell = darkTiles[hash(tx, ty) > 0.5 ? 1 % darkTiles.length : 0];
           blit(c, img, cell[0], cell[1], tx * size, ty * size, size);
-          rect(c, tx * size, ty * size, size, size, "rgba(4, 6, 11, 0.45)");
+          rect(c, tx * size, ty * size, size, size, "rgba(4, 6, 11, 0.38)");
+          // тень под потолком: отделяет кладку от играбельной зоны
+          if (ty > 0 && SOLID.has(room.grid[ty - 1][tx])) {
+            rect(c, tx * size, ty * size, size, 6, "rgba(2, 3, 7, 0.6)");
+            rect(c, tx * size, ty * size + 6, size, 3, "rgba(2, 3, 7, 0.3)");
+          }
+          if (hash(tx * 5, ty * 3) > 0.88) {
+            rect(c, tx * size + size * 0.35, ty * size + size * 0.4, size * 0.12, size * 0.45, "rgba(6, 9, 15, 0.5)");
+          }
         }
       }
     }
@@ -462,9 +470,9 @@
     ".#######.",
     "##.....##",
     "#.##.##.#",
-    "#.......#",
     "#.##.##.#",
     "##.....##",
+    ".#.###.#.",
     ".#######.",
     "..#####..",
   ];

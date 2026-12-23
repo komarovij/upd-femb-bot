@@ -817,8 +817,8 @@
     const w = window.innerWidth;
     const h = window.innerHeight;
     const portrait = h > w;
-    // мир. единиц на CSS-пиксель: тайл 24 единицы, значит на телефоне около 8 тайлов в ширину
-    const scale = portrait ? w / 200 : h / 230;
+    // мир. единиц на CSS-пиксель: тайл 24 единицы, значит на телефоне около 7 тайлов в ширину
+    const scale = portrait ? w / 175 : h / 200;
     const wBuf = Math.max(120, Math.round((w / scale) * RES));
     const hBuf = Math.max(120, Math.round((h / scale) * RES));
 
