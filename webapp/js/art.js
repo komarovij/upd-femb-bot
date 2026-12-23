@@ -99,6 +99,7 @@
           if (SOLID.has(ch) || ch === "^" || !darkTiles.length) continue;
           const cell = darkTiles[(tx + ty) % darkTiles.length];
           blit(c, img, cell[0], cell[1], tx * size, ty * size, size);
+          rect(c, tx * size, ty * size, size, size, "rgba(4, 6, 11, 0.45)");
         }
       }
     }
@@ -376,6 +377,13 @@
   /* ------------------------------------------------------------- босс */
   const BOSS_RAMP = { E: "bossE", D: "bossD", C: "bossC", B: "bossB", A: "bossA" };
 
+  const CROWN_ART = [
+    "#...#...#",
+    "##..###..#",
+    "###########",
+    ".#########.",
+  ];
+
   function drawBoss(ctx, boss, code, theme, time) {
     const enraged = boss.hp / boss.maxHp < 0.5;
     const sheet = Assets.sprite("slime", enraged ? BOSS_RAMP[code] || "boss" : "boss");
@@ -390,6 +398,16 @@
     ctx.globalAlpha = 1;
 
     drawSheet(ctx, sheet, row, frame, boss.x, boss.y + boss.h / 2, BOSS_SP, boss.facing > 0);
+
+    const crownPx = 4;
+    const crownColor = enraged ? theme.accent : withAlpha(theme.rim, 0.9);
+    CROWN_ART.forEach((line, cy) => {
+      for (let cx = 0; cx < line.length; cx += 1) {
+        if (line[cx] === ".") continue;
+        rect(ctx, boss.x - (line.length * crownPx) / 2 + cx * crownPx,
+          boss.y - boss.h / 2 - 12 + cy * crownPx, crownPx, crownPx, crownColor);
+      }
+    });
 
     if (boss.telegraph > 0) {
       const r = size * 0.42;
