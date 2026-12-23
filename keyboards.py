@@ -254,17 +254,17 @@ def profile_keyboard(
             [
                 InlineKeyboardButton(
                     text="🗡 Мои клинки",
-                    callback_data=f"profile_artifacts:{user_id}:blade",
+                    callback_data=f"profile:artifact:{user_id}:blade",
                 ),
                 InlineKeyboardButton(
                     text="🛡 Моя броня",
-                    callback_data=f"profile_artifacts:{user_id}:armor",
+                    callback_data=f"profile:artifact:{user_id}:armor",
                 ),
             ],
             [
                 InlineKeyboardButton(
                     text="🔰 Мои щиты",
-                    callback_data=f"profile_artifacts:{user_id}:shield",
+                    callback_data=f"profile:artifact:{user_id}:shield",
                 )
             ],
         ]

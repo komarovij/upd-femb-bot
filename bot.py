@@ -8,7 +8,8 @@ import os
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
-from aiogram.types import CallbackQuery, Message
+from aiogram.exceptions import TelegramUnauthorizedError
+from aiogram.types import Message
 
 from config import BOT_TOKEN
 from database import ensure_user, init_db, now, transaction
@@ -93,11 +94,13 @@ async def registration_middleware(handler, event, data):
 dp.include_router(dungeons_router)
 dp.include_router(common_router)
 dp.include_router(economy_router)
+# artifacts_router идёт раньше cards_router: «крафт щитов» — отдельная
+# команда, а фильтр крафта карт ловит первый токен «крафт».
+dp.include_router(artifacts_router)
 dp.include_router(cards_router)
 dp.include_router(quests_router)
 dp.include_router(clans_router)
 dp.include_router(clan_shop_router)
-dp.include_router(artifacts_router)
 dp.include_router(trading_router)
 dp.include_router(casino_router)
 dp.include_router(chests_router)
@@ -220,3 +223,8 @@ if __name__ == "__main__":
         asyncio.run(main())
     except KeyboardInterrupt:
         logger.info("Bot stopped")
+    except TelegramUnauthorizedError:
+        logger.error(
+            "Telegram отклонил BOT_TOKEN: проверь значение в .env "
+            "(токен из @BotFather, без кавычек и пробелов)"
+        )
