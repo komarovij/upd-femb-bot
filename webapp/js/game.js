@@ -981,6 +981,7 @@
     finishRun,
     togglePause,
     isTouch: () => input.touchMode,
+    input,
   };
 
   setupTouch();

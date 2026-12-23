@@ -14,10 +14,10 @@ Telegram Mini App dungeon crawler (`webapp/`) served by the FastAPI app in `api/
 
 ## Conventions
 
-- Rooms are arrays of equal-width strings; `#` rock, `=` platform, `^` spikes, `~` void, `d`/`f`/`s` enemy spawns, `P` player spawn, `B` boss spawn, `o` bench, `|` column, `L` lantern.
+- Rooms are arrays of equal-width strings, 40x14: `#` rock, `=` platform, `^` spikes, `d`/`f`/`s` enemy spawns, `P` player spawn, `D` door, `X` boss spawn, `B` bench, `|` column, `L` lantern. Floors sit on rows 11-13, so anything at row 10 stands on the ground; pits are floor columns left empty (falling out of the room costs a mask and respawns at the last safe tile).
 - Room canvas is cached per `(dungeon, code, index)`; mutate visuals inside the cache builder, not per frame.
 - No build step and no bundler: plain ES2020 scripts, `node --check` each file after edits.
-- `window.__dbg` (`state`, `startRun`, `loadRoom`, `finishRun`, `togglePause`) exists for automated scene tests.
+- `window.__dbg` (`state`, `startRun`, `loadRoom`, `finishRun`, `togglePause`, `input`) exists for automated scene tests.
 
 ## Local checks
 
