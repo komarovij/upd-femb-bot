@@ -7,6 +7,18 @@ cd "$(dirname "$0")/.." || exit 0
 # Флаг: сервисы выключены вручную, не поднимать.
 [ -f run/DISABLED ] && exit 0
 
+# Домашняя папка после перезапуска контейнера пустая, а токен для git
+# остался только в .env — возвращаем его, иначе push просит пароль.
+creds="$HOME/.git-credentials-upd-femb-bot"
+if [ ! -f "$creds" ]; then
+  token="$(grep -m1 '^GITHUB_TOKEN=' .env 2>/dev/null | cut -d= -f2-)"
+  if [ -n "$token" ]; then
+    printf 'https://komarovij:%s@github.com\n' "$token" > "$creds"
+    chmod 600 "$creds"
+    git config --global credential.helper "store --file=$creds"
+  fi
+fi
+
 # Бесконечный цикл держит песочницу и сам поднимает сервисы.
 if ! pgrep -f "[r]un/keepalive.sh" >/dev/null 2>&1; then
   setsid ./run/keepalive.sh > /dev/null 2>&1 < /dev/null &
