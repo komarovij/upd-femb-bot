@@ -30,7 +30,7 @@
         else if (ch === "X") {
           spawns.boss = { x, y };
           row[x] = ".";
-        } else if (ch === "L" || ch === "|") {
+        } else if ("L|TKSRU".includes(ch) && ch !== "") {
           decor.push({ x, y, kind: ch });
         } else if ("dfshbw".includes(ch) && ch !== "" && ch !== ".") {
           spawns.enemies.push({ x, y, kind: ch });

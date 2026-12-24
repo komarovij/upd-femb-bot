@@ -1,7 +1,7 @@
 {
   "mode": "content",
   "tag": "portrait",
-  "startedAt": "2026-12-24T07:28:09.651Z",
+  "startedAt": "2026-12-24T08:30:15.497Z",
   "viewport": "390×844",
   "errors": [],
   "notes": [
@@ -777,6 +777,6 @@
     }
   ],
   "failures": [],
-  "finishedAt": "2026-12-24T07:28:09.933Z",
-  "durationMs": 282
+  "finishedAt": "2026-12-24T08:30:15.773Z",
+  "durationMs": 276
 }

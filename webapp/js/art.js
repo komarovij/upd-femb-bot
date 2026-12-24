@@ -6,7 +6,6 @@
   const RES = 2;                  // буферных пикселей на мировую единицу
   const ATLAS = 16;               // пикселей в тайле атласа
   const TILE_PX = T * RES;        // буферных пикселей на тайл
-  const HERO_SP = 3;              // буферных пикселей на пиксель спрайта героя
   const BOSS_SP = 8;
   const FONT = '"Pixelify Sans", "Trebuchet MS", monospace';
 
@@ -114,6 +113,57 @@
     }
   }
 
+  /* Поверхность пола в 2.5D: светлая кромка, полоса «вглубь» и шов между
+   * плитами — плоскость читается как площадка, а не как разрез стены. */
+  function paintSurface(c, tx, ty, size, theme) {
+    const x = tx * size;
+    const y = ty * size;
+    const back = Math.round(size * 0.55);
+    // плоскость уходит вглубь: полоса над кромкой + швы между плитами
+    rect(c, x, y - back, size, back, withAlpha(theme.rock[0], 0.5));
+    rect(c, x, y - back, size, 1, withAlpha(theme.rim, 0.22));
+    rect(c, x + Math.round(size / 2) - 1, y - back, 1, back, "rgba(3, 5, 9, 0.22)");
+    rect(c, x, y - 1, size, 1, "rgba(3, 5, 9, 0.3)");
+    rect(c, x, y + 2, size, 6, withAlpha(theme.accent, 0.09));
+    rect(c, x, y + 2, size, 1, withAlpha(theme.rim, 0.35));
+    rect(c, x + Math.round(size / 2) - 1, y + 3, 1, 5, "rgba(3, 5, 9, 0.32)");
+    rect(c, x, y + 8, size, 1, "rgba(3, 5, 9, 0.18)");
+  }
+
+  /* Своя фактура камня на каждый данж: мел, мох, жилы, заклёпки, пепел. */
+  function paintDetail(c, tx, ty, size, theme) {
+    const detail = theme.detail;
+    if (!detail) return;
+    const x = tx * size;
+    const y = ty * size;
+    const r = hash(tx * 13 + 5, ty * 17 + 3);
+    if (detail === "chalk") {
+      if (r < 0.18) rect(c, x + size * 0.2, y + size * 0.55, size * 0.35, 1, "rgba(207, 227, 255, 0.22)");
+      if (r > 0.92) rect(c, x + size * 0.6, y + size * 0.3, 1, size * 0.3, "rgba(207, 227, 255, 0.16)");
+    } else if (detail === "moss") {
+      if (r < 0.3) {
+        rect(c, x, y + size - 3, size, 2, withAlpha(theme.accent, 0.12));
+        rect(c, x + size * 0.3, y + size - 1, 2, 3, withAlpha(theme.accent, 0.1));
+      }
+      if (r > 0.9) rect(c, x + size * 0.45, y + size * 0.2, 2, 2, withAlpha(theme.accent, 0.2));
+    } else if (detail === "vein") {
+      if (r < 0.22) {
+        for (let i = 0; i < 4; i += 1) {
+          rect(c, x + size * 0.2 + i * 2, y + size * 0.3 + i * 2, 2, 2, withAlpha(theme.accent, 0.24));
+        }
+      }
+    } else if (detail === "rivet") {
+      rect(c, x, y + size * 0.5, size, 1, "rgba(3, 5, 9, 0.35)");
+      if (r < 0.5) {
+        rect(c, x + 2, y + 2, 2, 2, withAlpha(theme.accent, 0.3));
+        rect(c, x + size - 4, y + 2, 2, 2, withAlpha(theme.accent, 0.3));
+      }
+    } else if (detail === "ash") {
+      if (r < 0.25) rect(c, x + size * 0.25, y + size * 0.35, size * 0.4, 1, "rgba(3, 5, 9, 0.5)");
+      if (r > 0.94) rect(c, x + size * 0.5, y + size * 0.6, 2, 2, withAlpha(theme.accent, 0.3));
+    }
+  }
+
   function paintRoom(c, room, theme) {
     const img = Assets.img.tiles;
     const size = TILE_PX;
@@ -158,9 +208,12 @@
           }
           if (!down || !SOLID.has(down)) {
             rect(c, tx * size, ty * size + size - 3, size, 3, "rgba(2, 3, 7, 0.45)");
+            rect(c, tx * size, ty * size + size, size, 4, "rgba(2, 3, 7, 0.22)");
           }
           if (!left || !SOLID.has(left)) rect(c, tx * size, ty * size, 2, size, withAlpha(theme.rim, 0.2));
           if (!right || !SOLID.has(right)) rect(c, tx * size + size - 2, ty * size, 2, size, "rgba(2, 3, 7, 0.3)");
+          if (!up || !SOLID.has(up)) paintSurface(c, tx, ty, size, theme);
+          paintDetail(c, tx, ty, size, theme);
         } else if (ch === "=") {
           if (img) {
             const cell = Tiles.FLOOR.flag_a;
@@ -172,6 +225,10 @@
           rect(c, tx * size, ty * size + 2, size, 2, withAlpha(theme.accent, 0.18));
           rect(c, tx * size, ty * size + size - 3, size, 3, withAlpha(theme.rock[0], 0.9));
           rect(c, tx * size, ty * size + size, size, 3, "rgba(2, 3, 7, 0.5)");
+          // тень платформы на стене: уступ висит впереди, а не приклеен
+          rect(c, tx * size, ty * size + size + 3, size, 4, "rgba(2, 3, 7, 0.3)");
+          rect(c, tx * size, ty * size + size + 7, size, 5, "rgba(2, 3, 7, 0.16)");
+          rect(c, tx * size, ty * size + size + 12, size, 6, "rgba(2, 3, 7, 0.08)");
         } else if (ch === "^") {
           paintSpikes(c, tx, ty, theme);
         } else if (ch === "v") {
@@ -260,6 +317,11 @@
       });
     }
 
+    room.decor.forEach((d) => {
+      if (d.kind === "L" || d.kind === "|") return;
+      paintDecor(c, d, size, theme);
+    });
+
     if (room.bench && Assets.img.props) {
       const cell = Tiles.PROPS.crate;
       const bx = room.bench.x - size / 2;
@@ -271,6 +333,51 @@
     if (room.door && Assets.img.door) {
       c.drawImage(Assets.img.door, 0, 0, ATLAS, ATLAS,
         room.door.x - size / 2, room.door.y - size * 2, size, size * 2);
+    }
+  }
+
+  /* Свой реквизит на каждый данж: штандарт, корни, друза, горн, урна.
+   * Ставится генератором карт, поэтому залы отличаются не только палитрой. */
+  function paintDecor(c, d, size, theme) {
+    const x = d.x * size;
+    const y = (d.y + 1) * size;
+    const w = size;
+    const h = size;
+    if (d.kind === "S") {
+      rect(c, x + w * 0.46, y - h * 1.9, 3, h * 1.9, withAlpha(theme.rock[0], 0.9));
+      rect(c, x + w * 0.2, y - h * 1.85, w * 0.62, h * 0.95, withAlpha(theme.rim, 0.7));
+      rect(c, x + w * 0.2, y - h * 1.85, w * 0.62, 3, withAlpha(theme.accent, 0.5));
+      for (let i = 0; i < 3; i += 1) {
+        rect(c, x + w * 0.3 + i * 4, y - h * 1.6, 2, h * 0.5, withAlpha(theme.accent, 0.18));
+      }
+      rect(c, x + w * 0.12, y - h * 1.02, w * 0.76, 3, withAlpha(theme.accent, 0.4));
+    } else if (d.kind === "T") {
+      rect(c, x + w * 0.42, y - h * 1.5, w * 0.16, h * 1.5, withAlpha(theme.rock[0], 0.95));
+      for (let i = 0; i < 4; i += 1) {
+        const side = i % 2 === 0 ? -1 : 1;
+        const bx = x + w * 0.5 + side * (4 + i * 3);
+        rect(c, bx, y - h * (1.1 + i * 0.15), 2, h * 0.45, withAlpha(theme.rim, 0.55));
+        rect(c, bx + (side > 0 ? 2 : -3), y - h * (1.45 + i * 0.15), 3, 2, withAlpha(theme.accent, 0.3));
+      }
+      rect(c, x + w * 0.3, y - 3, w * 0.4, 3, withAlpha(theme.rim, 0.4));
+    } else if (d.kind === "K") {
+      for (let i = 0; i < 3; i += 1) {
+        const cw = 5 - i;
+        const ch = h * (0.55 + i * 0.35);
+        const cx = x + w * 0.5 + (i - 1) * 6;
+        rect(c, cx, y - ch, cw, ch, withAlpha(theme.accent, 0.42 - i * 0.08));
+        rect(c, cx, y - ch, 2, ch * 0.6, withAlpha("#ffffff", 0.16));
+      }
+      rect(c, x + w * 0.2, y - 3, w * 0.6, 3, withAlpha(theme.accent, 0.25));
+    } else if (d.kind === "R") {
+      rect(c, x + w * 0.2, y - h * 0.45, w * 0.6, h * 0.45, withAlpha(theme.rock[0], 0.95));
+      rect(c, x + w * 0.12, y - h * 0.5, w * 0.76, 4, withAlpha(theme.rock[1], 1));
+      rect(c, x + w * 0.3, y - h * 0.62, w * 0.4, 3, withAlpha(theme.accent, 0.55));
+      rect(c, x + w * 0.42, y - h * 0.72, 3, 5, withAlpha(theme.accent, 0.3));
+    } else if (d.kind === "U") {
+      rect(c, x + w * 0.28, y - h * 0.7, w * 0.44, h * 0.7, withAlpha(theme.rock[0], 0.95));
+      rect(c, x + w * 0.22, y - h * 0.78, w * 0.56, 4, withAlpha(theme.rim, 0.6));
+      rect(c, x + w * 0.34, y - h * 0.95, w * 0.3, 5, withAlpha(theme.accent, 0.22));
     }
   }
 
@@ -447,8 +554,8 @@
     const cached = layerCache.get(key);
     if (cached) return cached;
 
-    const w = kind === "far" ? 120 : 96;
-    const h = kind === "far" ? 160 : 120;
+    const w = kind === "far" ? 120 : kind === "near" ? 64 : 96;
+    const h = kind === "far" ? 160 : kind === "near" ? 64 : 120;
     const canvas = document.createElement("canvas");
     canvas.width = w;
     canvas.height = h;
@@ -466,6 +573,35 @@
         const top = Math.round(h * 0.62 - Math.cos(x * 0.13) * 12 - hash(x, 9) * 10);
         c.fillStyle = mixHex(base, "#000000", 0.25);
         c.fillRect(x, top, 1, h - top);
+      }
+    } else if (kind === "near") {
+      // третий слой: крупные тёмные массы, движение почти как у комнаты
+      const motif = theme.motif || "arches";
+      if (motif === "arches" || motif === "chains") {
+        rect(c, 4, 6, 10, h, mixHex(base, "#000000", 0.6));
+        rect(c, 46, 0, 12, h, mixHex(base, "#000000", 0.55));
+        for (let i = 0; i < 6; i += 1) {
+          rect(c, 18 + i * 5, 0, 1, 22 + hash(i, 2) * 30, mixHex(base, "#000000", 0.5));
+        }
+      } else if (motif === "roots") {
+        for (let i = 0; i < 7; i += 1) {
+          const x = 4 + i * 9;
+          const len = 20 + hash(i, 5) * 40;
+          rect(c, x, 0, 3, len, mixHex(base, "#000000", 0.6));
+          rect(c, x + 2, len - 4, 2, 8, mixHex(base, "#000000", 0.5));
+        }
+      } else if (motif === "crystals") {
+        for (let i = 0; i < 4; i += 1) {
+          const x = 6 + i * 15;
+          const top = 10 + hash(i, 8) * 20;
+          rect(c, x, top, 7, h - top, mixHex(base, "#000000", 0.6));
+          rect(c, x + 2, top - 8, 3, 8, mixHex(base, "#000000", 0.5));
+        }
+      } else {
+        for (let i = 0; i < 5; i += 1) {
+          const x = i * 13 + 3;
+          rect(c, x, 0, 4, h * (0.5 + hash(i, 4) * 0.4), mixHex(base, "#000000", 0.55));
+        }
       }
     } else {
       // ближние колонны
@@ -491,12 +627,14 @@
 
     const far = backdropLayer(theme, "far");
     const mid = backdropLayer(theme, "mid");
+    const near = backdropLayer(theme, "near");
     const scale = 2;
 
     ctx.imageSmoothingEnabled = false;
     const layers = [
       { img: far, px: 0.12, py: 0.18, ox: 0, oy: 0 },
       { img: mid, px: 0.3, py: 0.4, ox: seed * 13, oy: 7 },
+      { img: near, px: 0.62, py: 0.75, ox: seed * 29, oy: 13 },
     ];
     layers.forEach((layer) => {
       const lw = layer.img.width * scale;
@@ -561,23 +699,26 @@
   }
 
   /* ------------------------------------------------------------ герой */
-  const SHEET = { frame: 16, rows: { idle: 0, walk: 1, attack: 2, hurt: 3, death: 4 } };
-  const FPS = { idle: 5, walk: 8, attack: 10, hurt: 8, death: 7 };
+  /* У каждого данжа свой герой. Силуэт, плащ, рога и оружие берутся из
+   * Dungeons.HEROES, поэтому один «рыцарь» больше не гуляет по всем залам.
+   * Спрайт рисуется из прямоугольников: 20 пикселей в высоту, начало
+   * координат — центр ступней, поэтому корпус уходит в минус. */
+  const HERO_U = 1.5;              // мировых единиц на пиксель спрайта
 
-  function animFrame(time, fps, count, once) {
-    const f = Math.floor(time * fps);
-    return once ? Math.min(count - 1, f) : f % count;
-  }
-
-  function drawSheet(ctx, sheet, row, frame, x, y, sp, flip) {
-    const size = SHEET.frame * sp;
-    ctx.save();
-    ctx.translate(Math.round(x), Math.round(y));
-    if (flip) ctx.scale(-1, 1);
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(sheet, frame * SHEET.frame, row * SHEET.frame, SHEET.frame, SHEET.frame,
-      -size / 2, -size, size, size);
-    ctx.restore();
+  function heroPalette(hero) {
+    const cloak = hero.cloak || "#2b3448";
+    const mask = hero.mask || "#dfe8f6";
+    const accent = hero.horn || "#cfe3ff";
+    return {
+      cloak,
+      shade: hero.cloakDark || mixHex(cloak, "#04060b", 0.5),
+      mask,
+      accent,
+      metal: mixHex(mask, "#93a3bb", 0.45),
+      glow: hero.trail || accent,
+      dark: "#0a0e16",
+      white: "#ffffff",
+    };
   }
 
   function heroState(player) {
@@ -588,14 +729,143 @@
     return "idle";
   }
 
+  function heroPose(state, time) {
+    const pose = { bob: 0, legA: 0, legB: 0, arm: 0, lean: 0, weapon: 0 };
+    if (state === "walk") {
+      const s = Math.sin(time * 11);
+      pose.legA = Math.round(s * 2);
+      pose.legB = -pose.legA;
+      pose.arm = Math.round(s);
+      pose.bob = Math.abs(s) > 0.6 ? -1 : 0;
+    } else if (state === "idle") {
+      const s = Math.sin(time * 2.4);
+      pose.bob = s > 0.4 ? -1 : 0;
+      pose.arm = Math.round(s * 0.6);
+    } else if (state === "attack") {
+      pose.lean = 1;
+      pose.weapon = 2;
+      pose.arm = 2;
+    } else if (state === "hurt") {
+      pose.lean = -2;
+      pose.bob = 1;
+    } else if (state === "death") {
+      pose.lean = -1;
+      pose.bob = 2;
+    }
+    return pose;
+  }
+
+  function heroParts(hero, pose) {
+    const pal = heroPalette(hero);
+    const parts = [];
+    const put = (x, y, w, h, key) => parts.push([x, y + pose.bob, w, h, pal[key] || key]);
+    const lean = pose.lean;
+
+    put(-5 + lean, -13, 2, 9, "shade");
+    if (hero.horns === "veil") put(-6 + lean, -12, 2, 10, "glow");
+
+    put(-4 + lean, -5 + pose.legA, 3, 5 - pose.legA, "shade");
+    put(1 + lean, -5 + pose.legB, 3, 5 - pose.legB, "shade");
+    put(-4 + lean, -1 + pose.legA, 4, 1, "dark");
+    put(1 + lean, -1 + pose.legB, 4, 1, "dark");
+
+    put(-4 + lean, -13, 8, 7, "cloak");
+    put(-3 + lean, -12, 6, 4, "shade");
+    put(-4 + lean, -6, 8, 1, "accent");
+    if (hero.id === "smith") put(-4 + lean, -11, 8, 5, "shade");
+
+    put(-3 + lean, -17, 6, 4, "mask");
+    put(-3 + lean, -15, 6, 1, "dark");
+    put(lean + 1, -15, 2, 1, "glow");
+
+    const horns = hero.horns;
+    if (horns === "crest") {
+      put(-2 + lean, -19, 4, 2, "accent");
+      put(-1 + lean, -20, 2, 2, "accent");
+    } else if (horns === "antler") {
+      put(-4 + lean, -19, 1, 3, "accent");
+      put(-5 + lean, -21, 1, 2, "accent");
+      put(2 + lean, -19, 1, 3, "accent");
+      put(3 + lean, -21, 1, 2, "accent");
+    } else if (horns === "crystal") {
+      put(-3 + lean, -20, 1, 3, "accent");
+      put(lean, -22, 2, 4, "accent");
+      put(2 + lean, -20, 1, 3, "accent");
+      put(lean, -22, 1, 1, "white");
+    } else if (horns === "helm") {
+      put(-5 + lean, -18, 10, 2, "accent");
+      put(-2 + lean, -20, 4, 2, "accent");
+      put(-2 + lean, -20, 4, 1, "glow");
+    } else if (horns === "veil") {
+      put(-4 + lean, -18, 8, 2, "shade");
+      put(-5 + lean, -17, 1, 7, "glow");
+    }
+
+    const wx = lean + pose.weapon;
+    const wy = -pose.arm;
+    if (hero.id === "gardener") {
+      put(4 + wx, -14 + wy, 1, 14, "#6b4a2f");
+      put(4 + wx, -15 + wy, 5, 1, "metal");
+      put(8 + wx, -14 + wy, 1, 3, "metal");
+      put(-5 + lean, -13, 1, 3, "accent");
+    } else if (hero.id === "prism") {
+      put(4 + wx, -13 + wy, 1, 11, "metal");
+      put(3 + wx, -16 + wy, 3, 3, "accent");
+      put(4 + wx, -17 + wy, 1, 1, "white");
+      put(-6 + lean, -14, 1, 2, "accent");
+      put(-7 + lean, -12, 1, 3, "accent");
+    } else if (hero.id === "smith") {
+      put(4 + wx, -10 + wy, 1, 9, "#5a3a22");
+      put(3 + wx, -14 + wy, 5, 3, "metal");
+      put(3 + wx, -14 + wy, 5, 1, "glow");
+    } else if (hero.id === "ember") {
+      put(4 + wx, -11 + wy, 1, 5, "metal");
+      put(-5 + lean, -11 + wy, 1, 5, "metal");
+      put(-6 + lean, -14, 1, 5, "glow");
+    } else {
+      put(-6, -11, 2, 6, "shade");
+      put(-6, -11, 2, 1, "accent");
+      put(4 + wx, -12 + wy, 1, 8, "metal");
+      put(3 + wx, -5 + wy, 3, 1, "accent");
+      put(4 + wx, -4 + wy, 1, 2, "dark");
+    }
+    return parts;
+  }
+
   function drawHero(ctx, player, hero, time) {
-    const sheet = Assets.sprite("knight", "hero");
+    const cfg = hero || Dungeons.HEROES.E;
     const state = heroState(player);
-    const row = SHEET.rows[state];
-    const count = state === "hurt" ? 2 : 4;
-    const frame = animFrame(time, FPS[state], count, state === "death" || state === "hurt");
-    drawSheet(ctx, sheet, row, frame, player.x, player.y + player.h / 2, HERO_SP, player.facing < 0);
-    void hero;
+    const pose = heroPose(state, time);
+    const parts = heroParts(cfg, pose);
+    const facing = player.facing < 0 ? -1 : 1;
+    const cx = Math.round(player.x);
+    const bottom = Math.round(player.y + player.h / 2);
+    const u = HERO_U;
+    const squash = state === "death" ? 0.5 : 1;
+    const alpha = state === "death" ? Core.clamp(player.deathTimer / 1, 0, 1) : 1;
+
+    // 2.5D: сдвинутая назад тёмная копия даёт объём без честного 3D
+    ctx.globalAlpha = 0.5 * alpha;
+    parts.forEach(([x, y, w, h]) => {
+      const sx = facing > 0 ? cx + x * u : cx - (x + w) * u;
+      rect(ctx, sx + 1.5 * u, bottom + y * u * squash + 1.2 * u,
+        Math.ceil(w * u), Math.ceil(h * u * squash), "#05070c");
+    });
+
+    ctx.globalAlpha = alpha;
+    parts.forEach(([x, y, w, h, color]) => {
+      const sx = facing > 0 ? cx + x * u : cx - (x + w) * u;
+      rect(ctx, sx, bottom + y * u * squash, Math.ceil(w * u), Math.ceil(h * u * squash),
+        player.hurtFlash > 0.18 ? "#ffffff" : color);
+    });
+    ctx.globalAlpha = 1;
+
+    // контактная тень: держит героя на полу
+    const air = Core.clamp(1 - (player.grounded ? 1 : 0.55), 0, 1);
+    ctx.globalAlpha = 0.32 * air * alpha;
+    rect(ctx, cx - 7, bottom - 1, 14, 3, "#000000");
+    rect(ctx, cx - 4, bottom + 1, 8, 1, "#000000");
+    ctx.globalAlpha = 1;
   }
 
   function drawSlash(ctx, player) {
@@ -859,13 +1129,28 @@
     };
   }
 
-  function drawArt(ctx, frames, frame, cx, bottom, px, flip, tint, alpha) {
+  function drawArt(ctx, frames, frame, cx, bottom, px, flip, tint, alpha, extrude) {
     const rows = artRows(frames)[frame % frames.length];
     const pal = palette(tint);
     const w = rows[0].length * px;
     const h = rows.length * px;
     const left = cx - w / 2;
     const top = bottom - h;
+    // 2.5D: тёмная копия со сдвигом вглубь — существо перестаёт быть наклейкой
+    if (extrude) {
+      ctx.globalAlpha = 0.4 * (alpha === undefined ? 1 : alpha);
+      const ex = px * 0.5;
+      const ey = px * 0.5;
+      for (let y = 0; y < rows.length; y += 1) {
+        const row = rows[y];
+        for (let x = 0; x < row.length; x += 1) {
+          const ch = row[flip ? row.length - 1 - x : x];
+          if (ch === "." || !pal[ch]) continue;
+          rect(ctx, Math.round(left + x * px + ex), Math.round(top + y * px + ey),
+            Math.ceil(px), Math.ceil(px), "#05070c");
+        }
+      }
+    }
     ctx.globalAlpha = alpha === undefined ? 1 : alpha;
     for (let y = 0; y < rows.length; y += 1) {
       const row = rows[y];
@@ -897,7 +1182,7 @@
     const bob = enemy.kind === "flyer" ? Math.sin(time * 4 + enemy.phase) * 2 : 0;
     const bottom = enemy.y + enemy.h / 2 + bob + (enemy.kind === "flyer" ? 0 : 1);
     const fade = enemy.dying ? Core.clamp(enemy.deathTimer / 0.45, 0, 1) : 1;
-    drawArt(ctx, frames, frame, enemy.x, bottom, px, enemy.facing > 0, enemy.tint, fade);
+    drawArt(ctx, frames, frame, enemy.x, bottom, px, enemy.facing > 0, enemy.tint, fade, true);
     // тень под ногами: без неё враг висит в воздухе
     if (enemy.kind !== "flyer" && enemy.kind !== "weaver") {
       ctx.globalAlpha = 0.3 * fade;
@@ -942,7 +1227,7 @@
     drawArt(
       ctx, frames, 0,
       boss.x + lunge, boss.y + boss.h / 2 + breathe, px,
-      boss.facing > 0, boss.cfg.tint, fade,
+      boss.facing > 0, boss.cfg.tint, fade, true,
     );
 
     // корона только у короля: остальным боссам она бы шла как шапка клоуна
@@ -1179,14 +1464,37 @@
 
     const topBand = Math.max(6, pxh * 0.05);
     rect(ctx, 0, 0, pxw, topBand, withAlpha(dark, 0.95));
+    const motif = theme.motif || "arches";
     for (let i = 0; i < 9; i += 1) {
       const step = pxw / 6;
       const seedX = Math.floor((ox + i * step + seed * 37) / step) * step;
       const x = seedX - ox;
       const len = 16 + hash(i, seed) * 52;
       const w = 5 + hash(i + 3, seed) * 9;
-      rect(ctx, x, topBand - 2, w, len, withAlpha(dark, 0.92));
-      rect(ctx, x + w * 0.35, topBand + len - 3, 2, 6, withAlpha(dark, 0.8));
+      if (motif === "banners") {
+        const bw = w + 6;
+        rect(ctx, x, topBand - 2, bw, len, withAlpha(dark, 0.9));
+        rect(ctx, x + bw * 0.3, topBand + len - 2, bw * 0.4, 5, withAlpha(dark, 0.75));
+        rect(ctx, x, topBand + len * 0.55, bw, 2, withAlpha(theme.accent, 0.06));
+      } else if (motif === "crystals") {
+        rect(ctx, x, topBand - 2, w * 0.5, len * 0.7, withAlpha(dark, 0.9));
+        for (let k = 0; k < 4; k += 1) {
+          const kw = (4 - k) * 1.5;
+          rect(ctx, x + w * 0.25 - kw / 2, topBand + len * 0.7 + k * 6, kw, 6, withAlpha(dark, 0.85));
+        }
+      } else if (motif === "chains") {
+        for (let k = 0; k < len / 7; k += 1) {
+          const lw = k % 2 === 0 ? 4 : 2;
+          rect(ctx, x + 2, topBand + k * 7, lw, 5, withAlpha(dark, 0.9));
+        }
+      } else if (motif === "roots") {
+        rect(ctx, x, topBand - 2, 3, len, withAlpha(dark, 0.9));
+        rect(ctx, x + 3, topBand + len * 0.4, 2, len * 0.5, withAlpha(dark, 0.8));
+        rect(ctx, x - 2, topBand + len * 0.7, 3, len * 0.35, withAlpha(dark, 0.75));
+      } else {
+        rect(ctx, x, topBand - 2, w, len, withAlpha(dark, 0.92));
+        rect(ctx, x + w * 0.35, topBand + len - 3, 2, 6, withAlpha(dark, 0.8));
+      }
     }
     for (let i = 0; i < 3; i += 1) {
       const step = pxw / 2;

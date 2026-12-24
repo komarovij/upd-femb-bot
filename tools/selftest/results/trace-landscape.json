@@ -1,7 +1,7 @@
 {
   "mode": "trace",
   "tag": "landscape",
-  "startedAt": "2026-12-24T07:28:26.363Z",
+  "startedAt": "2026-12-24T08:30:32.366Z",
   "viewport": "1440×900",
   "errors": [],
   "notes": [
@@ -16,9 +16,9 @@
   },
   "perf": {
     "frames": 426,
-    "avgMs": 0.058,
-    "p95Ms": 0.3,
-    "maxMs": 2
+    "avgMs": 0.094,
+    "p95Ms": 0.4,
+    "maxMs": 2.9
   },
   "ok": true,
   "trace": [
@@ -894,6 +894,6 @@
     }
   ],
   "failures": [],
-  "finishedAt": "2026-12-24T07:28:26.702Z",
-  "durationMs": 339
+  "finishedAt": "2026-12-24T08:30:32.738Z",
+  "durationMs": 372
 }

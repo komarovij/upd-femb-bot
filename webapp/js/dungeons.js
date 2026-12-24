@@ -14,6 +14,7 @@
       accent: "#cfe3ff",
       fog: "#9fb8d8",
       motif: "banners",
+      detail: "chalk",
       ambient: "motes",
     },
     D: {
@@ -24,6 +25,7 @@
       accent: "#7ff2c0",
       fog: "#9fe8c6",
       motif: "roots",
+      detail: "moss",
       ambient: "fireflies",
     },
     C: {
@@ -34,6 +36,7 @@
       accent: "#9b8cff",
       fog: "#b9a8ff",
       motif: "crystals",
+      detail: "vein",
       ambient: "dust",
     },
     B: {
@@ -44,6 +47,7 @@
       accent: "#ff8a3d",
       fog: "#ffb273",
       motif: "chains",
+      detail: "rivet",
       ambient: "embers",
     },
     A: {
@@ -54,6 +58,7 @@
       accent: "#ff4d5e",
       fog: "#ffb3a7",
       motif: "arches",
+      detail: "ash",
       ambient: "ash",
     },
   };

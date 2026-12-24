@@ -882,16 +882,37 @@
     // источники света комнаты
     const lights = [];
     room.decor.forEach((d) => {
-      if (d.kind !== "L") return;
-      const flicker = 0.86 + Math.sin(loop.elapsed * 6 + d.x) * 0.07;
-      lights.push({
-        x: (d.x + 0.5) * T,
-        y: (d.y + 0.7) * T,
-        r: 132 * flicker,
-        a: 0.95,
-        color: room.theme.accent,
-        glow: 0.14,
-      });
+      if (d.kind === "L") {
+        const flicker = 0.86 + Math.sin(loop.elapsed * 6 + d.x) * 0.07;
+        lights.push({
+          x: (d.x + 0.5) * T,
+          y: (d.y + 0.7) * T,
+          r: 132 * flicker,
+          a: 0.95,
+          color: room.theme.accent,
+          glow: 0.14,
+        });
+      } else if (d.kind === "K") {
+        const pulse = 0.75 + Math.sin(loop.elapsed * 1.6 + d.x) * 0.12;
+        lights.push({
+          x: (d.x + 0.5) * T,
+          y: (d.y + 0.4) * T,
+          r: 96 * pulse,
+          a: 0.6,
+          color: room.theme.accent,
+          glow: 0.2,
+        });
+      } else if (d.kind === "R") {
+        const flicker = 0.8 + Math.sin(loop.elapsed * 5 + d.x * 3) * 0.12;
+        lights.push({
+          x: (d.x + 0.5) * T,
+          y: (d.y + 0.9) * T,
+          r: 84 * flicker,
+          a: 0.7,
+          color: room.theme.accent,
+          glow: 0.16,
+        });
+      }
     });
     if (room.bench) {
       lights.push({

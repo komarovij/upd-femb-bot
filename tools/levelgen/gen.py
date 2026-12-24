@@ -11,7 +11,7 @@ import json
 import pathlib
 import random
 
-ALLOWED = set(".#=^v~PDBXL|dfshbwCMVG")
+ALLOWED = set(".#=^v~PDBXL|dfshbwCMVGTKSRU")
 W, H = 48, 18
 SHAFT_W, SHAFT_H = 26, 24
 
@@ -370,7 +370,25 @@ r.ceil_spikes(4, 16, 31)
 r.put(14, 4, "P").put(14, 45, "D").put(14, 23, "X").put(4, 23, "L")
 A.append(r)
 
+DECOR = {"E": "S", "D": "T", "C": "K", "B": "R", "A": "U"}
+
+
+def dress(r, ch, cols=(6, 11, 37, 42)):
+    """Реквизит данжа на полу: штандарт, корни, друза, горн или урна."""
+    row = r.floor_row - 1
+    for col in cols:
+        if not 0 < col < r.w - 1:
+            continue
+        if r.g[row][col] != "." or r.g[row + 1][col] not in "#=":
+            continue
+        r.g[row][col] = ch
+
+
 DUNGEONS = dict(E=E, D=D, C=C, B=B, A=A)
+
+for _code, _rooms in DUNGEONS.items():
+    for _room in _rooms:
+        dress(_room, DECOR[_code])
 
 
 def check():

@@ -1,7 +1,7 @@
 {
   "mode": "content",
   "tag": "landscape",
-  "startedAt": "2026-12-24T07:28:10.566Z",
+  "startedAt": "2026-12-24T08:30:16.684Z",
   "viewport": "1440×900",
   "errors": [],
   "notes": [
@@ -777,6 +777,6 @@
     }
   ],
   "failures": [],
-  "finishedAt": "2026-12-24T07:28:10.841Z",
-  "durationMs": 275
+  "finishedAt": "2026-12-24T08:30:17.057Z",
+  "durationMs": 373
 }

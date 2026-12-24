@@ -1,7 +1,7 @@
 {
   "mode": "camera",
   "tag": "landscape",
-  "startedAt": "2026-12-24T07:28:12.344Z",
+  "startedAt": "2026-12-24T08:30:17.897Z",
   "viewport": "1440×900",
   "errors": [],
   "notes": [
@@ -607,12 +607,12 @@
   },
   "perf": {
     "frames": 1750,
-    "avgMs": 0.023,
+    "avgMs": 0.042,
     "p95Ms": 0.1,
-    "maxMs": 2.9
+    "maxMs": 6.6
   },
   "ok": true,
   "failures": [],
-  "finishedAt": "2026-12-24T07:28:12.802Z",
-  "durationMs": 459
+  "finishedAt": "2026-12-24T08:30:18.489Z",
+  "durationMs": 592
 }
