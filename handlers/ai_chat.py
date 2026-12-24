@@ -1109,8 +1109,26 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
         if not (own_line and line.startswith(own_line))
     ]
     chat_tail = "\n".join(recent[-RECENT_IN_PROMPT:])
+    started = time.monotonic()
 
-    plan = await _plan(chat_tail, author, user_text)
+    query = user_text
+    if not query and chat_tail:
+        # Пинг без текста: тему берём из последнего сообщения чата.
+        query = re.sub(r"^[^:]{1,40}:\s*", "", chat_tail.splitlines()[-1])
+
+    if len(_search_query(query).split()) < 2 and chat_tail:
+        # Короткая реплика вроде «в инете поищи» — ищем по теме из чата.
+        for line in reversed(chat_tail.splitlines()):
+            topic = re.sub(r"^[^:]{1,40}:\s*", "", line)
+            if len(_search_query(topic).split()) >= 2:
+                query = f"{topic} {query}".strip()
+                break
+
+    # Бриф и свежие данные друг от друга не зависят — гоним их вместе.
+    plan_job = asyncio.ensure_future(_plan(chat_tail, author, user_text))
+    web_job = asyncio.ensure_future(web_context(query)) if _needs_web(query) else None
+
+    plan = await plan_job
 
     conflict = bool(
         (plan and re.search(r"срач|агресс|конфликт|оскорб|руга", plan, re.IGNORECASE))
@@ -1140,26 +1158,13 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
     messages = [{"role": "system", "content": system_prompt}]
     messages.extend(history)
 
-    query = user_text
-    if not query and chat_tail:
-        # Пинг без текста: тему берём из последнего сообщения чата.
-        query = re.sub(r"^[^:]{1,40}:\s*", "", chat_tail.splitlines()[-1])
-
-    if len(_search_query(query).split()) < 2 and chat_tail:
-        # Короткая реплика вроде «в инете поищи» — ищем по теме из чата.
-        for line in reversed(chat_tail.splitlines()):
-            topic = re.sub(r"^[^:]{1,40}:\s*", "", line)
-            if len(_search_query(topic).split()) >= 2:
-                query = f"{topic} {query}".strip()
-                break
-
     deep = _wants_deep(user_text or query)
     if deep:
         system_prompt += DEEP_PROMPT
         messages[0]["content"] = system_prompt
     limit = config.AI_MAX_TOKENS_DEEP if deep else config.AI_MAX_TOKENS
 
-    context = await web_context(query) if _needs_web(query) else ""
+    context = await web_job if web_job else ""
 
     if user_text:
         content = f"{author}: {user_text}"
@@ -1182,6 +1187,13 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
         )
 
     messages.append({"role": "user", "content": content})
+    logger.info(
+        "Подготовка ответа %.1f с, веб %s, модель %s%s",
+        time.monotonic() - started,
+        "да" if context else "нет",
+        config.AI_MODEL_EXECUTOR or config.AI_MODEL,
+        " (развёрнутый)" if deep else "",
+    )
 
     text = await _stream_answer(
         messages,
