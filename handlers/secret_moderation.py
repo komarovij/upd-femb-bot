@@ -43,6 +43,7 @@ CONFIRM_TTL = 20
 NOT_MUTED_CACHE_TTL = 30
 NOTICE_INTERVAL = 600
 RIGHTS_TTL = 300
+RIGHTS_MISS_TTL = 45
 TITLE_TTL = 3600
 
 _not_muted_cache: dict[int, float] = {}
@@ -330,7 +331,7 @@ async def _handle_all(
         await _answer_and_forget(
             message,
             f"\U0001f513 \u0413\u043e\u043b\u043e\u0441 \u0432\u0435\u0440\u043d\u0443\u043b\u0438: {done} \u0438\u0437 {len(chat_ids)}."
-            + _restriction_summary(done, failures),
+            + _restriction_summary(done, failures, unmuting=True),
         )
         return
 
@@ -385,9 +386,9 @@ def _tg_reason(error: Exception) -> str:
     return text.strip()[:140] or "Telegram отклонил запрос"
 
 
-async def _bot_rights(bot: Bot, chat_id: int) -> dict:
+async def _bot_rights(bot: Bot, chat_id: int, *, refresh: bool = False) -> dict:
     """Что бот реально может в чате: админ ли он, есть ли блокировка и удаление."""
-    cached = _rights_cache.get(chat_id)
+    cached = None if refresh else _rights_cache.get(chat_id)
     if cached and cached[0] > now():
         return cached[1]
 
@@ -402,7 +403,9 @@ async def _bot_rights(bot: Bot, chat_id: int) -> dict:
     except Exception as error:
         info["error"] = _tg_reason(error)
 
-    _rights_cache[chat_id] = (now() + RIGHTS_TTL, info)
+    # Отказ кэшируем ненадолго: права могли только что выдать.
+    ttl = RIGHTS_TTL if info["restrict"] else RIGHTS_MISS_TTL
+    _rights_cache[chat_id] = (now() + ttl, info)
     return info
 
 
@@ -425,7 +428,12 @@ def _mark(value: bool) -> str:
     return "✅" if value else "❌"
 
 
-def _restriction_summary(applied: int, failures: list[str]) -> str:
+def _restriction_summary(
+    applied: int,
+    failures: list[str],
+    *,
+    unmuting: bool = False,
+) -> str:
     total = applied + len(failures)
     if not total:
         return ""
@@ -435,7 +443,13 @@ def _restriction_summary(applied: int, failures: list[str]) -> str:
         parts.append(f"\n<i>· {esc(item)}</i>")
     if len(failures) > 4:
         parts.append(f"\n<i>· и ещё {len(failures) - 4}.</i>")
-    if applied == 0:
+    if failures and unmuting:
+        parts.append(
+            "\n<i>Снять мут в этих чатах не могу — у бота нет права "
+            "«Блокировать участников». Пока право не выдадут, ограничение там "
+            "держится до конца срока.</i>"
+        )
+    elif failures and not applied:
         parts.append(
             "\n<i>Внутри бота мут действует, в чате — нет: остальные видят сообщения. "
             "Выдай боту право «Блокировать участников» и «Удалять сообщения».</i>"
@@ -591,7 +605,7 @@ async def secret_mute_command(message: Message) -> None:
         await _answer_and_forget(
             message,
             f"\u2705 \u041c\u0443\u0442 \u0441\u043d\u044f\u0442: <code>{target_id}</code> ({status})."
-            + _restriction_summary(applied, failures),
+            + _restriction_summary(applied, failures, unmuting=True),
         )
         return
 
@@ -657,7 +671,7 @@ async def secret_rights_command(message: Message) -> None:
     broken = 0
 
     for chat_id in chat_ids:
-        rights = await _bot_rights(message.bot, chat_id)
+        rights = await _bot_rights(message.bot, chat_id, refresh=True)
         title = await _chat_title(message.bot, chat_id)
         if not rights["restrict"]:
             broken += 1
