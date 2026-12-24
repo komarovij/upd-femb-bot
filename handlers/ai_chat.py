@@ -22,8 +22,15 @@ from utils import command_is, esc
 router = Router()
 logger = logging.getLogger("femboy_bot.ai")
 
-REQUEST_TIMEOUT = 120
-RETRIES = 3
+# Модели, которые не ответили: их пропускаем, пока TTL не истечёт.
+_dead_models: dict[str, float] = {}
+
+REQUEST_TIMEOUT = 60
+RETRIES = 2
+MODEL_DEAD_TTL = 3600
+MODEL_HEALTH_INTERVAL = 600
+PROBE_TIMEOUT = 20
+DEAD_STATUSES = {403, 404}
 RETRY_STATUSES = {408, 429, 500, 502, 503, 504}
 WEB_TIMEOUT = 8
 HISTORY_SIZE = 6
@@ -924,25 +931,34 @@ async def _stream_answer(
     max_tokens: int,
     temperature: float = 0.55,
     model: str = "",
+    strict: bool = True,
+    timeout: int = 0,
+    force: bool = False,
 ) -> str:
+    target = model or config.AI_MODEL
+    if not force and _dead_models.get(target, 0.0) > time.time():
+        return ""
+
     payload = {
-        "model": model or config.AI_MODEL,
+        "model": target,
         "messages": messages,
         "max_tokens": max_tokens,
         "stream": True,
         "temperature": temperature,
         "top_p": 0.9,
-        "repetition_penalty": 1.15,
-        # Размышления съедают весь бюджет токенов и ответ приходит пустым.
-        "chat_template_kwargs": {"enable_thinking": False},
     }
+    if strict:
+        payload["repetition_penalty"] = 1.15
+        # Размышления съедают весь бюджет токенов и ответ приходит пустым.
+        payload["chat_template_kwargs"] = {"enable_thinking": False}
     headers = {
         "Authorization": f"Bearer {config.AI_API_KEY}",
         "Accept": "text/event-stream",
         "Content-Type": "application/json",
     }
 
-    timeout = aiohttp.ClientTimeout(total=REQUEST_TIMEOUT)
+    limit_seconds = timeout or REQUEST_TIMEOUT
+    timeout = aiohttp.ClientTimeout(total=limit_seconds)
 
     for attempt in range(RETRIES):
         pieces: list[str] = []
@@ -959,6 +975,25 @@ async def _stream_answer(
                             attempt + 1,
                             body[:200],
                         )
+                        if response.status in {400, 422} and strict:
+                            logger.info(
+                                "Модель %s не приняла лишние поля запроса, повторяю без них",
+                                payload["model"],
+                            )
+                            return await _stream_answer(
+                                messages,
+                                thinking=thinking,
+                                max_tokens=max_tokens,
+                                temperature=temperature,
+                                model=model,
+                                strict=False,
+                                timeout=timeout,
+                                force=force,
+                            )
+                        if response.status in DEAD_STATUSES:
+                            # Модель не выдана аккаунту — не тратим на неё время.
+                            _dead_models[target] = time.time() + MODEL_DEAD_TTL
+                            return ""
                         if response.status not in RETRY_STATUSES:
                             return ""
                         await asyncio.sleep(1.5 * (attempt + 1))
@@ -982,6 +1017,16 @@ async def _stream_answer(
                             piece = (choice.get("delta") or {}).get("content")
                             if piece:
                                 pieces.append(piece)
+        except TimeoutError:
+            # Долгое молчание — не разовый сбой, а недоступная модель: дальше по цепочке.
+            logger.warning(
+                "Модель %s не ответила за %s с, пропускаю её %s с",
+                target,
+                limit_seconds,
+                MODEL_DEAD_TTL,
+            )
+            _dead_models[target] = time.time() + MODEL_DEAD_TTL
+            return ""
         except Exception:
             logger.warning("Обрыв связи с моделью (попытка %d)", attempt + 1, exc_info=True)
             await asyncio.sleep(1.5 * (attempt + 1))
@@ -998,32 +1043,61 @@ async def _stream_answer(
 
 
 PLAN_PROMPT = (
-    "Ты разбираешь одно сообщение из телеграм-чата перед ответом. "
-    "Верни ровно три строки, без вступлений:\n"
-    "Тема: о чём вообще речь в чате\n"
-    "Хотят: что от тебя хотят в этом сообщении (ответ на вопрос, реакция, шутка, "
-    "просто вклиниться)\n"
-    "Тон: дружеский, срач или нейтральный"
+    "Ты оркестратор: разбираешь одно сообщение из телеграм-чата и готовишь бриф "
+    "для исполнителя, который напишет ответ. Верни ровно четыре строки, "
+    "без вступлений и без самого ответа:\n"
+    "Тема: о чём речь и что спрашивают\n"
+    "Хотят: чего ждут от ответа (факт, объяснение, реакция, шутка, просто вклиниться)\n"
+    "Тон: дружеский, срач или нейтральный\n"
+    "План: 1) тезис 2) тезис 3) тезис — коротко и только по делу"
 )
+
+
+def _clean_brief(plan: str) -> str:
+    """Оставляет только строки брифа: болтовня модели исполнителю не нужна."""
+    keep = []
+    for line in plan.splitlines():
+        stripped = line.strip(" -*\u2022")
+        if stripped.lower().startswith(("\u0442\u0435\u043c\u0430:", "\u0445\u043e\u0442\u044f\u0442:",
+                                        "\u0442\u043e\u043d:", "\u043f\u043b\u0430\u043d:")):
+            keep.append(stripped)
+
+    text = "\n".join(keep) if keep else plan.strip()
+    # Модель любит дописать пояснение после брифа — исполнителю оно ни к чему.
+    return re.split(r"\n?\s*(?:---|\*\*|\u041f\u0440\u0438\u043c\u0435\u0447\u0430\u043d\u0438\u0435:)", text)[0].strip()
 
 
 async def _plan(chat_tail: str, author: str, user_text: str) -> str:
     message = user_text or "(пинг без текста)"
     prompt = f"Чат:\n{chat_tail or '(пусто)'}\n\nСообщение от {author}: {message}"
 
+    brief = [
+        {"role": "system", "content": PLAN_PROMPT},
+        {"role": "user", "content": prompt},
+    ]
+
     try:
         plan = await _stream_answer(
-            [{"role": "system", "content": PLAN_PROMPT}, {"role": "user", "content": prompt}],
+            brief,
             thinking=False,
-            max_tokens=120,
+            max_tokens=260,
             temperature=0.2,
-            model=config.AI_MODEL_FAST,
+            model=config.AI_MODEL,
         )
+        if not plan and config.AI_MODEL_FAST:
+            logger.info("Оркестратор промолчал, разбираю быстрой моделью")
+            plan = await _stream_answer(
+                brief,
+                thinking=False,
+                max_tokens=120,
+                temperature=0.2,
+                model=config.AI_MODEL_FAST,
+            )
     except Exception:
         logger.exception("Разбор сообщения не удался")
         return ""
 
-    return _trim(plan, 300)
+    return _trim(_clean_brief(plan), 300)
 
 
 async def ask_model(chat_id: int, user_text: str, author: str) -> str:
@@ -1097,7 +1171,10 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
     if chat_tail:
         content = f"{content}\n\nПоследние сообщения в чате:\n{chat_tail}"
     if plan:
-        content = f"{content}\n\nРазбор перед ответом:\n{plan}"
+        content = (
+            f"{content}\n\nБриф от оркестратора (используй как опору для ответа, "
+            f"сам бриф не пересказывай):\n{plan}"
+        )
     if context:
         content = (
             f"{content}\n\n{context}\n\n"
@@ -1106,15 +1183,29 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
 
     messages.append({"role": "user", "content": content})
 
-    text = await _stream_answer(messages, thinking=False, max_tokens=limit)
+    text = await _stream_answer(
+        messages,
+        thinking=False,
+        max_tokens=limit,
+        model=config.AI_MODEL_EXECUTOR,
+    )
 
     if text and conflict:
         text = soften_profanity(text)
 
+    if not text:
+        # Исполнитель молчит — отвечаем тем, кто уже разобрал сообщение.
+        logger.warning("Исполнитель %s молчит, отвечаю оркестратором", config.AI_MODEL_EXECUTOR)
+        text = await _stream_answer(
+            messages,
+            thinking=False,
+            max_tokens=limit,
+            model=config.AI_MODEL,
+        )
+
     if not text and config.AI_MODEL_FALLBACK:
-        # Основная модель молчит или упирается в лимит — сразу резервная,
-        # чтобы человек не ждал ещё один таймаут.
-        logger.warning("Основная модель не ответила, пробую резервную")
+        # Оба молчат или упираются в лимит — резервная, чтобы не ждать ещё таймаут.
+        logger.warning("Оркестратор не ответил, пробую резервную модель")
         text = await _stream_answer(
             messages,
             thinking=False,
@@ -1124,7 +1215,11 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
 
     if not text:
         text = await _stream_answer(
-            messages, thinking=False, max_tokens=limit, temperature=0.85
+            messages,
+            thinking=False,
+            max_tokens=limit,
+            temperature=0.85,
+            model=config.AI_MODEL_EXECUTOR,
         )
 
     # В блоках кода латиница — норма, там её не трогаем.
@@ -1149,13 +1244,17 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
             thinking=False,
             max_tokens=limit,
             temperature=0.3,
+            model=config.AI_MODEL_EXECUTOR,
         )
         if retry and len(_latin_slips(retry)) < len(slips):
             text = retry
 
     if text and _has_foreign(text):
         retry = await _stream_answer(
-            messages, max_tokens=limit, temperature=0.3
+            messages,
+            max_tokens=limit,
+            temperature=0.3,
+            model=config.AI_MODEL_EXECUTOR,
         )
         text = retry if retry and not _has_foreign(retry) else _strip_foreign(text)
 
@@ -1329,6 +1428,104 @@ def toggle_report(enabled: bool, titles: list[str], skipped: int) -> str:
     return "\n".join(lines)
 
 
+async def warmup_models() -> None:
+    """Проверяет модели в фоне: первый живой запрос не должен ждать молчащую."""
+    if not config.AI_API_KEY:
+        return
+
+    pairs = (
+        ("\u043e\u0440\u043a\u0435\u0441\u0442\u0440\u0430\u0442\u043e\u0440", config.AI_MODEL),
+        ("\u0438\u0441\u043f\u043e\u043b\u043d\u0438\u0442\u0435\u043b\u044c", config.AI_MODEL_EXECUTOR),
+        ("\u0440\u0435\u0437\u0435\u0440\u0432", config.AI_MODEL_FALLBACK),
+    )
+
+    async def probe(label: str, model: str) -> None:
+        if not model:
+            return
+        started = time.monotonic()
+        alive = await _stream_answer(
+            [{"role": "user", "content": "ping"}],
+            max_tokens=8,
+            temperature=0.0,
+            model=model,
+            timeout=PROBE_TIMEOUT,
+        )
+        logger.info(
+            "\u041c\u043e\u0434\u0435\u043b\u044c %s %s: %s \u0437\u0430 %.1f \u0441",
+            label,
+            model,
+            "\u0436\u0438\u0432\u0430\u044f" if alive else "\u043c\u043e\u043b\u0447\u0438\u0442",
+            time.monotonic() - started,
+        )
+
+    await asyncio.gather(*(probe(label, model) for label, model in pairs))
+
+
+async def model_health_worker() -> None:
+    """Возвращает в работу модели, которые раньше не ответили.
+
+    Молчащую модель нельзя проверять в запросе пользователя — он будет ждать
+    таймаут. Поэтому недоступные модели перепроверяются в фоне.
+    """
+    while True:
+        await asyncio.sleep(MODEL_HEALTH_INTERVAL)
+        now = time.time()
+        for model, until in list(_dead_models.items()):
+            if until <= now:
+                _dead_models.pop(model, None)
+                continue
+
+            started = time.monotonic()
+            alive = await _stream_answer(
+                [{"role": "user", "content": "ping"}],
+                max_tokens=8,
+                temperature=0.0,
+                model=model,
+                timeout=PROBE_TIMEOUT,
+                force=True,
+            )
+            logger.info(
+                "\u041f\u0435\u0440\u0435\u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0430 %s: %s \u0437\u0430 %.1f \u0441",
+                model,
+                "\u0436\u0438\u0432\u0430\u044f" if alive else "\u043c\u043e\u043b\u0447\u0438\u0442",
+                time.monotonic() - started,
+            )
+
+
+async def _ping_report() -> str:
+    lines = ["\U0001f9ea <b>\u041c\u043e\u0434\u0435\u043b\u0438 Helix 1.6</b>"]
+    pairs = (
+        ("\u043e\u0440\u043a\u0435\u0441\u0442\u0440\u0430\u0442\u043e\u0440", config.AI_MODEL),
+        ("\u0438\u0441\u043f\u043e\u043b\u043d\u0438\u0442\u0435\u043b\u044c", config.AI_MODEL_EXECUTOR),
+        ("\u0440\u0435\u0437\u0435\u0440\u0432", config.AI_MODEL_FALLBACK),
+    )
+
+    for label, model in pairs:
+        if not model:
+            continue
+        # Проверка должна быть честной: снимаем метку «недоступна» перед запросом.
+        _dead_models.pop(model, None)
+        started = time.monotonic()
+        probe = await _stream_answer(
+            [{"role": "user", "content": "\u041e\u0442\u0432\u0435\u0442\u044c \u043e\u0434\u043d\u0438\u043c \u0441\u043b\u043e\u0432\u043e\u043c: \u0440\u0430\u0431\u043e\u0442\u0430\u0435\u0442"}],
+            max_tokens=24,
+            temperature=0.1,
+            model=model,
+            timeout=PROBE_TIMEOUT,
+            force=True,
+        )
+        spent = time.monotonic() - started
+        if probe:
+            lines.append(f"\u2705 {label}: <code>{esc(model)}</code> \u2014 {spent:.1f} \u0441")
+        else:
+            lines.append(
+                f"\u274c {label}: <code>{esc(model)}</code> \u2014 "
+                f"\u043c\u043e\u043b\u0447\u0438\u0442 ({spent:.1f} \u0441)"
+            )
+
+    return "\n".join(lines)
+
+
 @router.message(lambda message: command_is(message, "ai"))
 async def ai_toggle(message: Message) -> None:
     user = message.from_user
@@ -1339,11 +1536,16 @@ async def ai_toggle(message: Message) -> None:
     mode = tokens[0].lower() if tokens else ""
     scope = tokens[1].lower() if len(tokens) > 1 else "all"
 
+    if mode == "ping":
+        await message.answer(await _ping_report())
+        return
+
     if mode not in {"on", "off", "\u0432\u043a\u043b", "\u0432\u044b\u043a\u043b"}:
         await message.answer(
             "<code>/ai on</code> \u2014 \u0432\u043a\u043b\u044e\u0447\u0438\u0442\u044c \u0432\u043e \u0432\u0441\u0435\u0445 \u0447\u0430\u0442\u0430\u0445\n"
             "<code>/ai off</code> \u2014 \u0432\u044b\u043a\u043b\u044e\u0447\u0438\u0442\u044c \u0432\u043e \u0432\u0441\u0435\u0445 \u0447\u0430\u0442\u0430\u0445\n"
-            "<code>/ai on here</code> \u2014 \u0442\u043e\u043b\u044c\u043a\u043e \u0432 \u044d\u0442\u043e\u043c \u0447\u0430\u0442\u0435"
+            "<code>/ai on here</code> \u2014 \u0442\u043e\u043b\u044c\u043a\u043e \u0432 \u044d\u0442\u043e\u043c \u0447\u0430\u0442\u0435\n"
+            "<code>/ai ping</code> \u2014 \u043f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c, \u043a\u0430\u043a\u0438\u0435 \u043c\u043e\u0434\u0435\u043b\u0438 \u0436\u0438\u0432\u044b"
         )
         return
 

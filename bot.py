@@ -15,7 +15,11 @@ from config import BOT_TOKEN
 from database import ensure_user, init_db, now, transaction
 from dungeon.scheduler import start_scheduler, stop_scheduler
 from handlers.admin import router as admin_router
-from handlers.ai_chat import router as ai_chat_router
+from handlers.ai_chat import (
+    model_health_worker,
+    router as ai_chat_router,
+    warmup_models,
+)
 from handlers.antispam import antispam_middleware
 from handlers.artifacts import router as artifacts_router
 from handlers.cards import router as cards_router
@@ -198,6 +202,8 @@ async def main() -> None:
         permission_restore_worker(bot),
         name="permission_restore_worker",
     )
+    warmup_task = asyncio.create_task(warmup_models(), name="ai_warmup")
+    health_task = asyncio.create_task(model_health_worker(), name="ai_health")
 
     try:
         await bot.delete_webhook(drop_pending_updates=True)
@@ -209,6 +215,8 @@ async def main() -> None:
     finally:
         await stop_scheduler()
         restore_task.cancel()
+        warmup_task.cancel()
+        health_task.cancel()
         cleanup_task.cancel()
         inactivity_task.cancel()
         await asyncio.gather(
