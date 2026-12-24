@@ -1591,7 +1591,6 @@ async def ai_toggle(message: Message) -> None:
     await message.answer(toggle_report(enabled, titles, skipped))
 
 
-@router.message(lambda message: message.text is not None)
 async def _send_with_retry(send, *args, **kwargs):
     """Связь с Телеграмом иногда рвётся на один пакет — повторяем отправку."""
     for attempt in range(3):
@@ -1603,6 +1602,7 @@ async def _send_with_retry(send, *args, **kwargs):
     return None
 
 
+@router.message(lambda message: message.text is not None)
 async def ai_reply(message: Message) -> None:
     text = (message.text or "").strip()
 
