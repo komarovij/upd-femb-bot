@@ -1188,18 +1188,18 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
 
     messages.append({"role": "user", "content": content})
     logger.info(
-        "Подготовка ответа %.1f с, веб %s, модель %s%s",
+        "Подготовка ответа %.1f с, веб %s%s",
         time.monotonic() - started,
         "да" if context else "нет",
-        config.AI_MODEL_EXECUTOR or config.AI_MODEL,
         " (развёрнутый)" if deep else "",
     )
 
+    model_used = config.AI_MODEL_EXECUTOR
     text = await _stream_answer(
         messages,
         thinking=False,
         max_tokens=limit,
-        model=config.AI_MODEL_EXECUTOR,
+        model=model_used,
     )
 
     if text and conflict:
@@ -1208,30 +1208,40 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
     if not text:
         # Исполнитель молчит — отвечаем тем, кто уже разобрал сообщение.
         logger.warning("Исполнитель %s молчит, отвечаю оркестратором", config.AI_MODEL_EXECUTOR)
+        model_used = config.AI_MODEL
         text = await _stream_answer(
             messages,
             thinking=False,
             max_tokens=limit,
-            model=config.AI_MODEL,
+            model=model_used,
         )
 
     if not text and config.AI_MODEL_FALLBACK:
         # Оба молчат или упираются в лимит — резервная, чтобы не ждать ещё таймаут.
         logger.warning("Оркестратор не ответил, пробую резервную модель")
+        model_used = config.AI_MODEL_FALLBACK
         text = await _stream_answer(
             messages,
             thinking=False,
             max_tokens=limit,
-            model=config.AI_MODEL_FALLBACK,
+            model=model_used,
         )
 
     if not text:
+        model_used = config.AI_MODEL_EXECUTOR
         text = await _stream_answer(
             messages,
             thinking=False,
             max_tokens=limit,
             temperature=0.85,
-            model=config.AI_MODEL_EXECUTOR,
+            model=model_used,
+        )
+
+    if text:
+        logger.info(
+            "Ответила %s за %.1f с",
+            model_used,
+            time.monotonic() - started,
         )
 
     # В блоках кода латиница — норма, там её не трогаем.
