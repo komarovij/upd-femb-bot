@@ -21,6 +21,9 @@ Telegram Mini App dungeon crawler (`webapp/`) served by the FastAPI app in `api/
 - Rooms with a `G` gate lock their door until every enemy is dead (`state.arenaCleared`); all other rooms keep the door open so traversal can't soft-lock.
 - Camera: portrait renders the world in a wide band (`playH = min(h * 0.62, w * 0.78)`) at `playW / 330`, landscape fills the screen at `max(w / 560, h / 350)`. Portrait used to show 27 tiles of empty sky above the floor.
 - Lighting is a separate pass: `Art.lighting` fills a buffer with theme-tinted darkness and erases light pools for lanterns, bench, gate, projectiles, boss and hero; `Art.glow` adds the coloured bloom, `Art.shafts` the drifting god rays, `Art.foreground` the parallax silhouettes. Lights are collected in `render()` — add new emitters there.
+- Room layout rules that the bot and the checks rely on: platforms sit on rows 12 / 9 / 6 (3 tiles apart, the hero jumps ~3.5), the door and the player stand on the floor row, the boss spawns on the arena floor (`put(14, col, "X")`) with ledges only at the sides, and nothing hangs directly over the boss spawn — a press or a platform there lifts the boss out of the hero's reach and the fight stalls.
+- Shaft ledges stay on the right wall (`shaft_ledges` varies width but not side): the bot climbs them reliably, a zigzag against the goal direction makes it walk off the edge.
+- A boss that falls out of the room is teleported back to its spawn, so a pit in an arena cannot turn the fight into an endless fall.
 - Creatures are ASCII silhouettes (`ENEMY_ART`, `BOSS_ART`) drawn by `drawArt` with a palette derived from the enemy tint (`#` outline, `1` shadow, `2` body, `3` highlight). They no longer share one recoloured slime sheet.
 - Room canvas is cached per `(dungeon, code, index)`; mutate visuals inside the cache builder, not per frame.
 - No build step and no bundler: plain ES2020 scripts, `node --check` each file after edits.

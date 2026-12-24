@@ -852,10 +852,10 @@
 
   function palette(tint) {
     return {
-      "#": mixHex(tint, "#04060b", 0.78),
-      "1": mixHex(tint, "#04060b", 0.42),
+      "#": mixHex(tint, "#04060b", 0.88),
+      "1": mixHex(tint, "#04060b", 0.55),
       "2": tint,
-      "3": mixHex(tint, "#ffffff", 0.42),
+      "3": mixHex(tint, "#ffffff", 0.55),
     };
   }
 
@@ -957,9 +957,11 @@
         }
       });
     }
+    // во второй фазе босс «дышит» светом по контуру, а не заливкой
     if (enraged) {
-      ctx.globalAlpha = 0.18 + Math.sin(time * 6) * 0.06;
-      rect(ctx, boss.x - size * 0.45, boss.y - size * 0.5, size * 0.9, size, theme.accent);
+      ctx.globalAlpha = 0.25 + Math.sin(time * 6) * 0.12;
+      rect(ctx, boss.x - size * 0.34, boss.y - size * 0.52, size * 0.68, 2, theme.accent);
+      rect(ctx, boss.x - size * 0.34, boss.y + size * 0.46, size * 0.68, 2, theme.accent);
       ctx.globalAlpha = 1;
     }
 
@@ -977,7 +979,8 @@
   function drawBossBar(ctx, boss, theme, view, name) {
     const w = Math.round(view.wBuf * 0.52);
     const x = Math.round((view.wBuf - w) / 2);
-    const y = view.portrait ? Math.round(view.hBuf * 0.06) : Math.round(view.hBuf * 0.08);
+    // в портрете полоска уходит под ряд масок, иначе они наезжают друг на друга
+    const y = view.portrait ? Math.round(view.hBuf * 0.13) : Math.round(view.hBuf * 0.1);
     const h = 8;
     rect(ctx, x - 2, y - 2, w + 4, h + 4, withAlpha("#05070c", 0.85));
     rect(ctx, x, y, w, h, withAlpha(theme.rock[1], 0.9));
@@ -988,7 +991,7 @@
     ctx.font = `16px ${FONT}`;
     ctx.textAlign = "center";
     ctx.fillStyle = withAlpha(theme.fog, 0.9);
-    ctx.fillText(name.toUpperCase(), view.wBuf / 2, y - 6);
+    ctx.fillText(name.toUpperCase(), view.wBuf / 2, y - 8);
     ctx.textAlign = "left";
   }
 

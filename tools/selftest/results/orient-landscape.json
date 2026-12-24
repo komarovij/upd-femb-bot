@@ -1,7 +1,7 @@
 {
   "mode": "orient",
   "tag": "landscape",
-  "startedAt": "2026-12-23T23:02:38.218Z",
+  "startedAt": "2026-12-24T07:28:24.164Z",
   "viewport": "1440×900",
   "errors": [],
   "notes": [
@@ -58,12 +58,12 @@
   },
   "perf": {
     "frames": 120,
-    "avgMs": 0.059,
+    "avgMs": 0.113,
     "p95Ms": 0.2,
-    "maxMs": 2.1
+    "maxMs": 5.1
   },
   "ok": true,
   "failures": [],
-  "finishedAt": "2026-12-23T23:02:39.015Z",
-  "durationMs": 797
+  "finishedAt": "2026-12-24T07:28:24.870Z",
+  "durationMs": 706
 }

@@ -1,7 +1,7 @@
 {
   "mode": "camera",
   "tag": "portrait",
-  "startedAt": "2026-12-23T23:02:27.599Z",
+  "startedAt": "2026-12-24T07:28:11.681Z",
   "viewport": "390×844",
   "errors": [],
   "notes": [
@@ -120,10 +120,10 @@
         384
       ],
       "playerVisible": true,
-      "bossVisible": true,
+      "bossVisible": false,
       "boss": [
-        108,
-        281
+        537,
+        280
       ],
       "insideRoom": true
     },
@@ -226,7 +226,7 @@
       "canvas": "390×304",
       "portrait": false,
       "camera": [
-        256,
+        165,
         255
       ],
       "viewWorld": [
@@ -238,10 +238,10 @@
         384
       ],
       "playerVisible": true,
-      "bossVisible": true,
+      "bossVisible": false,
       "boss": [
-        152,
-        279
+        520,
+        278
       ],
       "insideRoom": true
     },
@@ -356,10 +356,10 @@
         384
       ],
       "playerVisible": true,
-      "bossVisible": true,
+      "bossVisible": false,
       "boss": [
-        108,
-        280
+        550,
+        279
       ],
       "insideRoom": true
     },
@@ -474,10 +474,10 @@
         384
       ],
       "playerVisible": true,
-      "bossVisible": true,
+      "bossVisible": false,
       "boss": [
-        108,
-        277
+        553,
+        276
       ],
       "insideRoom": true
     },
@@ -592,10 +592,10 @@
         384
       ],
       "playerVisible": true,
-      "bossVisible": true,
+      "bossVisible": false,
       "boss": [
-        108,
-        278
+        532,
+        277
       ],
       "insideRoom": true
     }
@@ -607,12 +607,12 @@
   },
   "perf": {
     "frames": 1750,
-    "avgMs": 0.036,
+    "avgMs": 0.052,
     "p95Ms": 0.1,
-    "maxMs": 4.7
+    "maxMs": 10.8
   },
   "ok": true,
   "failures": [],
-  "finishedAt": "2026-12-23T23:02:28.205Z",
-  "durationMs": 606
+  "finishedAt": "2026-12-24T07:28:12.430Z",
+  "durationMs": 749
 }

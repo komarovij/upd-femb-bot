@@ -721,6 +721,8 @@
       this.name = cfg.name;
       this.x = spawn.x;
       this.y = spawn.y - cfg.height / 2;
+      this.spawnX = this.x;
+      this.spawnY = this.y;
       this.w = cfg.width;
       this.h = cfg.height;
       this.vx = 0;
@@ -805,6 +807,16 @@
           });
         }
         return;
+      }
+
+      // упавший в яму босс уносил бой в бесконечность: возвращаем его на арену
+      if (this.y > room.height * T + 80) {
+        this.x = this.spawnX;
+        this.y = this.spawnY;
+        this.vx = 0;
+        this.vy = 0;
+        this.state = "idle";
+        this.stateTimer = 0.6;
       }
 
       this.attackAnim = Math.max(0, this.attackAnim - dt * 2.2);

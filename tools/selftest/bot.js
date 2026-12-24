@@ -31,30 +31,44 @@
     const col = Math.floor(p.x / T);
     const base = Math.floor((p.y + p.h / 2) / T) - 1;
     const goal = targetX === undefined ? p.x : targetX;
-    let bestCol = null;
-    let bestD = Infinity;
-    let bestScore = Infinity;
-    for (let r = base; r >= base - 3; r -= 1) {
-      for (let dx = -8; dx <= 8; dx += 1) {
-        if (!plat(room, col + dx, r)) continue;
-        // уступы за спиной (когда цель в другой стороне) не рассматриваем
-        if (Math.abs(dx) > 1 && Math.sign(dx) !== Math.sign(goal - p.x)) continue;
-        // уступ выбираем по направлению к цели, иначе бот уходит от врага
-        const score = Math.abs(dx) + Math.abs((col + dx) * T - goal) / T;
-        if (score < bestScore) {
-          bestScore = score;
-          bestD = Math.abs(dx);
-          bestCol = col + dx;
+    const dir = Math.sign(goal - p.x);
+
+    // первый проход — только уступы в сторону цели, второй — любые:
+    // в шахте-зигзаге следующий уступ может быть и за спиной
+    const pick = (strict) => {
+      let bestCol = null;
+      let bestScore = Infinity;
+      let bestD = 0;
+      let bestRow = base;
+      for (let r = base; r >= base - 3; r -= 1) {
+        for (let dx = -14; dx <= 14; dx += 1) {
+          if (!plat(room, col + dx, r)) continue;
+          if (strict && Math.abs(dx) > 1 && Math.sign(dx) !== dir) continue;
+          const score = Math.abs(dx) + Math.abs((col + dx) * T - goal) / T;
+          if (score < bestScore) {
+            bestScore = score;
+            bestD = Math.abs(dx);
+            bestCol = col + dx;
+            bestRow = r;
+          }
         }
       }
-    }
-    if (bestCol === null) return false;
-    const cx = bestCol * T + T / 2;
+      return bestCol === null ? null : { col: bestCol, d: bestD, row: bestRow };
+    };
+
+    const best = pick(true) || pick(false);
+    if (!best) return false;
+    const cx = best.col * T + T / 2;
     if (Math.abs(cx - p.x) > 10) {
       acts.add(cx > p.x ? "right" : "left");
       acts.delete(cx > p.x ? "left" : "right");
     }
-    if (bestD <= 1 && p.grounded && m.jumpHold <= 0) m.jumpHold = 20;
+    // прыгаем либо под самим уступом, либо с кромки, если уступ выше и в стороне
+    const step = Math.sign(best.col - col) || 1;
+    // опора под ногами — ряд base+1, а не base
+    const edge = !plat(room, col + step, base + 1) && !solid(room, col + step, base + 1);
+    const needJump = best.d <= 1 || (best.row < base && edge);
+    if (needJump && p.grounded && m.jumpHold <= 0) m.jumpHold = 20;
     return true;
   }
 

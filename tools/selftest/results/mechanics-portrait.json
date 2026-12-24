@@ -1,7 +1,7 @@
 {
   "mode": "mechanics",
   "tag": "portrait",
-  "startedAt": "2026-12-23T23:02:22.997Z",
+  "startedAt": "2026-12-24T07:28:06.616Z",
   "viewport": "390×844",
   "errors": [],
   "notes": [
@@ -40,10 +40,10 @@
     "first": []
   },
   "perf": {
-    "frames": 995,
-    "avgMs": 0.043,
+    "frames": 975,
+    "avgMs": 0.07,
     "p95Ms": 0.1,
-    "maxMs": 4
+    "maxMs": 5.9
   },
   "ok": true,
   "failures": [],
@@ -91,12 +91,12 @@
     {
       "name": "босс переходит во вторую фазу",
       "ok": true,
-      "detail": "hp=40"
+      "detail": "hp=0"
     },
     {
       "name": "герой бьёт босса",
       "ok": true,
-      "detail": "dealt=15"
+      "detail": "dealt=55"
     },
     {
       "name": "рывок запускает кулдаун",
@@ -174,6 +174,6 @@
       "detail": "canvas 660×514, view 660×514"
     }
   ],
-  "finishedAt": "2026-12-23T23:02:25.161Z",
-  "durationMs": 2165
+  "finishedAt": "2026-12-24T07:28:08.785Z",
+  "durationMs": 2169
 }
