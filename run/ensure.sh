@@ -16,7 +16,8 @@ pidfile="run/logs/supervisor.pid"
 if [ -f "$pidfile" ]; then
   pid="$(cat "$pidfile" 2>/dev/null || true)"
   # PID из файла мог достаться чужому или зомби-процессу — проверяем cmdline.
-  if [ -n "$pid" ] && tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null | grep -q "supervise.sh"; then
+  if [ -n "$pid" ] && [ -r "/proc/$pid/cmdline" ] \
+    && tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null | grep -q "supervise.sh"; then
     exit 0
   fi
   rm -f "$pidfile"
