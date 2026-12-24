@@ -12,6 +12,7 @@ from typing import Optional
 
 import aiohttp
 from aiogram import Bot, Router
+from aiogram.exceptions import TelegramNetworkError
 from aiogram.types import Message
 
 import config
@@ -1591,6 +1592,17 @@ async def ai_toggle(message: Message) -> None:
 
 
 @router.message(lambda message: message.text is not None)
+async def _send_with_retry(send, *args, **kwargs):
+    """Связь с Телеграмом иногда рвётся на один пакет — повторяем отправку."""
+    for attempt in range(3):
+        try:
+            return await send(*args, **kwargs)
+        except TelegramNetworkError:
+            logger.warning("Телеграм не принял сообщение (попытка %d)", attempt + 1)
+            await asyncio.sleep(1.0 + attempt)
+    return None
+
+
 async def ai_reply(message: Message) -> None:
     text = (message.text or "").strip()
 
@@ -1654,7 +1666,10 @@ async def ai_reply(message: Message) -> None:
         return
 
     if not answer:
-        await message.reply("\u26a0\ufe0f Helix \u0437\u0430\u0442\u0443\u043f\u0438\u043b, \u043f\u043e\u043f\u0440\u043e\u0431\u0443\u0439 \u0435\u0449\u0451 \u0440\u0430\u0437.")
+        await _send_with_retry(
+            message.reply,
+            "\u26a0\ufe0f Helix \u0437\u0430\u0442\u0443\u043f\u0438\u043b, \u043f\u043e\u043f\u0440\u043e\u0431\u0443\u0439 \u0435\u0449\u0451 \u0440\u0430\u0437.",
+        )
         return
 
     answer = strip_questions(to_plain(answer))
@@ -1662,7 +1677,5 @@ async def ai_reply(message: Message) -> None:
         return
 
     for index, chunk in enumerate(split_message(answer)):
-        if index:
-            await message.answer(esc(chunk))
-        else:
-            await message.reply(esc(chunk))
+        send = message.answer if index else message.reply
+        await _send_with_retry(send, esc(chunk))
