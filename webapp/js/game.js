@@ -197,11 +197,13 @@
     c.fillRect(0, 0, w, h);
 
     c.save();
-    c.translate(w / 2, h * 0.72);
-    c.scale(2.6, 2.6);
+    c.translate(w / 2, h * 0.74);
+    c.scale(3.0, 3.0);
     const ghost = {
       x: 0,
       y: 0,
+      w: 14,
+      h: 30,
       facing: 1,
       vx: 0,
       grounded: true,
