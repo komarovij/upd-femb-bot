@@ -92,3 +92,7 @@ python -m uvicorn api.app:app --host 127.0.0.1 --port 8021   # serves /dungeon +
 ```
 
 The Mini App needs a valid Telegram `initData` header (`X-Telegram-Init-Data`), so gameplay is usually exercised through a local stub page that fakes `Telegram.WebApp` and drives `window.__dbg`.
+
+## Модерация (`handlers/secret_moderation.py`)
+
+`/mute`, `/unmute` (алиасы: `мут`, `мьют`, `размут`, `анмьют`, `umute`) работают в двух слоях: запись в `mutes` (бот игнорирует замьюченного) и `restrict_chat_member` во всех группах из `chats`. Второй слой возможен только там, где бот админ с правом `can_restrict_members`; иначе Telegram отвечает `not enough rights` и мут остаётся только внутри бота. Поэтому ответ на команду перечисляет чаты, где ограничение не применилось, с причиной, а `/rights` показывает матрицу прав по чатам. Сообщения замьюченного удаляются, если у бота есть `can_delete_messages`.

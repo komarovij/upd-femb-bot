@@ -28,6 +28,7 @@ from handlers.dungeons import ensure_chat_registered, router as dungeons_router
 from handlers.economy import router as economy_router
 from handlers.quests import router as quests_router
 from handlers.secret_moderation import (
+    enforce_local_mute,
     mute_until,
     notify_muted,
     permission_restore_worker,
@@ -64,6 +65,7 @@ async def mute_gate_middleware(handler, event, data):
     if user is not None:
         until = await mute_until(user.id)
         if until:
+            await enforce_local_mute(bot, event)
             await notify_muted(event, until)
             return None
     return await handler(event, data)
