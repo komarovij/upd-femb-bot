@@ -524,27 +524,25 @@ async def ensure_user(
         referred_by = 0
 
     async with transaction() as db:
-        async with db.execute(
-            "SELECT user_id FROM users WHERE user_id = ?",
-            (user_id,),
-        ) as cursor:
-            existing = await cursor.fetchone()
+        # Апдейты одного нового пользователя приходят пачкой, и параллельные
+        # хендлеры успевают вставить его дважды: вставка должна быть идемпотентной.
+        cursor = await db.execute(
+            """
+            INSERT INTO users(user_id, username, referred_by, first_seen)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(user_id) DO NOTHING
+            """,
+            (user_id, username, referred_by, now()),
+        )
+        created = cursor.rowcount == 1
+        await cursor.close()
 
-        if existing:
+        if not created:
             await db.execute(
                 "UPDATE users SET username = ? WHERE user_id = ?",
                 (username, user_id),
             )
-            return False
-
-        await db.execute(
-            """
-            INSERT INTO users(user_id, username, referred_by, first_seen)
-            VALUES (?, ?, ?, ?)
-            """,
-            (user_id, username, referred_by, now()),
-        )
-        return True
+        return created
 
 
 async def get_user(user_id: int) -> Optional[aiosqlite.Row]:
