@@ -30,6 +30,7 @@ from handlers.clan_shop import router as clan_shop_router
 from handlers.common import router as common_router
 from handlers.dungeons import ensure_chat_registered, router as dungeons_router
 from handlers.economy import router as economy_router
+from handlers.moderation import router as moderation_router
 from handlers.quests import router as quests_router
 from handlers.secret_moderation import (
     enforce_local_mute,
@@ -112,6 +113,7 @@ dp.include_router(casino_router)
 dp.include_router(chests_router)
 dp.include_router(admin_router)
 dp.include_router(secret_moderation_router)
+dp.include_router(moderation_router)
 # Последним: ИИ отвечает только на пинги и не должен перехватывать команды.
 dp.include_router(ai_chat_router)
 

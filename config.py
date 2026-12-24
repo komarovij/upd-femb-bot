@@ -47,6 +47,15 @@ AI_WEB_ENABLED = os.getenv("AI_WEB_ENABLED", "1").strip().lower() not in {
     "0", "false", "no", "off",
 }
 
+# Куда уходят карточки жалоб: приватный канал модерации, иначе — в личку админам.
+MOD_CHANNEL_ID = int(os.getenv("MOD_CHANNEL_ID", "0") or 0)
+# Кому открыт /secure — юзернеймы без @, через запятую.
+SECURITY_USERNAMES = {
+    part.strip().lstrip("@").lower()
+    for part in os.getenv("SECURITY_USERNAMES", "src_cplus").split(",")
+    if part.strip()
+}
+
 
 if not BOT_TOKEN:
     raise RuntimeError("BOT_TOKEN is missing in .env")
