@@ -2,6 +2,21 @@
 
 Telegram Mini App dungeon crawler (`webapp/`) served by the FastAPI app in `api/`.
 
+## Скриншоты: сайт-галерея (делать всегда)
+
+После любого прогона selftest или визуальной правки собирать и отдавать страницу со снимками:
+
+```
+python3 tools/shots-site/build.py          # пересобрать tools/shots-site/index.html
+python3 -m http.server 12001 --directory tools   # отдать на порту 12001
+```
+
+- Страница читает `tools/selftest/shots/{portrait,landscape}` и `tools/selftest/results/*.json`,
+  поэтому сначала должен пройти прогон (`python3 tools/selftest/run.py --matrix`).
+- Публичный адрес: https://work-2-qdamcpqvpctyxajr.prod-runtime.all-hands.dev/shots-site/
+- Скрипт `tools/shots-site/serve.sh` делает сборку и запуск одной командой.
+- Ссылку на страницу давать в каждом ответе про данжи, свет, спрайты и HUD.
+
 ## Layout
 
 - `webapp/index.html` – single page Mini App, loads `js/` in order: `core.js`, `tiles.js`, `assets.js`, `dungeons.js`, `world.js`, `art.js`, `entities.js`, `game.js`.

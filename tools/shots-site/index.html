@@ -1,0 +1,776 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Данжи — снимки прогона</title>
+<style>
+  :root {
+    --bg: #05070c;
+    --panel: #0c1119;
+    --line: #1d2735;
+    --paper: #dbe4f2;
+    --muted: #7f8da3;
+    --ok: #7ff2c0;
+    --bad: #ff7a6b;
+    --accent: #cfe3ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at 50% -10%, #131c2b, var(--bg) 60%);
+    color: var(--paper);
+    font: 14px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    padding: 32px clamp(16px, 4vw, 56px) 96px;
+  }
+  header.top { max-width: 1180px; margin: 0 auto 28px; }
+  h1 { font-size: 22px; letter-spacing: 0.18em; text-transform: uppercase; margin: 0 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    border: 1px solid var(--line); background: var(--panel);
+    padding: 3px 8px; font-size: 11px; letter-spacing: 0.06em; color: var(--muted);
+  }
+  .chip em { font-style: normal; opacity: 0.6; }
+  .chip.ok { border-color: rgba(127, 242, 192, 0.35); color: var(--ok); }
+  .chip.bad { border-color: rgba(255, 122, 107, 0.5); color: var(--bad); }
+  .filters { display: flex; gap: 8px; margin: 18px 0 0; flex-wrap: wrap; }
+  .filters button {
+    font: inherit; color: var(--muted); background: transparent;
+    border: 1px solid var(--line); padding: 6px 14px; cursor: pointer;
+    letter-spacing: 0.08em; text-transform: uppercase; font-size: 11px;
+  }
+  .filters button[aria-pressed="true"] { color: var(--bg); background: var(--accent); border-color: var(--accent); }
+  section.dungeon { max-width: 1180px; margin: 40px auto 0; }
+  section.dungeon header {
+    display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap;
+    border-bottom: 1px solid var(--line); padding-bottom: 8px;
+  }
+  h2 { font-size: 16px; letter-spacing: 0.12em; text-transform: uppercase; margin: 0; font-weight: 600; }
+  .code { color: var(--accent); opacity: 0.6; margin-right: 6px; }
+  .boss, .outcome { margin: 0; color: var(--muted); font-size: 12px; }
+  .outcome { margin-left: auto; display: flex; gap: 6px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin-top: 16px; }
+  .card { margin: 0; border: 1px solid var(--line); background: var(--panel); }
+  .card img { display: block; width: 100%; height: auto; image-rendering: pixelated; background: #000; }
+  .card figcaption {
+    display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+    font-size: 11px; color: var(--muted); flex-wrap: wrap;
+  }
+  .caption { color: var(--paper); }
+  .badge { padding: 1px 6px; border: 1px solid var(--line); font-size: 10px; letter-spacing: 0.06em; }
+  .badge.ok { color: var(--ok); border-color: rgba(127, 242, 192, 0.35); }
+  .badge.bad { color: var(--bad); border-color: rgba(255, 122, 107, 0.5); }
+  .frames { margin-left: auto; opacity: 0.7; }
+  body[data-filter="portrait"] .card[data-orientation="landscape"],
+  body[data-filter="landscape"] .card[data-orientation="portrait"] { display: none; }
+  footer {
+    max-width: 1180px; margin: 56px auto 0; color: var(--muted); font-size: 11px;
+    border-top: 1px solid var(--line); padding-top: 12px;
+  }
+  footer code { color: var(--accent); }
+</style>
+</head>
+<body data-filter="all">
+<header class="top">
+  <h1>Данжи — снимки прогона</h1>
+  <p class="sub">Собрано 24.12.2026 07:54 · 70 снимков · статусы режимов selftest ниже</p>
+  <div class="chips"><span class="chip ok" title="без замечаний">play<em>/Портрет</em></span><span class="chip ok" title="без замечаний">play<em>/Ландшафт</em></span><span class="chip ok" title="без замечаний">mechanics<em>/Портрет</em></span><span class="chip ok" title="без замечаний">mechanics<em>/Ландшафт</em></span><span class="chip ok" title="без замечаний">content<em>/Портрет</em></span><span class="chip ok" title="без замечаний">content<em>/Ландшафт</em></span><span class="chip ok" title="без замечаний">camera<em>/Портрет</em></span><span class="chip ok" title="без замечаний">camera<em>/Ландшафт</em></span><span class="chip ok" title="без замечаний">fuzz<em>/Портрет</em></span><span class="chip ok" title="без замечаний">fuzz<em>/Ландшафт</em></span><span class="chip ok" title="без замечаний">soak<em>/Портрет</em></span><span class="chip ok" title="без замечаний">soak<em>/Ландшафт</em></span><span class="chip ok" title="без замечаний">orient<em>/Портрет</em></span><span class="chip ok" title="без замечаний">orient<em>/Ландшафт</em></span><span class="chip ok" title="без замечаний">trace<em>/Портрет</em></span><span class="chip ok" title="без замечаний">trace<em>/Ландшафт</em></span></div>
+  <div class="filters">
+    <button data-filter="all" aria-pressed="true">Все</button>
+    <button data-filter="portrait" aria-pressed="false">Портрет</button>
+    <button data-filter="landscape" aria-pressed="false">Ландшафт</button>
+  </div>
+</header>
+  <section class="dungeon" id="E">
+    <header>
+      <h2><span class="code">E</span> Тренировочный двор</h2>
+      <p class="boss">босс: Спящий страж</p>
+      <p class="outcome"><span class="badge ok">пройдено Портрет</span><span class="badge ok">пройдено Ландшафт</span></p>
+    </header>
+    <div class="grid">
+      <figure class="card" data-orientation="portrait" data-dungeon="E">
+        <a href="../selftest/shots/portrait/E-0-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/portrait/E-0-start.png" alt="E портрет · комната 0 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">портрет · комната 0 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">382 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="portrait" data-dungeon="E">
+        <a href="../selftest/shots/portrait/E-1-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/portrait/E-1-start.png" alt="E портрет · комната 1 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">портрет · комната 1 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">383 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="portrait" data-dungeon="E">
+        <a href="../selftest/shots/portrait/E-2-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/portrait/E-2-start.png" alt="E портрет · комната 2 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">портрет · комната 2 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">235 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="portrait" data-dungeon="E">
+        <a href="../selftest/shots/portrait/E-3-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/portrait/E-3-start.png" alt="E портрет · комната 3 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">портрет · комната 3 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">684 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="portrait" data-dungeon="E">
+        <a href="../selftest/shots/portrait/E-4-phase2.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/portrait/E-4-phase2.png" alt="E портрет · комната 4 · фаза 2" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">портрет · комната 4 · фаза 2</span>
+          <span class="badge ok">пройдено</span><span class="frames">515 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="portrait" data-dungeon="E">
+        <a href="../selftest/shots/portrait/E-4-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/portrait/E-4-start.png" alt="E портрет · комната 4 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">портрет · комната 4 · старт</span>
+          <span class="badge ok">пройдено</span><span class="frames">515 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="portrait" data-dungeon="E">
+        <a href="../selftest/shots/portrait/E-victory.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/portrait/E-victory.png" alt="E портрет · победа" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">портрет · победа</span>
+          <span class="badge ok">пройдено</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="landscape" data-dungeon="E">
+        <a href="../selftest/shots/landscape/E-0-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/landscape/E-0-start.png" alt="E ландшафт · комната 0 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">ландшафт · комната 0 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">382 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="landscape" data-dungeon="E">
+        <a href="../selftest/shots/landscape/E-1-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/landscape/E-1-start.png" alt="E ландшафт · комната 1 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">ландшафт · комната 1 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">383 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="landscape" data-dungeon="E">
+        <a href="../selftest/shots/landscape/E-2-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/landscape/E-2-start.png" alt="E ландшафт · комната 2 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">ландшафт · комната 2 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">235 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="landscape" data-dungeon="E">
+        <a href="../selftest/shots/landscape/E-3-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/landscape/E-3-start.png" alt="E ландшафт · комната 3 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">ландшафт · комната 3 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">684 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="landscape" data-dungeon="E">
+        <a href="../selftest/shots/landscape/E-4-phase2.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/landscape/E-4-phase2.png" alt="E ландшафт · комната 4 · фаза 2" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">ландшафт · комната 4 · фаза 2</span>
+          <span class="badge ok">пройдено</span><span class="frames">515 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="landscape" data-dungeon="E">
+        <a href="../selftest/shots/landscape/E-4-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/landscape/E-4-start.png" alt="E ландшафт · комната 4 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">ландшафт · комната 4 · старт</span>
+          <span class="badge ok">пройдено</span><span class="frames">515 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="landscape" data-dungeon="E">
+        <a href="../selftest/shots/landscape/E-victory.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/landscape/E-victory.png" alt="E ландшафт · победа" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">ландшафт · победа</span>
+          <span class="badge ok">пройдено</span>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+  <section class="dungeon" id="D">
+    <header>
+      <h2><span class="code">D</span> Затонувший сад</h2>
+      <p class="boss">босс: Гниющий садовник</p>
+      <p class="outcome"><span class="badge ok">босс добит Портрет</span><span class="badge ok">босс добит Ландшафт</span></p>
+    </header>
+    <div class="grid">
+      <figure class="card" data-orientation="portrait" data-dungeon="D">
+        <a href="../selftest/shots/portrait/D-0-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/portrait/D-0-start.png" alt="D портрет · комната 0 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">портрет · комната 0 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">308 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="portrait" data-dungeon="D">
+        <a href="../selftest/shots/portrait/D-1-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/portrait/D-1-start.png" alt="D портрет · комната 1 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">портрет · комната 1 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">323 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="portrait" data-dungeon="D">
+        <a href="../selftest/shots/portrait/D-2-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/portrait/D-2-start.png" alt="D портрет · комната 2 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">портрет · комната 2 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">245 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="portrait" data-dungeon="D">
+        <a href="../selftest/shots/portrait/D-3-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/portrait/D-3-start.png" alt="D портрет · комната 3 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">портрет · комната 3 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">351 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="portrait" data-dungeon="D">
+        <a href="../selftest/shots/portrait/D-4-phase2.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/portrait/D-4-phase2.png" alt="D портрет · комната 4 · фаза 2" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">портрет · комната 4 · фаза 2</span>
+          <span class="badge ok">босс добит</span><span class="frames">7800 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="portrait" data-dungeon="D">
+        <a href="../selftest/shots/portrait/D-4-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/portrait/D-4-start.png" alt="D портрет · комната 4 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">портрет · комната 4 · старт</span>
+          <span class="badge ok">босс добит</span><span class="frames">7800 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="portrait" data-dungeon="D">
+        <a href="../selftest/shots/portrait/D-victory.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/portrait/D-victory.png" alt="D портрет · победа" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">портрет · победа</span>
+          <span class="badge ok">босс добит</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="landscape" data-dungeon="D">
+        <a href="../selftest/shots/landscape/D-0-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/landscape/D-0-start.png" alt="D ландшафт · комната 0 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">ландшафт · комната 0 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">308 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="landscape" data-dungeon="D">
+        <a href="../selftest/shots/landscape/D-1-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/landscape/D-1-start.png" alt="D ландшафт · комната 1 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">ландшафт · комната 1 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">323 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="landscape" data-dungeon="D">
+        <a href="../selftest/shots/landscape/D-2-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/landscape/D-2-start.png" alt="D ландшафт · комната 2 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">ландшафт · комната 2 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">245 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="landscape" data-dungeon="D">
+        <a href="../selftest/shots/landscape/D-3-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/landscape/D-3-start.png" alt="D ландшафт · комната 3 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">ландшафт · комната 3 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">351 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="landscape" data-dungeon="D">
+        <a href="../selftest/shots/landscape/D-4-phase2.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/landscape/D-4-phase2.png" alt="D ландшафт · комната 4 · фаза 2" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">ландшафт · комната 4 · фаза 2</span>
+          <span class="badge ok">босс добит</span><span class="frames">7800 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="landscape" data-dungeon="D">
+        <a href="../selftest/shots/landscape/D-4-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/landscape/D-4-start.png" alt="D ландшафт · комната 4 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">ландшафт · комната 4 · старт</span>
+          <span class="badge ok">босс добит</span><span class="frames">7800 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="landscape" data-dungeon="D">
+        <a href="../selftest/shots/landscape/D-victory.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/landscape/D-victory.png" alt="D ландшафт · победа" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">ландшафт · победа</span>
+          <span class="badge ok">босс добит</span>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+  <section class="dungeon" id="C">
+    <header>
+      <h2><span class="code">C</span> Кристальные шахты</h2>
+      <p class="boss">босс: Хрустальная прядильщица</p>
+      <p class="outcome"><span class="badge ok">пройдено Портрет</span><span class="badge ok">пройдено Ландшафт</span></p>
+    </header>
+    <div class="grid">
+      <figure class="card" data-orientation="portrait" data-dungeon="C">
+        <a href="../selftest/shots/portrait/C-0-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/portrait/C-0-start.png" alt="C портрет · комната 0 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">портрет · комната 0 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">374 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="portrait" data-dungeon="C">
+        <a href="../selftest/shots/portrait/C-1-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/portrait/C-1-start.png" alt="C портрет · комната 1 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">портрет · комната 1 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">323 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="portrait" data-dungeon="C">
+        <a href="../selftest/shots/portrait/C-2-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/portrait/C-2-start.png" alt="C портрет · комната 2 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">портрет · комната 2 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">365 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="portrait" data-dungeon="C">
+        <a href="../selftest/shots/portrait/C-3-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/portrait/C-3-start.png" alt="C портрет · комната 3 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">портрет · комната 3 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">387 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="portrait" data-dungeon="C">
+        <a href="../selftest/shots/portrait/C-4-phase2.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/portrait/C-4-phase2.png" alt="C портрет · комната 4 · фаза 2" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">портрет · комната 4 · фаза 2</span>
+          <span class="badge ok">пройдено</span><span class="frames">910 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="portrait" data-dungeon="C">
+        <a href="../selftest/shots/portrait/C-4-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/portrait/C-4-start.png" alt="C портрет · комната 4 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">портрет · комната 4 · старт</span>
+          <span class="badge ok">пройдено</span><span class="frames">910 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="portrait" data-dungeon="C">
+        <a href="../selftest/shots/portrait/C-victory.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/portrait/C-victory.png" alt="C портрет · победа" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">портрет · победа</span>
+          <span class="badge ok">пройдено</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="landscape" data-dungeon="C">
+        <a href="../selftest/shots/landscape/C-0-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/landscape/C-0-start.png" alt="C ландшафт · комната 0 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">ландшафт · комната 0 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">352 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="landscape" data-dungeon="C">
+        <a href="../selftest/shots/landscape/C-1-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/landscape/C-1-start.png" alt="C ландшафт · комната 1 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">ландшафт · комната 1 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">324 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="landscape" data-dungeon="C">
+        <a href="../selftest/shots/landscape/C-2-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/landscape/C-2-start.png" alt="C ландшафт · комната 2 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">ландшафт · комната 2 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">365 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="landscape" data-dungeon="C">
+        <a href="../selftest/shots/landscape/C-3-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/landscape/C-3-start.png" alt="C ландшафт · комната 3 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">ландшафт · комната 3 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">399 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="landscape" data-dungeon="C">
+        <a href="../selftest/shots/landscape/C-4-phase2.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/landscape/C-4-phase2.png" alt="C ландшафт · комната 4 · фаза 2" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">ландшафт · комната 4 · фаза 2</span>
+          <span class="badge ok">пройдено</span><span class="frames">982 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="landscape" data-dungeon="C">
+        <a href="../selftest/shots/landscape/C-4-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/landscape/C-4-start.png" alt="C ландшафт · комната 4 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">ландшафт · комната 4 · старт</span>
+          <span class="badge ok">пройдено</span><span class="frames">982 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="landscape" data-dungeon="C">
+        <a href="../selftest/shots/landscape/C-victory.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/landscape/C-victory.png" alt="C ландшафт · победа" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">ландшафт · победа</span>
+          <span class="badge ok">пройдено</span>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+  <section class="dungeon" id="B">
+    <header>
+      <h2><span class="code">B</span> Кузня бездны</h2>
+      <p class="boss">босс: Кузнец бездны</p>
+      <p class="outcome"><span class="badge ok">пройдено Портрет</span><span class="badge ok">пройдено Ландшафт</span></p>
+    </header>
+    <div class="grid">
+      <figure class="card" data-orientation="portrait" data-dungeon="B">
+        <a href="../selftest/shots/portrait/B-0-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/portrait/B-0-start.png" alt="B портрет · комната 0 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">портрет · комната 0 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">426 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="portrait" data-dungeon="B">
+        <a href="../selftest/shots/portrait/B-1-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/portrait/B-1-start.png" alt="B портрет · комната 1 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">портрет · комната 1 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">595 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="portrait" data-dungeon="B">
+        <a href="../selftest/shots/portrait/B-2-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/portrait/B-2-start.png" alt="B портрет · комната 2 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">портрет · комната 2 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">288 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="portrait" data-dungeon="B">
+        <a href="../selftest/shots/portrait/B-3-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/portrait/B-3-start.png" alt="B портрет · комната 3 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">портрет · комната 3 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">401 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="portrait" data-dungeon="B">
+        <a href="../selftest/shots/portrait/B-4-phase2.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/portrait/B-4-phase2.png" alt="B портрет · комната 4 · фаза 2" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">портрет · комната 4 · фаза 2</span>
+          <span class="badge ok">пройдено</span><span class="frames">757 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="portrait" data-dungeon="B">
+        <a href="../selftest/shots/portrait/B-4-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/portrait/B-4-start.png" alt="B портрет · комната 4 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">портрет · комната 4 · старт</span>
+          <span class="badge ok">пройдено</span><span class="frames">757 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="portrait" data-dungeon="B">
+        <a href="../selftest/shots/portrait/B-victory.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/portrait/B-victory.png" alt="B портрет · победа" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">портрет · победа</span>
+          <span class="badge ok">пройдено</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="landscape" data-dungeon="B">
+        <a href="../selftest/shots/landscape/B-0-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/landscape/B-0-start.png" alt="B ландшафт · комната 0 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">ландшафт · комната 0 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">426 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="landscape" data-dungeon="B">
+        <a href="../selftest/shots/landscape/B-1-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/landscape/B-1-start.png" alt="B ландшафт · комната 1 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">ландшафт · комната 1 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">595 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="landscape" data-dungeon="B">
+        <a href="../selftest/shots/landscape/B-2-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/landscape/B-2-start.png" alt="B ландшафт · комната 2 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">ландшафт · комната 2 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">288 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="landscape" data-dungeon="B">
+        <a href="../selftest/shots/landscape/B-3-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/landscape/B-3-start.png" alt="B ландшафт · комната 3 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">ландшафт · комната 3 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">401 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="landscape" data-dungeon="B">
+        <a href="../selftest/shots/landscape/B-4-phase2.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/landscape/B-4-phase2.png" alt="B ландшафт · комната 4 · фаза 2" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">ландшафт · комната 4 · фаза 2</span>
+          <span class="badge ok">пройдено</span><span class="frames">757 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="landscape" data-dungeon="B">
+        <a href="../selftest/shots/landscape/B-4-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/landscape/B-4-start.png" alt="B ландшафт · комната 4 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">ландшафт · комната 4 · старт</span>
+          <span class="badge ok">пройдено</span><span class="frames">757 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="landscape" data-dungeon="B">
+        <a href="../selftest/shots/landscape/B-victory.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/landscape/B-victory.png" alt="B ландшафт · победа" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">ландшафт · победа</span>
+          <span class="badge ok">пройдено</span>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+  <section class="dungeon" id="A">
+    <header>
+      <h2><span class="code">A</span> Пепельный трон</h2>
+      <p class="boss">босс: Королева пепла</p>
+      <p class="outcome"><span class="badge ok">босс добит Портрет</span><span class="badge ok">босс добит Ландшафт</span></p>
+    </header>
+    <div class="grid">
+      <figure class="card" data-orientation="portrait" data-dungeon="A">
+        <a href="../selftest/shots/portrait/A-0-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/portrait/A-0-start.png" alt="A портрет · комната 0 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">портрет · комната 0 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">306 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="portrait" data-dungeon="A">
+        <a href="../selftest/shots/portrait/A-1-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/portrait/A-1-start.png" alt="A портрет · комната 1 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">портрет · комната 1 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">305 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="portrait" data-dungeon="A">
+        <a href="../selftest/shots/portrait/A-2-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/portrait/A-2-start.png" alt="A портрет · комната 2 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">портрет · комната 2 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">215 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="portrait" data-dungeon="A">
+        <a href="../selftest/shots/portrait/A-3-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/portrait/A-3-start.png" alt="A портрет · комната 3 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">портрет · комната 3 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">830 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="portrait" data-dungeon="A">
+        <a href="../selftest/shots/portrait/A-4-phase2.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/portrait/A-4-phase2.png" alt="A портрет · комната 4 · фаза 2" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">портрет · комната 4 · фаза 2</span>
+          <span class="badge ok">босс добит</span><span class="frames">7800 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="portrait" data-dungeon="A">
+        <a href="../selftest/shots/portrait/A-4-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/portrait/A-4-start.png" alt="A портрет · комната 4 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">портрет · комната 4 · старт</span>
+          <span class="badge ok">босс добит</span><span class="frames">7800 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="portrait" data-dungeon="A">
+        <a href="../selftest/shots/portrait/A-victory.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/portrait/A-victory.png" alt="A портрет · победа" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">портрет · победа</span>
+          <span class="badge ok">босс добит</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="landscape" data-dungeon="A">
+        <a href="../selftest/shots/landscape/A-0-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/landscape/A-0-start.png" alt="A ландшафт · комната 0 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">ландшафт · комната 0 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">306 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="landscape" data-dungeon="A">
+        <a href="../selftest/shots/landscape/A-1-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/landscape/A-1-start.png" alt="A ландшафт · комната 1 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">ландшафт · комната 1 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">305 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="landscape" data-dungeon="A">
+        <a href="../selftest/shots/landscape/A-2-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/landscape/A-2-start.png" alt="A ландшафт · комната 2 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">ландшафт · комната 2 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">215 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="landscape" data-dungeon="A">
+        <a href="../selftest/shots/landscape/A-3-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/landscape/A-3-start.png" alt="A ландшафт · комната 3 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">ландшафт · комната 3 · старт</span>
+          <span class="badge ok">зачищено</span><span class="frames">720 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="landscape" data-dungeon="A">
+        <a href="../selftest/shots/landscape/A-4-phase2.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/landscape/A-4-phase2.png" alt="A ландшафт · комната 4 · фаза 2" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">ландшафт · комната 4 · фаза 2</span>
+          <span class="badge ok">босс добит</span><span class="frames">7800 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="landscape" data-dungeon="A">
+        <a href="../selftest/shots/landscape/A-4-start.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/landscape/A-4-start.png" alt="A ландшафт · комната 4 · старт" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">ландшафт · комната 4 · старт</span>
+          <span class="badge ok">босс добит</span><span class="frames">7800 кадров</span>
+        </figcaption>
+      </figure>
+      <figure class="card" data-orientation="landscape" data-dungeon="A">
+        <a href="../selftest/shots/landscape/A-victory.png" target="_blank" rel="noopener">
+          <img src="../selftest/shots/landscape/A-victory.png" alt="A ландшафт · победа" loading="lazy">
+        </a>
+        <figcaption>
+          <span class="caption">ландшафт · победа</span>
+          <span class="badge ok">босс добит</span>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+<footer>
+  Страница собирается <code>python3 tools/shots-site/build.py</code>, картинки берутся из
+  <code>tools/selftest/shots</code>. Отдавать нужно корнем <code>tools/</code>:
+  <code>python3 -m http.server 12001 --directory tools</code>.
+</footer>
+<script>
+  document.querySelectorAll(".filters button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.body.dataset.filter = btn.dataset.filter;
+      document.querySelectorAll(".filters button").forEach((b) => {
+        b.setAttribute("aria-pressed", String(b === btn));
+      });
+    });
+  });
+</script>
+</body>
+</html>
