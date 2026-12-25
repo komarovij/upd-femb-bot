@@ -136,7 +136,9 @@ async def ai_enabled(chat_id: int) -> bool:
         ) as cursor:
             row = await cursor.fetchone()
 
-    return bool(row and int(row["enabled"]))
+    # Без записи чат считается включённым: бот и так отвечает только по имени
+    # или реплаю, а выключить можно командой /ai off.
+    return True if row is None else bool(int(row["enabled"]))
 
 
 async def set_ai_enabled(chat_id: int, enabled: bool, by: int) -> None:
@@ -1620,6 +1622,11 @@ async def ai_reply(message: Message) -> None:
         return
 
     if not await ai_enabled(message.chat.id):
+        if mentioned or replied_to_bot or by_name:
+            logger.info(
+                "\u0418\u0418 \u0432\u044b\u043a\u043b\u044e\u0447\u0435\u043d\u0430 \u0432 \u0447\u0430\u0442\u0435 %s, \u043f\u0440\u043e\u043f\u0443\u0441\u043a\u0430\u044e \u043e\u0431\u0440\u0430\u0449\u0435\u043d\u0438\u0435",
+                message.chat.id,
+            )
         if (mentioned or replied_to_bot or by_name) and is_secret_moderator(message.from_user.id):
             moment = time.time()
             if moment - _last_hint_at.get(message.chat.id, 0.0) > 60:
