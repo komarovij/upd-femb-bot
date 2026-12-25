@@ -34,7 +34,7 @@ PROBE_TIMEOUT = 20
 DEAD_STATUSES = {403, 404}
 RETRY_STATUSES = {408, 429, 500, 502, 503, 504}
 WEB_TIMEOUT = 8
-HISTORY_SIZE = 6
+HISTORY_SIZE = 8
 MESSAGE_LIMIT = 3800
 CHAT_COOLDOWN = 2.0
 TRIGGER_WORDS = ("helix", "хеликс", "хеликс1", "хеликс 1")
@@ -100,9 +100,6 @@ PERSONA_LIMIT = 900
 _persona_lock = asyncio.Lock()
 
 HISTORY: dict[int, deque[dict]] = {}
-CHAT_LOG: dict[int, deque[str]] = {}
-CHAT_LOG_SIZE = 12
-RECENT_IN_PROMPT = 6
 _last_answer_at: dict[int, float] = {}
 _persona_tick: dict[int, int] = {}
 PERSONA_EVERY = 3
@@ -194,6 +191,13 @@ def to_plain(text: str) -> str:
 
 
 def _plain_text(text: str) -> str:
+    # Модели с обучением на скриншотах иногда начинают ответ подписями кнопок.
+    text = re.sub(
+        r"^\s*(?:Показать|Редактировать|Копировать|Переслать|Ответить|Удалить)\s*:\s*",
+        "",
+        text,
+        flags=re.M,
+    )
     text = re.sub(r"\*\*(.+?)\*\*", r"\1", text)
     text = re.sub(r"`([^`]+)`", r"\1", text)
     text = re.sub(r"^#{1,6}\s*", "", text, flags=re.M)
@@ -1068,9 +1072,9 @@ def _clean_brief(plan: str) -> str:
     return re.split(r"\n?\s*(?:---|\*\*|\u041f\u0440\u0438\u043c\u0435\u0447\u0430\u043d\u0438\u0435:)", text)[0].strip()
 
 
-async def _plan(chat_tail: str, author: str, user_text: str) -> str:
+async def _plan(author: str, user_text: str) -> str:
     message = user_text or "(пинг без текста)"
-    prompt = f"Чат:\n{chat_tail or '(пусто)'}\n\nСообщение от {author}: {message}"
+    prompt = f"Сообщение от {author}: {message}"
 
     brief = [
         {"role": "system", "content": PLAN_PROMPT},
@@ -1104,29 +1108,18 @@ async def _plan(chat_tail: str, author: str, user_text: str) -> str:
 async def ask_model(chat_id: int, user_text: str, author: str) -> str:
     history = HISTORY.setdefault(chat_id, deque(maxlen=HISTORY_SIZE))
 
-    own_line = f"{author}: {user_text[:160]}" if user_text else ""
-    recent = [
-        line for line in CHAT_LOG.get(chat_id, ())
-        if not (own_line and line.startswith(own_line))
+    own_answers = [
+        turn["content"] for turn in history if turn.get("role") == "assistant"
     ]
-    chat_tail = "\n".join(recent[-RECENT_IN_PROMPT:])
     started = time.monotonic()
 
     query = user_text
-    if not query and chat_tail:
-        # Пинг без текста: тему берём из последнего сообщения чата.
-        query = re.sub(r"^[^:]{1,40}:\s*", "", chat_tail.splitlines()[-1])
-
-    if len(_search_query(query).split()) < 2 and chat_tail:
-        # Короткая реплика вроде «в инете поищи» — ищем по теме из чата.
-        for line in reversed(chat_tail.splitlines()):
-            topic = re.sub(r"^[^:]{1,40}:\s*", "", line)
-            if len(_search_query(topic).split()) >= 2:
-                query = f"{topic} {query}".strip()
-                break
+    if not query and own_answers:
+        # Пинг без текста: продолжаем собственную последнюю мысль.
+        query = own_answers[-1][:200]
 
     # Бриф и свежие данные друг от друга не зависят — гоним их вместе.
-    plan_job = asyncio.ensure_future(_plan(chat_tail, author, user_text))
+    plan_job = asyncio.ensure_future(_plan(author, user_text))
     web_job = asyncio.ensure_future(web_context(query)) if _needs_web(query) else None
 
     plan = await plan_job
@@ -1135,7 +1128,7 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
         (plan and re.search(r"срач|агресс|конфликт|оскорб|руга", plan, re.IGNORECASE))
         or re.search(
             r"нахуй|похуй|нихуя|хуй|бля|пизд|ебан|заеб|дебил|мудак|идиот|дурак|заткн",
-            chat_tail,
+            user_text or "",
             re.IGNORECASE,
         )
     )
@@ -1174,8 +1167,6 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
             f"{author} пинганул тебя без вопроса. Ответь на последнее сообщение "
             "чата по существу, коротко."
         )
-    if chat_tail:
-        content = f"{content}\n\nПоследние сообщения в чате:\n{chat_tail}"
     if plan:
         content = (
             f"{content}\n\nБриф от оркестратора (используй как опору для ответа, "
@@ -1297,7 +1288,6 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
         text = _shorten(text, limit=3400 if deep else 420)
 
     if text:
-        history.append({"role": "user", "content": content})
         history.append({"role": "assistant", "content": text})
 
     return text
@@ -1613,8 +1603,6 @@ async def ai_reply(message: Message) -> None:
         return
 
     author_name = message.from_user.first_name or "кто-то"
-    log = CHAT_LOG.setdefault(message.chat.id, deque(maxlen=CHAT_LOG_SIZE))
-    log.append(f"{author_name}: {text[:160]}")
 
     username = await bot_username(message.bot)
     lowered = text.lower()
