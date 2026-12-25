@@ -103,7 +103,7 @@ The Mini App needs a valid Telegram `initData` header (`X-Telegram-Init-Data`), 
 
 ## ИИ-бот (`handlers/ai_chat.py`): оркестратор и исполнитель
 
-Ответ на сообщение собирают две модели: оркестратор (`AI_MODEL`, по умолчанию `moonshotai/kimi-k3.1-pro`) пишет бриф — тема, чего хотят, тон, план из трёх тезисов; исполнитель (`AI_MODEL_EXECUTOR`, `minimaxai/minimax-m3.1-flash`) пишет по брифу сам ответ. `AI_MODEL_FAST` (lightning) разбирает сообщение, если оркестратор промолчал, `AI_MODEL_FALLBACK` отвечает, если промолчали оба.
+Ответ на сообщение собирают две модели: оркестратор (`AI_MODEL`, по умолчанию `nvidia/nemotron-3.5-super-vl-120b-a12b`) пишет бриф — тема, чего хотят, тон, план из трёх тезисов; исполнитель (`AI_MODEL_EXECUTOR`, тот же `nemotron-3.5-super-vl-120b`) пишет по брифу сам ответ. `AI_MODEL_FAST` (lightning) разбирает сообщение, если оркестратор промолчал, `AI_MODEL_FALLBACK` отвечает, если промолчали оба.
 
 Молчащая модель не должна тормозить чат: `_stream_answer` держит `_dead_models` с TTL `MODEL_DEAD_TTL` (час), ставит метку на таймаут и на 403/404, а `model_health_worker` перепроверяет такие модели в фоне каждые `MODEL_HEALTH_INTERVAL` секунд. Запрос на 400/422 повторяется без vLLM-полей (`repetition_penalty`, `chat_template_kwargs`) — часть моделей каталога их не принимает. `/ai ping` (только для секретных модераторов) показывает, какие модели реально отвечают и за сколько.
 

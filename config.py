@@ -33,15 +33,15 @@ AI_API_URL = os.getenv(
     "AI_API_URL",
     "https://integrate.api.nvidia.com/v1/chat/completions",
 ).strip()
-AI_MODEL = os.getenv("AI_MODEL", "moonshotai/kimi-k3.1-pro").strip()
+AI_MODEL = os.getenv("AI_MODEL", "nvidia/nemotron-3.5-super-vl-120b-a12b").strip()
 AI_MODEL_EXECUTOR = os.getenv(
     "AI_MODEL_EXECUTOR",
-    "minimaxai/minimax-m3.1-flash",
+    "nvidia/nemotron-3.5-super-vl-120b-a12b",
 ).strip()
 AI_MAX_TOKENS = int(os.getenv("AI_MAX_TOKENS", "900") or 900)
 AI_MAX_TOKENS_DEEP = int(os.getenv("AI_MAX_TOKENS_DEEP", "1600") or 1600)
 AI_MODEL_FAST = os.getenv("AI_MODEL_FAST", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning").strip()
-AI_MODEL_FALLBACK = os.getenv("AI_MODEL_FALLBACK", "nvidia/nemotron-3.5-super-vl-120b-a12b").strip()
+AI_MODEL_FALLBACK = os.getenv("AI_MODEL_FALLBACK", "nvidia/nemotron-3.5-lightning-30b-a3b").strip()
 AI_REASONING_BUDGET = int(os.getenv("AI_REASONING_BUDGET", "2048") or 2048)
 AI_WEB_ENABLED = os.getenv("AI_WEB_ENABLED", "1").strip().lower() not in {
     "0", "false", "no", "off",
