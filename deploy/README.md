@@ -1,7 +1,40 @@
 # Деплой на VPS (systemd + nginx)
 
-Инструкция для Ubuntu/Debian на `fm-fem-boy.online`. Даёт два постоянных
-сервиса: бот (long polling) и API Mini App за nginx с HTTPS.
+Даёт два постоянных сервиса: бот (long polling) и API Mini App за nginx с HTTPS.
+Оба с `Restart=always` и ежедневным рестартом в 00:00 МСК, сервер перезагрузился —
+поднялись сами.
+
+## Быстрый путь: одна команда
+
+На чистом Ubuntu 22.04+/Debian 12, где домен уже указывает на IP сервера:
+
+```bash
+sudo DOMAIN=example.com EMAIL=you@mail.ru \
+  bash <(curl -fsSL https://raw.githubusercontent.com/komarovij/upd-femb-bot/main/deploy/install.sh)
+```
+
+Репозиторий приватный — тогда вместо `curl` скопируй папку `deploy` на сервер
+или клонируй вручную и запусти:
+
+```bash
+sudo DOMAIN=example.com EMAIL=you@mail.ru REPO_URL=https://<token>@github.com/komarovij/upd-femb-bot.git \
+  bash deploy/install.sh
+```
+
+Скрипт ставит пакеты, создаёт пользователя `femboy`, клонирует код в
+`/opt/femboy_bot`, поднимает venv, ставит юниты и таймер, настраивает nginx и
+выпускает сертификат Let's Encrypt. Если `.env` ещё нет, он создаст его из
+`.env.example` и **не запустит бота**, пока не впишешь `BOT_TOKEN`:
+
+```bash
+sudo nano /opt/femboy_bot/.env      # BOT_TOKEN, SUPER_ADMIN_ID
+sudo systemctl start femboy-bot femboy-api
+```
+
+Проверить, ничего не меняя: `DRY_RUN=1 sudo DOMAIN=example.com bash deploy/install.sh`.
+Повторный запуск безопасен — сделанные шаги пропускаются.
+
+Дальше — ручные шаги, если нужен контроль над каждым этапом.
 
 ## 1. Код и зависимости
 
@@ -104,7 +137,7 @@ curl -I https://fm-fem-boy.online/health
 curl -I https://fm-fem-boy.online/dungeon
 ```
 
-## 6. Обновление кода
+## 7. Обновление кода
 
 ```bash
 cd /opt/femboy_bot
