@@ -18,7 +18,11 @@ import config
 from api.auth import TelegramWebAppUser, get_current_webapp_user
 from api.control import router as control_router
 from database import connect, ensure_user, init_db, now
-from dungeon.constants import a_death_penalty, get_dungeon
+from dungeon.constants import (
+    DUNGEON_FINISH_GRACE_SECONDS,
+    a_death_penalty,
+    get_dungeon,
+)
 from dungeon.rewards import RunResult, settle_run
 from utils import esc, safe_int
 
@@ -244,7 +248,7 @@ async def finish_dungeon_run(
 
     async with connect() as db:
         async with db.execute(
-            "SELECT chat_id, difficulty, status FROM dungeon_runs WHERE dungeon_id = ?",
+            "SELECT chat_id, difficulty, status, expires_at FROM dungeon_runs WHERE dungeon_id = ?",
             (clean_id,),
         ) as cursor:
             run = await cursor.fetchone()
@@ -257,6 +261,14 @@ async def finish_dungeon_run(
 
     difficulty = str(run["difficulty"]).upper()
     cfg = get_dungeon(difficulty)
+
+    # Итог принимаем только пока забег жив: просроченные карточки закрыты,
+    # платить по ним нельзя. Запас нужен тем, кто вошёл под конец окна.
+    if now() > float(run["expires_at"]) + DUNGEON_FINISH_GRACE_SECONDS:
+        raise HTTPException(
+            status_code=status.HTTP_410_GONE,
+            detail="\u0412\u0440\u0435\u043c\u044f \u0434\u0430\u043d\u0436\u0430 \u0438\u0441\u0442\u0435\u043a\u043b\u043e",
+        )
 
     # Server-side validation of life limits:
     # For C (5 lives), B (3 lives), A (1 life), exceeding lives forces defeat.

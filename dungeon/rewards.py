@@ -36,33 +36,40 @@ BASE_XP_REWARDS = {
     "A": (55, 90),
 }
 
-LOOT_BY_DIFFICULTY = {
-    "E": ("\U0001f381 \u0423\u0447\u0435\u0431\u043d\u044b\u0439 \u0436\u0435\u0442\u043e\u043d",),
-    "D": (
-        "\U0001f381 \u0421\u043b\u0430\u0431\u044b\u0439 \u0430\u0440\u0442\u0435\u0444\u0430\u043a\u0442",
-        "\U0001f381 \u041c\u0430\u043b\u044b\u0439 \u0442\u0430\u043b\u0438\u0441\u043c\u0430\u043d",
-    ),
+@dataclass(frozen=True)
+class LootItem:
+    """Предмет лута: подпись в отчёте и реальная запись в артефактах."""
+
+    label: str
+    artifact_type: str
+    subtype: str
+    amount: int
+
+
+# Лут выдаётся в инвентарь, поэтому подписи совпадают с названиями артефактов
+# в «Снаряжении». Слабые щиты кормят крафт, усиленные и фембойские — награда
+# за сложность; броня и клинки остаются за магазином и кейсами.
+LOOT_TABLE: dict[str, tuple[LootItem, ...]] = {
+    "E": (LootItem("\U0001f6e1 \u0421\u043b\u0430\u0431\u044b\u0439 \u0449\u0438\u0442", "shield", "weak", 1),),
+    "D": (LootItem("\U0001f6e1 \u0421\u043b\u0430\u0431\u044b\u0439 \u0449\u0438\u0442", "shield", "weak", 1),),
     "C": (
-        "\U0001f381 \u0423\u0441\u0438\u043b\u0435\u043d\u043d\u044b\u0439 \u0430\u0440\u0442\u0435\u0444\u0430\u043a\u0442",
-        "\U0001f381 \u0420\u0435\u0434\u043a\u0438\u0439 \u0442\u0430\u043b\u0438\u0441\u043c\u0430\u043d",
-        "\U0001f381 \u041a\u043e\u043c\u043f\u043b\u0435\u043a\u0442 \u0440\u0430\u0441\u0445\u043e\u0434\u043d\u0438\u043a\u043e\u0432",
+        LootItem("\U0001f6e1 \u0421\u043b\u0430\u0431\u044b\u0439 \u0449\u0438\u0442 \u00d72", "shield", "weak", 2),
+        LootItem("\U0001f6e1 \u0423\u0441\u0438\u043b\u0435\u043d\u043d\u044b\u0439 \u0449\u0438\u0442", "shield", "reinforced", 1),
     ),
     "B": (
-        "\U0001f381 \u042d\u043f\u0438\u0447\u0435\u0441\u043a\u0438\u0439 \u0430\u0440\u0442\u0435\u0444\u0430\u043a\u0442",
-        "\U0001f381 \u041a\u0440\u0438\u0441\u0442\u0430\u043b\u043b \u0431\u043e\u0441\u0441\u0430",
-        "\U0001f381 \u0420\u0435\u0434\u043a\u0438\u0439 \u043a\u043e\u043c\u043f\u043b\u0435\u043a\u0442",
+        LootItem("\U0001f6e1 \u0423\u0441\u0438\u043b\u0435\u043d\u043d\u044b\u0439 \u0449\u0438\u0442", "shield", "reinforced", 1),
+        LootItem("\U0001f6e1 \u0421\u043b\u0430\u0431\u044b\u0439 \u0449\u0438\u0442 \u00d72", "shield", "weak", 2),
     ),
     "A": (
-        "\U0001f451 \u041b\u0435\u0433\u0435\u043d\u0434\u0430\u0440\u043d\u044b\u0439 \u0430\u0440\u0442\u0435\u0444\u0430\u043a\u0442",
-        "\U0001f451 \u0421\u0435\u0440\u0434\u0446\u0435 \u0445\u0430\u0440\u0434\u043a\u043e\u0440\u043d\u043e\u0433\u043e \u0431\u043e\u0441\u0441\u0430",
-        "\U0001f451 \u041b\u0435\u0433\u0435\u043d\u0434\u0430\u0440\u043d\u044b\u0439 \u043a\u043e\u043c\u043f\u043b\u0435\u043a\u0442",
+        LootItem("\U0001f6e1 \u0423\u0441\u0438\u043b\u0435\u043d\u043d\u044b\u0439 \u0449\u0438\u0442", "shield", "reinforced", 1),
+        LootItem("\U0001f6e1 \u0424\u0435\u043c\u0431\u043e\u0439\u0441\u043a\u0438\u0439 \u0449\u0438\u0442", "shield", "femboy", 1),
     ),
 }
 
 
-def roll_dungeon_loot(difficulty: str) -> tuple[str, ...]:
+def roll_dungeon_loot(difficulty: str) -> tuple[LootItem, ...]:
     difficulty = difficulty.upper()
-    options = LOOT_BY_DIFFICULTY.get(difficulty)
+    options = LOOT_TABLE.get(difficulty)
     if not options:
         raise ValueError("Unknown dungeon difficulty")
 
@@ -75,7 +82,7 @@ def calculate_success_rewards(
     *,
     level: int,
     contribution: int = 100,
-) -> tuple[int, int, tuple[str, ...]]:
+) -> tuple[int, int, tuple[LootItem, ...]]:
     difficulty = difficulty.upper()
     if difficulty not in DUNGEONS:
         raise ValueError("Unknown dungeon difficulty")
@@ -160,11 +167,22 @@ async def settle_run(
         loot: tuple[str, ...] = ()
 
         if success:
-            coins_awarded, experience_awarded, loot = calculate_success_rewards(
+            coins_awarded, experience_awarded, loot_items = calculate_success_rewards(
                 difficulty,
                 level=level,
                 contribution=server_contribution,
             )
+            loot = tuple(item.label for item in loot_items)
+            for item in loot_items:
+                await db.execute(
+                    """
+                    INSERT INTO artifacts(user_id, artifact_type, subtype, amount, created_at)
+                    VALUES (?, ?, ?, ?, ?)
+                    ON CONFLICT(user_id, artifact_type, subtype)
+                    DO UPDATE SET amount = amount + excluded.amount
+                    """,
+                    (user_id, item.artifact_type, item.subtype, item.amount, current_time),
+                )
             await db.execute(
                 """
                 UPDATE users

@@ -40,6 +40,7 @@
     heroBio: el("hero-bio"),
     heroMasks: el("hero-masks"),
     heroNail: el("hero-nail"),
+    heroBlades: el("hero-blades"),
     heroDash: el("hero-dash"),
     heroCanvas: el("hero-canvas"),
     playerName: el("prep-player-name"),
@@ -155,6 +156,20 @@
     }
   }
 
+  // Клинки из инвентаря дают +1 урон каждый, потолок в три клинка:
+  // дальше данж перестаёт быть испытанием. Щиты и броня остаются в
+  // инвентаре для крафта и витрины, маски не трогаем — их сверяет сервер.
+  function gearDamage() {
+    const player = state.server && state.server.player;
+    const blades = player ? Number(player.blades) || 0 : 0;
+    return Math.max(0, Math.min(3, Math.floor(blades)));
+  }
+
+  function nailDamage() {
+    const bonus = state.player ? state.player.damageBonus || 0 : 0;
+    return state.hero.nail + bonus;
+  }
+
   function renderPrep() {
     const server = state.server;
     const theme = Dungeons.THEMES[state.code];
@@ -170,7 +185,12 @@
     ui.heroName.textContent = hero.name;
     ui.heroBio.textContent = hero.bio;
     ui.heroMasks.textContent = String(hero.masks);
-    ui.heroNail.textContent = String(hero.nail);
+    ui.heroNail.textContent = String(hero.nail + gearDamage());
+    if (ui.heroBlades) {
+      const bonus = gearDamage();
+      ui.heroBlades.textContent = bonus > 0 ? `+${bonus}` : "—";
+      ui.heroBlades.title = "клинки из инвентаря добавляют урон, максимум 3";
+    }
     ui.heroDash.textContent = hero.dashCooldown.toFixed(2);
     ui.playerName.textContent = server.player.username || "Герой";
     ui.playerStats.textContent = `Ур. ${server.player.level} · ${server.player.femcoins} 🪙`;
@@ -241,6 +261,7 @@
     state.effects = [];
     particles.items.length = 0;
     state.player = new Entities.Player(state.hero, { x: 0, y: 0 });
+    state.player.damageBonus = gearDamage();
 
     const lives = state.server.dungeon.lives;
     state.respawnsLeft = lives <= 0 ? Infinity : Math.max(0, lives - 1);
@@ -412,7 +433,7 @@
       r: 8,
       life: 1.4,
       color: state.hero.trail,
-      damage: state.hero.nail * 4,
+      damage: nailDamage() * 4,
       hostile: false,
       kind: "spell",
     }));
@@ -617,8 +638,9 @@
         if (e.dying || s.hits.has(e)) return;
         if (s.overlaps(e)) {
           s.hits.add(e);
-          const killed = e.hurt(state.hero.nail, gameApi, p.facing);
-          p.dealt += killed ? e.maxHp : Math.min(state.hero.nail, e.hp + state.hero.nail);
+          const hit = nailDamage();
+          const killed = e.hurt(hit, gameApi, p.facing);
+          p.dealt += killed ? e.maxHp : Math.min(hit, e.hp + hit);
           p.soul = Math.min(p.maxSoul, p.soul + e.soulReward);
           Sfx.nailHit();
           gameApi.freeze(0.055);
@@ -631,8 +653,8 @@
       const b = state.boss;
       if (b && !b.dying && !s.hits.has(b) && s.overlaps(b)) {
         s.hits.add(b);
-        b.hurt(state.hero.nail, gameApi, p.facing);
-        p.dealt += state.hero.nail;
+        b.hurt(nailDamage(), gameApi, p.facing);
+        p.dealt += nailDamage();
         p.soul = Math.min(p.maxSoul, p.soul + 9);
         Sfx.nailHit();
         gameApi.freeze(0.06);

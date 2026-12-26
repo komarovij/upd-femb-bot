@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import os
 import pathlib
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -137,6 +138,9 @@ class Handler(BaseHTTPRequestHandler):
             query = urllib.parse.parse_qs(parsed.query)
             data = json.loads(json.dumps(DUNGEON_STATE))
             data["dungeon"]["code"] = query.get("code", ["C"])[0]
+            data["player"]["blades"] = int(
+                query.get("blades", [os.environ.get("SELFTEST_BLADES", "0")])[0]
+            )
             self._send(json.dumps(data), "application/json")
             return
         # статика мини-аппа: /js/…, /static/…, /assets/… и что угодно из webapp

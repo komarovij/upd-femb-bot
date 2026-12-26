@@ -82,6 +82,8 @@ SPAWN_INTERVALS: tuple[tuple[int, int, int], ...] = (
 
 
 DUNGEON_LOBBY_SECONDS = 30 * 60
+# Запас на итог: игрок мог войти за минуту до конца окна и ещё добивать босса
+DUNGEON_FINISH_GRACE_SECONDS = 10 * 60
 GROUP_AUDIT_INTERVAL = 60 * 60
 PERMISSION_REMINDER_INTERVAL = 30 * 60
 TRAINING_SPAWN_MIN_SECONDS = 5 * 60
