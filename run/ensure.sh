@@ -19,6 +19,12 @@ if [ ! -f "$creds" ]; then
   fi
 fi
 
+# Домашняя папка после перезапуска теряет и имя автора коммитов.
+if [ -z "$(git config --global user.email 2>/dev/null)" ]; then
+  git config --global user.name openhands
+  git config --global user.email openhands@all-hands.dev
+fi
+
 # Бесконечный цикл держит песочницу и сам поднимает сервисы.
 if ! pgrep -f "[r]un/keepalive.sh" >/dev/null 2>&1; then
   setsid ./run/keepalive.sh > /dev/null 2>&1 < /dev/null &
