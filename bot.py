@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+from pathlib import Path
 
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
@@ -11,6 +12,8 @@ from aiogram.enums import ParseMode
 from aiogram.exceptions import TelegramForbiddenError, TelegramUnauthorizedError
 from aiogram.types import Message
 
+import backup
+import config
 from config import BOT_TOKEN
 from database import ensure_user, init_db, now, transaction
 from dungeon.scheduler import start_scheduler, stop_scheduler
@@ -199,6 +202,9 @@ async def inactivity_worker() -> None:
 
 
 async def main() -> None:
+    # На эфемерном диске база пропадает при деплое: поднимаем её из канала.
+    if config.BACKUP_CHAT_ID and not Path(config.DATABASE_PATH).exists():
+        await backup.restore_snapshot(bot, config.BACKUP_CHAT_ID, Path(config.DATABASE_PATH))
     await init_db()
     cleanup_task = asyncio.create_task(cleanup_worker(), name="cleanup_worker")
     inactivity_task = asyncio.create_task(
@@ -212,6 +218,17 @@ async def main() -> None:
     )
     warmup_task = asyncio.create_task(warmup_models(), name="ai_warmup")
     health_task = asyncio.create_task(model_health_worker(), name="ai_health")
+    backup_task = None
+    if config.BACKUP_CHAT_ID:
+        backup_task = asyncio.create_task(
+            backup.backup_loop(
+                bot,
+                config.BACKUP_CHAT_ID,
+                Path(config.DATABASE_PATH),
+                config.BACKUP_EVERY_MIN,
+            ),
+            name="db_backup",
+        )
 
     try:
         await bot.delete_webhook(drop_pending_updates=True)
@@ -227,6 +244,8 @@ async def main() -> None:
         health_task.cancel()
         cleanup_task.cancel()
         inactivity_task.cancel()
+        if backup_task is not None:
+            backup_task.cancel()
         await asyncio.gather(
             cleanup_task,
             inactivity_task,

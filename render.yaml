@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: femboy-bot
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: frankfurt
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      # Секреты Render спросит при создании сервиса (sync: false — не в git).
+      - key: BOT_TOKEN
+        sync: false
+      - key: AI_API_KEY
+        sync: false
+      - key: SUPER_ADMIN_ID
+        sync: false
+      - key: SECRET_MODERATOR_IDS
+        sync: false
+      - key: WEBAPP_URL
+        sync: false
+      # Канал, куда бот складывает резервные копии базы (бот должен быть админом).
+      - key: BACKUP_CHAT_ID
+        sync: false
+      # На free-тарифе диск эфемерный: база живёт до ближайшего деплоя.
+      - key: DATABASE_PATH
+        value: /app/fem_bot.db
