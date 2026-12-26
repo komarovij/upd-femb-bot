@@ -8,7 +8,7 @@ import os
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
-from aiogram.exceptions import TelegramUnauthorizedError
+from aiogram.exceptions import TelegramForbiddenError, TelegramUnauthorizedError
 from aiogram.types import Message
 
 from config import BOT_TOKEN
@@ -120,6 +120,12 @@ dp.include_router(ai_chat_router)
 
 @dp.errors()
 async def global_error_handler(event):
+    cause = getattr(event, "exception", None)
+    # Заблокировавший бота пользователь не баг: полный лог апдейта тут только шумит.
+    if isinstance(cause, TelegramForbiddenError):
+        chat = getattr(getattr(event, "update", None), "chat", None)
+        logger.info("Telegram запретил отправку в чат %s: %s", getattr(chat, "id", "?"), cause.message)
+        return True
     logger.exception("Event handling error: %r", event)
     return True
 
