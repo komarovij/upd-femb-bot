@@ -12,6 +12,7 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from database import connect, now, transaction
 from dungeon.constants import (
+    DUNGEONS,
     DUNGEON_LOBBY_SECONDS,
     GROUP_AUDIT_INTERVAL,
     PERMISSION_REMINDER_INTERVAL,
@@ -265,6 +266,46 @@ async def process_group(bot: Bot, group: dict[str, Any]) -> None:
     await spawn_dungeon(bot, chat_id, difficulty)
 
 
+async def close_expired_cards(bot: Bot, runs: list[dict[str, Any]]) -> int:
+    """Переписывает карточки закрытых лобби: кнопка «Войти» больше не работает.
+
+    Без этого в чатах копятся карточки с живыми на вид кнопками, и люди
+    читают алерт «Лобби уже закрыто» как поломку данжа.
+    """
+    edited = 0
+    for run in runs:
+        chat_id = safe_int(run.get("chat_id"))
+        message_id = safe_int(run.get("message_id"))
+        difficulty = str(run.get("difficulty") or "").upper()
+        if not chat_id or not message_id or difficulty not in DUNGEONS:
+            continue
+
+        cfg = DUNGEONS[difficulty]
+        try:
+            await bot.edit_message_text(
+                chat_id=chat_id,
+                message_id=message_id,
+                text=(
+                    f"\U0001f3f0 <b>{cfg.title} [{cfg.code}]</b>\n\n"
+                    "\u231b \u0412\u0440\u0435\u043c\u044f \u043f\u043e\u0434\u0437\u0435\u043c\u0435\u043b\u044c\u044f \u0438\u0441\u0442\u0435\u043a\u043b\u043e: \u0437\u0430\u0431\u0435\u0433 \u0437\u0430\u043a\u0440\u044b\u0442.\n"
+                    "\u0421\u043b\u0435\u0434\u0443\u044e\u0449\u0438\u0439 \u0434\u0430\u043d\u0436 \u043f\u0440\u0438\u0434\u0451\u0442 \u0441\u0430\u043c."
+                ),
+                reply_markup=None,
+            )
+            edited += 1
+        except TelegramBadRequest:
+            # Сообщение удалили или оно уже переписано — это нормально.
+            continue
+        except (TelegramForbiddenError, TelegramNetworkError) as error:
+            if _chat_is_gone(error):
+                GONE_CHATS.add(chat_id)
+            continue
+
+    if edited:
+        logger.info("Карточки закрытых лобби обновлены: %s", edited)
+    return edited
+
+
 async def scheduler_loop(bot: Bot) -> None:
     last_audit = 0.0
 
@@ -274,7 +315,9 @@ async def scheduler_loop(bot: Bot) -> None:
             if current - last_audit >= GROUP_AUDIT_INTERVAL:
                 last_audit = current
 
-            await remove_expired_lobbies()
+            closed = await remove_expired_lobbies()
+            if closed:
+                await close_expired_cards(bot, closed)
             groups = await known_groups()
             for group in groups:
                 await process_group(bot, group)
