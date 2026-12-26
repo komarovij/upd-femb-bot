@@ -43,7 +43,7 @@ from handlers.secret_moderation import (
     router as secret_moderation_router,
 )
 from handlers.trading import router as trading_router
-from utils import remember_activity
+from utils import esc, remember_activity
 
 logging.basicConfig(
     level=os.getenv("LOG_LEVEL", "INFO").upper(),
@@ -131,6 +131,21 @@ async def global_error_handler(event):
         return True
     logger.exception("Event handling error: %r", event)
     return True
+
+
+@dp.channel_post()
+async def channel_id_hint(message: Message) -> None:
+    """Подсказывает id канала: он нужен для BACKUP_CHAT_ID, из интерфейса не виден."""
+    if message.chat.type != "channel" or not config.SUPER_ADMIN_ID:
+        return
+    try:
+        await bot.send_message(
+            config.SUPER_ADMIN_ID,
+            f"📦 Канал <b>{esc(message.chat.title or '')}</b>\n"
+            f"BACKUP_CHAT_ID=<code>{message.chat.id}</code>",
+        )
+    except Exception:
+        logger.exception("Не смог отправить id канала админу")
 
 
 async def cleanup_worker() -> None:
