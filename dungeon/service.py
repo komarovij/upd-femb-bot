@@ -217,24 +217,30 @@ async def join_lobby(
     return count, slots, status
 
 
-async def remove_expired_lobbies() -> int:
-    """Close lobbies that nobody joined in time.
+async def remove_expired_lobbies() -> list[dict[str, Any]]:
+    """Close lobbies whose time is up, joined or not.
 
     Participant rows are kept on purpose: a player who already entered may
     still be inside the Mini App, and settlement needs the row. Only runs
     that are long dead are removed together with their participants.
+
+    Returns the runs that were closed now, so the caller can update their
+    chat cards: a dead card with a live-looking button is what players read
+    as "dungeon is broken".
     """
     current_time = now()
 
     async with transaction() as db:
-        closed = await db.execute(
+        async with db.execute(
             """
             UPDATE dungeon_runs
             SET status = 'expired'
-            WHERE status = 'lobby' AND expires_at <= ?
+            WHERE status IN ('lobby', 'ready') AND expires_at <= ?
+            RETURNING dungeon_id, chat_id, message_id, difficulty
             """,
             (current_time,),
-        )
+        ) as cursor:
+            closed = [dict(row) for row in await cursor.fetchall()]
 
         stale_cutoff = current_time - 24 * 3600
         await db.execute(
@@ -251,7 +257,7 @@ async def remove_expired_lobbies() -> int:
             (stale_cutoff,),
         )
 
-    return closed.rowcount
+    return closed
 
 
 async def get_training_until() -> float:

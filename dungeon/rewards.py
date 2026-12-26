@@ -168,12 +168,15 @@ async def settle_run(
             await db.execute(
                 """
                 UPDATE users
-                SET femcoins = femcoins + ?,
-                    experience = experience + ?
+                SET femcoins = femcoins + ?
                 WHERE user_id = ?
                 """,
-                (coins_awarded, experience_awarded, user_id),
+                (coins_awarded, user_id),
             )
+
+            from handlers.levels import award_experience
+
+            await award_experience(db, user_id, experience_awarded)
         elif difficulty == "A":
             penalty = a_death_penalty(level)
             async with db.execute(

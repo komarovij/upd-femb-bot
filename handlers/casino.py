@@ -338,14 +338,9 @@ async def casino_play_callback(
                         f"💸 Потеря: <b>-{bet} 🪙</b>"
                     )
 
-            await db.execute(
-                """
-                UPDATE users
-                SET experience = experience + 1
-                WHERE user_id = ?
-                """,
-                (user_id,),
-            )
+            from handlers.levels import award_experience
+
+            await award_experience(db, user_id, 1)
 
             from handlers.quests import update_quest_progress
 

@@ -4,17 +4,25 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+from pathlib import Path
 
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
-from aiogram.types import CallbackQuery, Message
+from aiogram.exceptions import TelegramForbiddenError, TelegramUnauthorizedError
+from aiogram.types import Message
 
+import backup
+import config
 from config import BOT_TOKEN
 from database import ensure_user, init_db, now, transaction
 from dungeon.scheduler import start_scheduler, stop_scheduler
 from handlers.admin import router as admin_router
-from handlers.ai_chat import router as ai_chat_router
+from handlers.ai_chat import (
+    model_health_worker,
+    router as ai_chat_router,
+    warmup_models,
+)
 from handlers.antispam import antispam_middleware
 from handlers.artifacts import router as artifacts_router
 from handlers.cards import router as cards_router
@@ -25,15 +33,17 @@ from handlers.clan_shop import router as clan_shop_router
 from handlers.common import router as common_router
 from handlers.dungeons import ensure_chat_registered, router as dungeons_router
 from handlers.economy import router as economy_router
+from handlers.moderation import router as moderation_router
 from handlers.quests import router as quests_router
 from handlers.secret_moderation import (
+    enforce_local_mute,
     mute_until,
     notify_muted,
     permission_restore_worker,
     router as secret_moderation_router,
 )
 from handlers.trading import router as trading_router
-from utils import remember_activity
+from utils import esc, remember_activity
 
 logging.basicConfig(
     level=os.getenv("LOG_LEVEL", "INFO").upper(),
@@ -63,6 +73,7 @@ async def mute_gate_middleware(handler, event, data):
     if user is not None:
         until = await mute_until(user.id)
         if until:
+            await enforce_local_mute(bot, event)
             await notify_muted(event, until)
             return None
     return await handler(event, data)
@@ -93,24 +104,48 @@ async def registration_middleware(handler, event, data):
 dp.include_router(dungeons_router)
 dp.include_router(common_router)
 dp.include_router(economy_router)
+# artifacts_router идёт раньше cards_router: «крафт щитов» — отдельная
+# команда, а фильтр крафта карт ловит первый токен «крафт».
+dp.include_router(artifacts_router)
 dp.include_router(cards_router)
 dp.include_router(quests_router)
 dp.include_router(clans_router)
 dp.include_router(clan_shop_router)
-dp.include_router(artifacts_router)
 dp.include_router(trading_router)
 dp.include_router(casino_router)
 dp.include_router(chests_router)
 dp.include_router(admin_router)
 dp.include_router(secret_moderation_router)
+dp.include_router(moderation_router)
 # Последним: ИИ отвечает только на пинги и не должен перехватывать команды.
 dp.include_router(ai_chat_router)
 
 
 @dp.errors()
 async def global_error_handler(event):
+    cause = getattr(event, "exception", None)
+    # Заблокировавший бота пользователь не баг: полный лог апдейта тут только шумит.
+    if isinstance(cause, TelegramForbiddenError):
+        chat = getattr(getattr(event, "update", None), "chat", None)
+        logger.info("Telegram запретил отправку в чат %s: %s", getattr(chat, "id", "?"), cause.message)
+        return True
     logger.exception("Event handling error: %r", event)
     return True
+
+
+@dp.channel_post()
+async def channel_id_hint(message: Message) -> None:
+    """Подсказывает id канала: он нужен для BACKUP_CHAT_ID, из интерфейса не виден."""
+    if message.chat.type != "channel" or not config.SUPER_ADMIN_ID:
+        return
+    try:
+        await bot.send_message(
+            config.SUPER_ADMIN_ID,
+            f"📦 Канал <b>{esc(message.chat.title or '')}</b>\n"
+            f"BACKUP_CHAT_ID=<code>{message.chat.id}</code>",
+        )
+    except Exception:
+        logger.exception("Не смог отправить id канала админу")
 
 
 async def cleanup_worker() -> None:
@@ -182,6 +217,9 @@ async def inactivity_worker() -> None:
 
 
 async def main() -> None:
+    # На эфемерном диске база пропадает при деплое: поднимаем её из канала.
+    if config.BACKUP_CHAT_ID and not Path(config.DATABASE_PATH).exists():
+        await backup.restore_snapshot(bot, config.BACKUP_CHAT_ID, Path(config.DATABASE_PATH))
     await init_db()
     cleanup_task = asyncio.create_task(cleanup_worker(), name="cleanup_worker")
     inactivity_task = asyncio.create_task(
@@ -193,6 +231,19 @@ async def main() -> None:
         permission_restore_worker(bot),
         name="permission_restore_worker",
     )
+    warmup_task = asyncio.create_task(warmup_models(), name="ai_warmup")
+    health_task = asyncio.create_task(model_health_worker(), name="ai_health")
+    backup_task = None
+    if config.BACKUP_CHAT_ID:
+        backup_task = asyncio.create_task(
+            backup.backup_loop(
+                bot,
+                config.BACKUP_CHAT_ID,
+                Path(config.DATABASE_PATH),
+                config.BACKUP_EVERY_MIN,
+            ),
+            name="db_backup",
+        )
 
     try:
         await bot.delete_webhook(drop_pending_updates=True)
@@ -204,8 +255,12 @@ async def main() -> None:
     finally:
         await stop_scheduler()
         restore_task.cancel()
+        warmup_task.cancel()
+        health_task.cancel()
         cleanup_task.cancel()
         inactivity_task.cancel()
+        if backup_task is not None:
+            backup_task.cancel()
         await asyncio.gather(
             cleanup_task,
             inactivity_task,
@@ -220,3 +275,8 @@ if __name__ == "__main__":
         asyncio.run(main())
     except KeyboardInterrupt:
         logger.info("Bot stopped")
+    except TelegramUnauthorizedError:
+        logger.error(
+            "Telegram отклонил BOT_TOKEN: проверь значение в .env "
+            "(токен из @BotFather, без кавычек и пробелов)"
+        )

@@ -10,7 +10,7 @@ LOGS="run/logs"
 mkdir -p "$LOGS"
 INTERVAL="${INTERVAL:-60}"
 API_URL="${API_URL:-http://127.0.0.1:12000/}"
-PUBLIC_URL="${PUBLIC_URL:-https://work-1-ibllcyrulegzsivq.prod-runtime.all-hands.dev/}"
+PUBLIC_URL="${PUBLIC_URL:-}"
 PUBLIC_EVERY="${PUBLIC_EVERY:-5}"
 
 log() { echo "[$(date -Is)] $*" >> "$LOGS/keepalive.log"; }
@@ -35,7 +35,7 @@ while true; do
     bash run/ensure.sh
   fi
 
-  if [ $((tick % PUBLIC_EVERY)) -eq 0 ]; then
+  if [ -n "$PUBLIC_URL" ] && [ $((tick % PUBLIC_EVERY)) -eq 0 ]; then
     pcode=$(curl -s -o /dev/null -m 15 -w "%{http_code}" "$PUBLIC_URL" 2>/dev/null) || pcode="000"
     [ "$pcode" = "200" ] || log "снаружи ${pcode}"
   fi

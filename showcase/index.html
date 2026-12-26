@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Подземелья в пикселе — отчёт по задаче</title>
+<style>
+  @font-face {
+    font-family: "Pixelify";
+    src: url("fonts/pixelify-cyrillic.woff2") format("woff2");
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "Pixelify";
+    src: url("fonts/pixelify-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+2000-206F, U+2191, U+2193, U+2212, U+2215;
+    font-display: swap;
+  }
+
+  :root {
+    --ink: #05070c;
+    --panel: #0b0e18;
+    --panel-2: #111528;
+    --line: #232a44;
+    --text: #dfe4f5;
+    --dim: #8b93b5;
+    --accent: #9b8cff;
+    --hot: #ff6a7d;
+    --moss: #7ee0b0;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { background: var(--ink); }
+
+  body {
+    margin: 0;
+    padding: 0 20px 80px;
+    color: var(--text);
+    font: 16px/1.6 "Pixelify", "Courier New", monospace;
+    background:
+      radial-gradient(circle at 20% -10%, #1a1f3c 0%, transparent 55%),
+      radial-gradient(circle at 90% 10%, #2a1430 0%, transparent 45%),
+      var(--ink);
+    image-rendering: pixelated;
+  }
+
+  .wrap { max-width: 1180px; margin: 0 auto; }
+
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { color: var(--hot); }
+
+  header.top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 28px 0 18px;
+    border-bottom: 2px solid var(--line);
+  }
+
+  .brand {
+    font-size: 14px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+
+  nav.links { display: flex; flex-wrap: wrap; gap: 18px; font-size: 14px; letter-spacing: 0.08em; }
+
+  .hero { padding: 42px 0 10px; }
+
+  h1 {
+    margin: 0 0 14px;
+    font-size: clamp(30px, 5vw, 54px);
+    line-height: 1.05;
+    letter-spacing: 0.01em;
+  }
+
+  h1 .hot { color: var(--hot); }
+
+  .lede {
+    margin: 0 0 24px;
+    max-width: 62ch;
+    font-size: clamp(16px, 1.6vw, 19px);
+    color: #c6cce4;
+  }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+
+  .chip {
+    padding: 6px 12px;
+    border: 2px solid var(--line);
+    background: var(--panel);
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    color: var(--dim);
+  }
+
+  .chip b { color: var(--text); font-weight: normal; }
+
+  section { padding-top: 56px; }
+
+  h2 {
+    margin: 0 0 8px;
+    font-size: clamp(20px, 2.6vw, 28px);
+    letter-spacing: 0.04em;
+  }
+
+  h2::before { content: "▚ "; color: var(--accent); }
+
+  .sub { margin: 0 0 24px; color: var(--dim); font-size: 15px; max-width: 70ch; }
+
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+  }
+
+  .shot {
+    border: 2px solid var(--line);
+    background: var(--panel);
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .shot img {
+    display: block;
+    width: 100%;
+    height: auto;
+    image-rendering: pixelated;
+    background: #000;
+  }
+
+  .shot.tall img { max-height: 72vh; object-fit: contain; object-position: center bottom; }
+
+  .shot figcaption { font-size: 13px; color: var(--dim); line-height: 1.45; }
+  .shot figcaption b { display: block; color: var(--text); font-size: 14px; font-weight: normal; letter-spacing: 0.05em; }
+
+  .tag {
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--moss);
+  }
+
+  .tag.old { color: var(--dim); }
+
+  .gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 20px;
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+    gap: 16px;
+  }
+
+  .card {
+    border: 2px solid var(--line);
+    background: linear-gradient(180deg, var(--panel-2), var(--panel));
+    padding: 16px 18px;
+  }
+
+  .card h3 {
+    margin: 0 0 8px;
+    font-size: 17px;
+    font-weight: normal;
+    letter-spacing: 0.03em;
+  }
+
+  .card p { margin: 0; font-size: 14px; color: #b9c0da; }
+
+  pre {
+    margin: 16px 0 0;
+    padding: 16px 18px;
+    overflow-x: auto;
+    border: 2px solid var(--line);
+    border-left: 4px solid var(--accent);
+    background: #06080f;
+    font-size: 13px;
+    line-height: 1.55;
+    color: #bac3e4;
+  }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--dim); font-weight: normal; letter-spacing: 0.1em; text-transform: uppercase; font-size: 12px; }
+  td b { font-weight: normal; color: var(--text); }
+
+  ul.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: 15px; }
+  ul.checks li { padding-left: 26px; position: relative; color: #c3cae2; }
+  ul.checks li::before { content: "✓"; position: absolute; left: 0; color: var(--moss); }
+  ul.checks li.todo::before { content: "×"; color: var(--hot); }
+
+  footer {
+    margin-top: 64px;
+    padding-top: 20px;
+    border-top: 2px solid var(--line);
+    color: var(--dim);
+    font-size: 13px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    justify-content: space-between;
+  }
+
+  @media (max-width: 520px) {
+    body { padding: 0 14px 60px; }
+    .shot.tall img { max-height: 60vh; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">upd-femb-bot · отчёт по задаче</div>
+    <nav class="links">
+      <a href="https://github.com/komarovij/upd-femb-bot/pull/3">PR #3</a>
+      <a href="https://github.com/komarovij/upd-femb-bot">репозиторий</a>
+      <a href="https://github.com/komarovij/upd-femb-bot/blob/fix/bug-audit/webapp/assets/CREDITS.md">лицензии ассетов</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <h1>Подземелья <span class="hot">в пикселе</span></h1>
+    <p class="lede">
+      Механики, физика и хитбоксы остались прежними — переписана только отрисовка.
+      Кадр теперь собирается в низком разрешении из CC0-тайлов и спрайтов, а интерфейс
+      говорит пиксельным шрифтом с кириллицей.
+    </p>
+    <div class="chips">
+      <span class="chip">ветка <b>fix/bug-audit</b></span>
+      <span class="chip">графика <b>c768b7f</b></span>
+      <span class="chip">PR <b>#3</b></span>
+      <span class="chip">проверено <b>390×844 · 844×390 · 1440×900</b></span>
+      <span class="chip">23 декабря 2026</span>
+    </div>
+  </div>
+
+  <section>
+    <h2>До и после</h2>
+    <p class="sub">Один и тот же данж, одна и та же комната, один и тот же герой на одном и том же месте. Слева — процедурная векторная графика, справа — пиксельный рендер.</p>
+    <div class="pair">
+      <figure class="shot tall">
+        <span class="tag old">до · 74dba5c</span>
+        <img src="screens/before-e.png" alt="Данж E в старой векторной отрисовке">
+        <figcaption>
+          <b>Векторный рендер</b>
+          Градиенты, сглаженные круги HUD, курсивный антиквенный шрифт. Камень собирался из прямоугольников и размытых пятен.
+        </figcaption>
+      </figure>
+      <figure class="shot tall">
+        <span class="tag">после · c768b7f</span>
+        <a href="screens/portrait-e.png"><img src="screens/portrait-e.png" alt="Данж E в пиксельном рендере"></a>
+        <figcaption>
+          <b>Пиксельный рендер</b>
+          Автотайлы стен, тёмная кладка интерьера, спрайт рыцаря, маски и сосуд души из пикселей. Заголовок комнаты — Pixelify Sans.
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Сцены</h2>
+    <p class="sub">Портрет на телефоне, ландшафт на ПК, арена босса и экран подготовки. Все кадры сняты с рабочей сборки ветки.</p>
+    <div class="gallery">
+      <figure class="shot tall">
+        <a href="screens/portrait-d.png"><img src="screens/portrait-d.png" alt="Данж D, портрет"></a>
+        <figcaption>
+          <b>Данж D · портрет 390×844</b>
+          Мшистая палитра, ящик у стены, платформа. В кадре около семи тайлов по ширине — герой читается на телефоне.
+        </figcaption>
+      </figure>
+      <figure class="shot">
+        <a href="screens/boss-a.png"><img src="screens/boss-a.png" alt="Арена босса, ландшафт"></a>
+        <figcaption>
+          <b>Королева пепла · ландшафт 844×390</b>
+          Полоса босса с именем, корона над силуэтом, телеграфные искры. Босс — увеличенный спрайт слизня с перекраской под фазу.
+        </figcaption>
+      </figure>
+      <figure class="shot">
+        <a href="screens/desktop-c.png"><img src="screens/desktop-c.png" alt="Данж C на десктопе"></a>
+        <figcaption>
+          <b>Кристальные шахты · ПК 1440×900</b>
+          Холодная палитра, факел из тайлсета, шахта уходит в темноту. Зум держит целые пиксели на любом разрешении.
+        </figcaption>
+      </figure>
+      <figure class="shot tall">
+        <a href="screens/prep.png"><img src="screens/prep.png" alt="Экран подготовки"></a>
+        <figcaption>
+          <b>Подготовка к забегу</b>
+          Карточка данжа, портрет героя из спрайта, сводка по управлению. Кириллица в пиксельном шрифте без антиалиасинга.
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Что изменилось</h2>
+    <div class="cards">
+      <div class="card">
+        <h3>Низкое разрешение</h3>
+        <p>Буфер кадра — два пикселя на мировую единицу. Тайл атласа 16 px покрывает 24 игровые единицы и попадает ровно в 48 буферных пикселей: три буферных пикселя на каждый пиксель текстуры.</p>
+      </div>
+      <div class="card">
+        <h3>Автотайлы стен</h3>
+        <p>Маска из восьми соседей (N, NE, E, SE, S, SW, W, NW) запечена в таблицу: 47 состояний камня, отдельные полы, тёмная кладка, шахты, шипы и кромки.</p>
+      </div>
+      <div class="card">
+        <h3>Перекраска спрайтов</h3>
+        <p>Каждый пиксель загруженного спрайта уходит в ближайшую ступень тёмной рампы по яркости. Рыцарь — бледный странник, враги получают свой оттенок: мох, лиловый, охра.</p>
+      </div>
+      <div class="card">
+        <h3>Комната в кэше</h3>
+        <p>Камень, интерьер, реквизит, факелы, дверь и скамья запекаются один раз на комнату и тонируются цветом данжа. Покадрово рисуется только камера.</p>
+      </div>
+      <div class="card">
+        <h3>HUD из пикселей</h3>
+        <p>Маски, сосуд души и полоса босса собраны из прямоугольников на той же сетке. Кольца светильников, вспышки и снаряды тоже пиксельные — радиальных градиентов в кадре нет.</p>
+      </div>
+      <div class="card">
+        <h3>Механики не тронуты</h3>
+        <p>Хитбоксы, рывок, прыжок от стены, лечение душой, заклинание, телеграфы босса и правила комнат остались прежними. Изменился только слой отрисовки.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Как устроено</h2>
+    <p class="sub">Три правила, которые держат пиксель честным.</p>
+<pre>// мировой слой: буфер уже посчитан как «мировые единицы × RES»
+ctx.setTransform(RES, 0, 0, RES, -camX * RES, -camY * RES);
+
+// экранный слой: задник, виньетка, HUD — в координатах буфера
+Art.backdrop(ctx, view, room.theme, camX, camY, loop.elapsed, seed);
+
+// тайл: 16 px атласа → 48 буферных пикселей, без дробных множителей
+blit(c, Assets.img.tiles, cell[0], cell[1], tx * size, ty * size, size);</pre>
+    <p class="sub" style="margin-top:20px">
+      Масштаб берётся из размера окна: на телефоне около семи тайлов по ширине, на ПК — тринадцать.
+      CSS растягивает буфер с <b>image-rendering: pixelated</b>, поэтому на любом DPI каждый пиксель остаётся квадратным.
+    </p>
+  </section>
+
+  <section>
+    <h2>Ассеты и лицензии</h2>
+    <p class="sub">Оба пака — CC0, лежат в репозитории, ничего не тянется с внешних CDN.</p>
+    <table>
+      <thead>
+        <tr><th>Что</th><th>Источник</th><th>Лицензия</th><th>Файлы</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>Stonecrypt Free</b><br>тайлы 16×16, автотайлы, реквизит, факел, дверь</td>
+          <td>callmenath, OpenGameArt</td>
+          <td>CC0</td>
+          <td><code>webapp/assets/tiles/</code></td>
+        </tr>
+        <tr>
+          <td><b>Cryptkin Free</b><br>рыцарь и слизень 16×16 с анимациями</td>
+          <td>callmenath, OpenGameArt</td>
+          <td>CC0</td>
+          <td><code>webapp/assets/sprites/</code></td>
+        </tr>
+        <tr>
+          <td><b>Pixelify Sans</b><br>кириллица и латиница</td>
+          <td>Google Fonts</td>
+          <td>OFL 1.1</td>
+          <td><code>webapp/fonts/</code></td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Проверки</h2>
+    <ul class="checks">
+      <li>node --check по всем модулям webapp/js</li>
+      <li>Портрет 390×844: данжи E и D, экран подготовки, ноль ошибок в консоли</li>
+      <li>Ландшафт 844×390: арена босса, полоса и имя, корона, 60 FPS</li>
+      <li>Десктоп 1440×900: комнаты C, факел, шахта</li>
+      <li>Клавиатура и тач не менялись: физика и ввод живут отдельно от рендера</li>
+      <li class="todo">У боссов пока общий спрайт слизня с короной вместо своих силуэтов</li>
+      <li class="todo">Враги используют тот же лист, что и босс, с другой перекраской</li>
+      <li class="todo">DOM-кнопки тача ещё не подогнаны под пиксельную сетку</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Что дальше</h2>
+    <div class="cards">
+      <div class="card">
+        <h3>Свои силуэты боссов</h3>
+        <p>Собрать пять разных боссов из спрайтов и реквизита: череп-корона, цепи, кристаллы, пепел. Либо подобрать CC0-пак с монстрами того же масштаба.</p>
+      </div>
+      <div class="card">
+        <h3>Отдельные листы врагов</h3>
+        <p>Ползуну, летуну и плевателю нужны свои анимации. Пока различаются только палитрой и поведением.</p>
+      </div>
+      <div class="card">
+        <h3>Пиксельный тач-интерфейс</h3>
+        <p>Кнопки действий и стик — плоские рамки на сетке вместо текущих скруглённых элементов.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>upd-femb-bot · отчёт собран автоматически</span>
+    <span>ветка fix/bug-audit · графика c768b7f · PR #3</span>
+  </footer>
+
+</div>
+</body>
+</html>

@@ -34,13 +34,31 @@ AI_API_URL = os.getenv(
     "https://integrate.api.nvidia.com/v1/chat/completions",
 ).strip()
 AI_MODEL = os.getenv("AI_MODEL", "nvidia/nemotron-3.5-super-vl-120b-a12b").strip()
+AI_MODEL_EXECUTOR = os.getenv(
+    "AI_MODEL_EXECUTOR",
+    "nvidia/nemotron-3.5-super-vl-120b-a12b",
+).strip()
 AI_MAX_TOKENS = int(os.getenv("AI_MAX_TOKENS", "900") or 900)
-AI_MAX_TOKENS_DEEP = int(os.getenv("AI_MAX_TOKENS_DEEP", "2600") or 2600)
-AI_MODEL_FAST = os.getenv("AI_MODEL_FAST", "nvidia/nemotron-3.5-lightning-30b-a3b").strip()
+AI_MAX_TOKENS_DEEP = int(os.getenv("AI_MAX_TOKENS_DEEP", "1600") or 1600)
+AI_MODEL_FAST = os.getenv("AI_MODEL_FAST", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning").strip()
 AI_MODEL_FALLBACK = os.getenv("AI_MODEL_FALLBACK", "nvidia/nemotron-3.5-lightning-30b-a3b").strip()
 AI_REASONING_BUDGET = int(os.getenv("AI_REASONING_BUDGET", "2048") or 2048)
 AI_WEB_ENABLED = os.getenv("AI_WEB_ENABLED", "1").strip().lower() not in {
     "0", "false", "no", "off",
+}
+
+# Приватный канал для резервных копий базы: на бесплатном хостинге диск
+# стирается при деплое, и без этого юзеры, кланы и промокоды обнуляются.
+BACKUP_CHAT_ID = int(os.getenv("BACKUP_CHAT_ID", "0") or 0)
+BACKUP_EVERY_MIN = int(os.getenv("BACKUP_EVERY_MIN", "20") or 20)
+
+# Куда уходят карточки жалоб: приватный канал модерации, иначе — в личку админам.
+MOD_CHANNEL_ID = int(os.getenv("MOD_CHANNEL_ID", "0") or 0)
+# Кому открыт /secure — юзернеймы без @, через запятую.
+SECURITY_USERNAMES = {
+    part.strip().lstrip("@").lower()
+    for part in os.getenv("SECURITY_USERNAMES", "src_cplus").split(",")
+    if part.strip()
 }
 
 

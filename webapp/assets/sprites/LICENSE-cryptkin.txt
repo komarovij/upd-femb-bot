@@ -1,0 +1,11 @@
+Cryptkin Free - license: CC0 1.0 Universal (public domain)
+
+Created by callmenath - https://callmenath.itch.io
+
+To the extent possible under law, the author has waived all copyright and related
+rights to this free pack. You can use, modify and redistribute it for any purpose,
+commercial or not, without asking permission. Credit is appreciated but not required.
+Full text: https://creativecommons.org/publicdomain/zero/1.0/
+
+This license covers only the contents of this free pack. The full version
+(Cryptkin, 8 characters) is sold under its own license.

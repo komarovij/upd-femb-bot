@@ -1,0 +1,252 @@
+{
+  "mode": "fuzz",
+  "tag": "portrait",
+  "startedAt": "2026-12-26T10:02:29.845Z",
+  "viewport": "390×844",
+  "errors": [],
+  "notes": [
+    "режим fuzz"
+  ],
+  "shots": [],
+  "dungeons": [
+    {
+      "code": "E",
+      "room": 0,
+      "frames": 900,
+      "pauses": 10,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "E",
+      "room": 1,
+      "frames": 900,
+      "pauses": 10,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "E",
+      "room": 2,
+      "frames": 900,
+      "pauses": 10,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "E",
+      "room": 3,
+      "frames": 900,
+      "pauses": 10,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "E",
+      "room": 4,
+      "frames": 900,
+      "pauses": 10,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "D",
+      "room": 0,
+      "frames": 900,
+      "pauses": 10,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "D",
+      "room": 1,
+      "frames": 900,
+      "pauses": 10,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "D",
+      "room": 2,
+      "frames": 900,
+      "pauses": 10,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "D",
+      "room": 3,
+      "frames": 900,
+      "pauses": 10,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "D",
+      "room": 4,
+      "frames": 900,
+      "pauses": 10,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "C",
+      "room": 0,
+      "frames": 900,
+      "pauses": 10,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "C",
+      "room": 1,
+      "frames": 900,
+      "pauses": 10,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "C",
+      "room": 2,
+      "frames": 900,
+      "pauses": 10,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "C",
+      "room": 3,
+      "frames": 900,
+      "pauses": 10,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "C",
+      "room": 4,
+      "frames": 900,
+      "pauses": 10,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "B",
+      "room": 0,
+      "frames": 900,
+      "pauses": 10,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "B",
+      "room": 1,
+      "frames": 900,
+      "pauses": 10,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "B",
+      "room": 2,
+      "frames": 900,
+      "pauses": 10,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "B",
+      "room": 3,
+      "frames": 900,
+      "pauses": 10,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "B",
+      "room": 4,
+      "frames": 900,
+      "pauses": 10,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "A",
+      "room": 0,
+      "frames": 900,
+      "pauses": 10,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "A",
+      "room": 1,
+      "frames": 900,
+      "pauses": 10,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "A",
+      "room": 2,
+      "frames": 900,
+      "pauses": 10,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "A",
+      "room": 3,
+      "frames": 900,
+      "pauses": 10,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    },
+    {
+      "code": "A",
+      "room": 4,
+      "frames": 900,
+      "pauses": 10,
+      "respawns": 0,
+      "violations0": 0,
+      "violations": 0
+    }
+  ],
+  "checks": {
+    "total": 0,
+    "byKind": {},
+    "first": []
+  },
+  "perf": {
+    "frames": 23500,
+    "avgMs": 0.032,
+    "p95Ms": 0.2,
+    "maxMs": 3.6
+  },
+  "ok": true,
+  "finishedAt": "2026-12-26T10:02:31.194Z",
+  "durationMs": 1348
+}

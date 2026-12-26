@@ -245,14 +245,9 @@ async def shield_craft_callback(
                 (user_id, target, now()),
             )
 
-            await db.execute(
-                """
-                UPDATE users
-                SET experience = experience + 2
-                WHERE user_id = ?
-                """,
-                (user_id,),
-            )
+            from handlers.levels import award_experience
+
+            await award_experience(db, user_id, 2)
 
             from handlers.quests import update_quest_progress
 
@@ -805,14 +800,9 @@ async def blade_attack_command(message: Message) -> None:
                 f"<b>{duration_hours} ч.</b>."
             )
 
-        await db.execute(
-            """
-            UPDATE users
-            SET experience = experience + 2
-            WHERE user_id = ?
-            """,
-            (attacker_id,),
-        )
+        from handlers.levels import award_experience
+
+        await award_experience(db, attacker_id, 2)
 
     # Прогресс квестов
     try:

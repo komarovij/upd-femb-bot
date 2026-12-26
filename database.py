@@ -145,6 +145,7 @@ async def init_db() -> None:
                 cd_resets_count INTEGER NOT NULL DEFAULT 0,
                 cd_reset_expires REAL NOT NULL DEFAULT 0,
                 channel_bonus_claimed INTEGER NOT NULL DEFAULT 0,
+                channel_bonus_at REAL NOT NULL DEFAULT 0,
                 last_weekly_bonus REAL NOT NULL DEFAULT 0,
                 attack_block_until REAL NOT NULL DEFAULT 0,
                 blade_hidden INTEGER NOT NULL DEFAULT 0,
@@ -211,6 +212,41 @@ async def init_db() -> None:
                 reason TEXT NOT NULL DEFAULT '',
                 muted_by INTEGER NOT NULL DEFAULT 0,
                 created_at REAL NOT NULL DEFAULT 0
+            );
+
+            CREATE TABLE IF NOT EXISTS reports (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                chat_id INTEGER NOT NULL,
+                message_id INTEGER NOT NULL,
+                reporter_id INTEGER NOT NULL,
+                target_id INTEGER NOT NULL,
+                target_name TEXT NOT NULL DEFAULT '',
+                reason TEXT NOT NULL DEFAULT '',
+                text TEXT NOT NULL DEFAULT '',
+                link TEXT NOT NULL DEFAULT '',
+                status TEXT NOT NULL DEFAULT 'open',
+                created_at REAL NOT NULL,
+                UNIQUE (chat_id, message_id, reporter_id)
+            );
+
+            CREATE TABLE IF NOT EXISTS mod_actions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                chat_id INTEGER NOT NULL DEFAULT 0,
+                admin_id INTEGER NOT NULL DEFAULT 0,
+                target_id INTEGER NOT NULL,
+                action TEXT NOT NULL,
+                reason TEXT NOT NULL DEFAULT '',
+                link TEXT NOT NULL DEFAULT '',
+                created_at REAL NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS photo_hashes (
+                hash TEXT NOT NULL,
+                user_id INTEGER NOT NULL,
+                chat_id INTEGER NOT NULL,
+                message_id INTEGER NOT NULL,
+                created_at REAL NOT NULL,
+                PRIMARY KEY (hash, user_id, message_id)
             );
 
             CREATE TABLE IF NOT EXISTS chats (
@@ -435,6 +471,7 @@ async def init_db() -> None:
                 "cd_resets_count": "INTEGER NOT NULL DEFAULT 0",
                 "cd_reset_expires": "REAL NOT NULL DEFAULT 0",
                 "channel_bonus_claimed": "INTEGER NOT NULL DEFAULT 0",
+                "channel_bonus_at": "REAL NOT NULL DEFAULT 0",
                 "last_weekly_bonus": "REAL NOT NULL DEFAULT 0",
                 "attack_block_until": "REAL NOT NULL DEFAULT 0",
                 "blade_hidden": "INTEGER NOT NULL DEFAULT 0",
@@ -522,27 +559,25 @@ async def ensure_user(
         referred_by = 0
 
     async with transaction() as db:
-        async with db.execute(
-            "SELECT user_id FROM users WHERE user_id = ?",
-            (user_id,),
-        ) as cursor:
-            existing = await cursor.fetchone()
+        # Апдейты одного нового пользователя приходят пачкой, и параллельные
+        # хендлеры успевают вставить его дважды: вставка должна быть идемпотентной.
+        cursor = await db.execute(
+            """
+            INSERT INTO users(user_id, username, referred_by, first_seen)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(user_id) DO NOTHING
+            """,
+            (user_id, username, referred_by, now()),
+        )
+        created = cursor.rowcount == 1
+        await cursor.close()
 
-        if existing:
+        if not created:
             await db.execute(
                 "UPDATE users SET username = ? WHERE user_id = ?",
                 (username, user_id),
             )
-            return False
-
-        await db.execute(
-            """
-            INSERT INTO users(user_id, username, referred_by, first_seen)
-            VALUES (?, ?, ?, ?)
-            """,
-            (user_id, username, referred_by, now()),
-        )
-        return True
+        return created
 
 
 async def get_user(user_id: int) -> Optional[aiosqlite.Row]:
