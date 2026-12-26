@@ -1,7 +1,7 @@
 {
   "mode": "trace",
   "tag": "portrait",
-  "startedAt": "2026-12-24T08:30:31.768Z",
+  "startedAt": "2026-12-26T09:59:16.181Z",
   "viewport": "390×844",
   "errors": [],
   "notes": [
@@ -16,9 +16,9 @@
   },
   "perf": {
     "frames": 426,
-    "avgMs": 0.213,
-    "p95Ms": 1.1,
-    "maxMs": 8.8
+    "avgMs": 0.161,
+    "p95Ms": 0.7,
+    "maxMs": 4.5
   },
   "ok": true,
   "trace": [
@@ -894,6 +894,6 @@
     }
   ],
   "failures": [],
-  "finishedAt": "2026-12-24T08:30:32.264Z",
-  "durationMs": 496
+  "finishedAt": "2026-12-26T09:59:16.650Z",
+  "durationMs": 469
 }

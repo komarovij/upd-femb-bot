@@ -247,9 +247,10 @@
       H.report.dungeons.push(out);
       }
     }
-    // незакрытый данж — это провал сценария, а не «ok»
+    // незакрытый данж — это провал сценария, а не «ok»: «boss-down» значит,
+    // что босс убит, а выход так и не сработал
     H.report.failures = H.report.dungeons
-      .filter((d) => d.outcome !== "finished" && d.outcome !== "boss-down")
+      .filter((d) => d.outcome !== "finished")
       .map((d) => `${d.code}: ${d.outcome} (комнат пройдено ${d.roomsReached}/${d.roomsTotal})`);
     return shots;
   }

@@ -1,184 +1,257 @@
 {
-  "startedAt": "2026-12-24T08:44:35.305380+00:00",
+  "startedAt": "2026-12-26T10:02:29.381346+00:00",
   "runs": [
     {
-      "mode": "mechanics",
+      "mode": "fuzz",
       "tag": "portrait",
-      "startedAt": "2026-12-24T08:44:35.784Z",
+      "startedAt": "2026-12-26T10:02:29.845Z",
       "viewport": "390×844",
       "errors": [],
       "notes": [
-        "режим mechanics",
-        "механика: пауза замораживает мир",
-        "механика: снятие паузы возвращает время",
-        "механика: шипы снимают маску",
-        "механика: после шипов герой на опоре",
-        "механика: из ямы возвращает на пол",
-        "механика: герой не застрял в камне",
-        "механика: скамья лечит до полного",
-        "механика: дверь ведёт в следующую комнату",
-        "механика: босс переходит во вторую фазу",
-        "механика: герой бьёт босса",
-        "механика: рывок запускает кулдаун",
-        "механика: заклинание стреляет",
-        "механика: стены держат героя",
-        "механика: смерть тратит возрождение",
-        "механика: после смерти герой жив",
-        "механика: удар вверх",
-        "механика: удар вниз в воздухе",
-        "механика: двойной прыжок поднимает выше",
-        "механика: фокус лечит",
-        "механика: фокус тратит душу",
-        "механика: дверь открывается после босса",
-        "механика: дверь после босса закрывает забег",
-        "механика: экран результата показан",
-        "механика: победа отмечена",
-        "механика: канвас размечен под вьюпорт"
+        "режим fuzz"
       ],
       "shots": [],
-      "dungeons": [],
+      "dungeons": [
+        {
+          "code": "E",
+          "room": 0,
+          "frames": 900,
+          "pauses": 10,
+          "respawns": 0,
+          "violations0": 0,
+          "violations": 0
+        },
+        {
+          "code": "E",
+          "room": 1,
+          "frames": 900,
+          "pauses": 10,
+          "respawns": 0,
+          "violations0": 0,
+          "violations": 0
+        },
+        {
+          "code": "E",
+          "room": 2,
+          "frames": 900,
+          "pauses": 10,
+          "respawns": 0,
+          "violations0": 0,
+          "violations": 0
+        },
+        {
+          "code": "E",
+          "room": 3,
+          "frames": 900,
+          "pauses": 10,
+          "respawns": 0,
+          "violations0": 0,
+          "violations": 0
+        },
+        {
+          "code": "E",
+          "room": 4,
+          "frames": 900,
+          "pauses": 10,
+          "respawns": 0,
+          "violations0": 0,
+          "violations": 0
+        },
+        {
+          "code": "D",
+          "room": 0,
+          "frames": 900,
+          "pauses": 10,
+          "respawns": 0,
+          "violations0": 0,
+          "violations": 0
+        },
+        {
+          "code": "D",
+          "room": 1,
+          "frames": 900,
+          "pauses": 10,
+          "respawns": 0,
+          "violations0": 0,
+          "violations": 0
+        },
+        {
+          "code": "D",
+          "room": 2,
+          "frames": 900,
+          "pauses": 10,
+          "respawns": 0,
+          "violations0": 0,
+          "violations": 0
+        },
+        {
+          "code": "D",
+          "room": 3,
+          "frames": 900,
+          "pauses": 10,
+          "respawns": 0,
+          "violations0": 0,
+          "violations": 0
+        },
+        {
+          "code": "D",
+          "room": 4,
+          "frames": 900,
+          "pauses": 10,
+          "respawns": 0,
+          "violations0": 0,
+          "violations": 0
+        },
+        {
+          "code": "C",
+          "room": 0,
+          "frames": 900,
+          "pauses": 10,
+          "respawns": 0,
+          "violations0": 0,
+          "violations": 0
+        },
+        {
+          "code": "C",
+          "room": 1,
+          "frames": 900,
+          "pauses": 10,
+          "respawns": 0,
+          "violations0": 0,
+          "violations": 0
+        },
+        {
+          "code": "C",
+          "room": 2,
+          "frames": 900,
+          "pauses": 10,
+          "respawns": 0,
+          "violations0": 0,
+          "violations": 0
+        },
+        {
+          "code": "C",
+          "room": 3,
+          "frames": 900,
+          "pauses": 10,
+          "respawns": 0,
+          "violations0": 0,
+          "violations": 0
+        },
+        {
+          "code": "C",
+          "room": 4,
+          "frames": 900,
+          "pauses": 10,
+          "respawns": 0,
+          "violations0": 0,
+          "violations": 0
+        },
+        {
+          "code": "B",
+          "room": 0,
+          "frames": 900,
+          "pauses": 10,
+          "respawns": 0,
+          "violations0": 0,
+          "violations": 0
+        },
+        {
+          "code": "B",
+          "room": 1,
+          "frames": 900,
+          "pauses": 10,
+          "respawns": 0,
+          "violations0": 0,
+          "violations": 0
+        },
+        {
+          "code": "B",
+          "room": 2,
+          "frames": 900,
+          "pauses": 10,
+          "respawns": 0,
+          "violations0": 0,
+          "violations": 0
+        },
+        {
+          "code": "B",
+          "room": 3,
+          "frames": 900,
+          "pauses": 10,
+          "respawns": 0,
+          "violations0": 0,
+          "violations": 0
+        },
+        {
+          "code": "B",
+          "room": 4,
+          "frames": 900,
+          "pauses": 10,
+          "respawns": 0,
+          "violations0": 0,
+          "violations": 0
+        },
+        {
+          "code": "A",
+          "room": 0,
+          "frames": 900,
+          "pauses": 10,
+          "respawns": 0,
+          "violations0": 0,
+          "violations": 0
+        },
+        {
+          "code": "A",
+          "room": 1,
+          "frames": 900,
+          "pauses": 10,
+          "respawns": 0,
+          "violations0": 0,
+          "violations": 0
+        },
+        {
+          "code": "A",
+          "room": 2,
+          "frames": 900,
+          "pauses": 10,
+          "respawns": 0,
+          "violations0": 0,
+          "violations": 0
+        },
+        {
+          "code": "A",
+          "room": 3,
+          "frames": 900,
+          "pauses": 10,
+          "respawns": 0,
+          "violations0": 0,
+          "violations": 0
+        },
+        {
+          "code": "A",
+          "room": 4,
+          "frames": 900,
+          "pauses": 10,
+          "respawns": 0,
+          "violations0": 0,
+          "violations": 0
+        }
+      ],
       "checks": {
         "total": 0,
         "byKind": {},
         "first": []
       },
       "perf": {
-        "frames": 975,
-        "avgMs": 0.04,
-        "p95Ms": 0.1,
-        "maxMs": 4.5
+        "frames": 23500,
+        "avgMs": 0.032,
+        "p95Ms": 0.2,
+        "maxMs": 3.6
       },
       "ok": true,
-      "failures": [],
-      "checksList": [
-        {
-          "name": "пауза замораживает мир",
-          "ok": true,
-          "detail": "runTime 0.19999999999999998 → 0.19999999999999998"
-        },
-        {
-          "name": "снятие паузы возвращает время",
-          "ok": true,
-          "detail": ""
-        },
-        {
-          "name": "шипы снимают маску",
-          "ok": true,
-          "detail": "hp 5/6"
-        },
-        {
-          "name": "после шипов герой на опоре",
-          "ok": true,
-          "detail": "y=297"
-        },
-        {
-          "name": "из ямы возвращает на пол",
-          "ok": true,
-          "detail": "y=297"
-        },
-        {
-          "name": "герой не застрял в камне",
-          "ok": true,
-          "detail": ""
-        },
-        {
-          "name": "скамья лечит до полного",
-          "ok": true,
-          "detail": "hp 6/6"
-        },
-        {
-          "name": "дверь ведёт в следующую комнату",
-          "ok": true,
-          "detail": "roomIndex=1"
-        },
-        {
-          "name": "босс переходит во вторую фазу",
-          "ok": true,
-          "detail": "hp=0"
-        },
-        {
-          "name": "герой бьёт босса",
-          "ok": true,
-          "detail": "dealt=55"
-        },
-        {
-          "name": "рывок запускает кулдаун",
-          "ok": true,
-          "detail": "dashCd=0.62"
-        },
-        {
-          "name": "заклинание стреляет",
-          "ok": true,
-          "detail": "было 0, стало 1"
-        },
-        {
-          "name": "стены держат героя",
-          "ok": true,
-          "detail": "x=32"
-        },
-        {
-          "name": "смерть тратит возрождение",
-          "ok": true,
-          "detail": "было 4, стало 3"
-        },
-        {
-          "name": "после смерти герой жив",
-          "ok": true,
-          "detail": "dead=false"
-        },
-        {
-          "name": "удар вверх",
-          "ok": true,
-          "detail": "dir=up"
-        },
-        {
-          "name": "удар вниз в воздухе",
-          "ok": true,
-          "detail": "dir=up"
-        },
-        {
-          "name": "двойной прыжок поднимает выше",
-          "ok": true,
-          "detail": "один 216, два 150"
-        },
-        {
-          "name": "фокус лечит",
-          "ok": true,
-          "detail": "hp 2/6"
-        },
-        {
-          "name": "фокус тратит душу",
-          "ok": true,
-          "detail": "душа 66 из 99"
-        },
-        {
-          "name": "дверь открывается после босса",
-          "ok": true,
-          "detail": "doorOpen=true"
-        },
-        {
-          "name": "дверь после босса закрывает забег",
-          "ok": true,
-          "detail": "finished=true"
-        },
-        {
-          "name": "экран результата показан",
-          "ok": true,
-          "detail": ""
-        },
-        {
-          "name": "победа отмечена",
-          "ok": true,
-          "detail": ""
-        },
-        {
-          "name": "канвас размечен под вьюпорт",
-          "ok": true,
-          "detail": "canvas 660×514, view 660×514"
-        }
-      ],
-      "finishedAt": "2026-12-24T08:44:37.881Z",
-      "durationMs": 2096
+      "finishedAt": "2026-12-26T10:02:31.194Z",
+      "durationMs": 1348
     }
   ]
 }

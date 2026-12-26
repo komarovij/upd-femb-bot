@@ -1,7 +1,7 @@
 {
   "mode": "mechanics",
   "tag": "portrait",
-  "startedAt": "2026-12-24T08:44:35.784Z",
+  "startedAt": "2026-12-26T09:58:55.468Z",
   "viewport": "390×844",
   "errors": [],
   "notes": [
@@ -41,9 +41,9 @@
   },
   "perf": {
     "frames": 975,
-    "avgMs": 0.04,
-    "p95Ms": 0.1,
-    "maxMs": 4.5
+    "avgMs": 0.06,
+    "p95Ms": 0.2,
+    "maxMs": 9.3
   },
   "ok": true,
   "failures": [],
@@ -174,6 +174,6 @@
       "detail": "canvas 660×514, view 660×514"
     }
   ],
-  "finishedAt": "2026-12-24T08:44:37.881Z",
-  "durationMs": 2096
+  "finishedAt": "2026-12-26T09:58:57.760Z",
+  "durationMs": 2292
 }

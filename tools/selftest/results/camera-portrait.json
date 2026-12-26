@@ -1,7 +1,7 @@
 {
   "mode": "camera",
   "tag": "portrait",
-  "startedAt": "2026-12-24T08:30:17.001Z",
+  "startedAt": "2026-12-26T09:59:03.966Z",
   "viewport": "390×844",
   "errors": [],
   "notes": [
@@ -607,12 +607,12 @@
   },
   "perf": {
     "frames": 1750,
-    "avgMs": 0.022,
+    "avgMs": 0.024,
     "p95Ms": 0.1,
-    "maxMs": 4.3
+    "maxMs": 3.8
   },
   "ok": true,
   "failures": [],
-  "finishedAt": "2026-12-24T08:30:17.459Z",
-  "durationMs": 458
+  "finishedAt": "2026-12-26T09:59:04.460Z",
+  "durationMs": 494
 }

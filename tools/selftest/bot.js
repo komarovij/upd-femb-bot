@@ -156,10 +156,14 @@
     }
 
     const door = room.door;
+    const target = targetOf(st);
     // дверь считается достигнутой только на её высоте: иначе бот встаёт под дверью
     const atDoor = door && st.doorOpen && p.grounded && Math.abs(p.x - door.x) < 52
       && Math.abs(p.y - (door.y - 20)) < 46;
-    const target = targetOf(st);
+    // герой забрался выше выхода (карабкался по стене у потолка): прыжки
+    // держат его наверху, поэтому сверху только спускаемся
+    const doorY = door ? door.y - 20 : 0;
+    const dropToDoor = Boolean(door) && st.doorOpen && !target && p.y < doorY - 46;
     const targetDx = target ? target.x - p.x : 0;
     const targetDy = target ? target.y - p.y : 0;
     const inReach = Boolean(target) && Math.abs(targetDx) < 110 && Math.abs(targetDy) < 120;
@@ -228,9 +232,16 @@
     // ближний край опасности: прыгаем максимально поздно, чтобы дотянуть
     const edgeAhead = Math.min(gapDistance, spikeDistance, hazardAhead);
 
+    if (dropToDoor) {
+      m.jumpHold = 0;
+      acts.delete("jump");
+      if (p.y < doorY - 90) acts.add("down");
+      if (Math.abs(p.x - door.x) > 8) acts.add(p.x < door.x ? "right" : "left");
+    }
+
     // дверь выше героя (шахта) — лезем по уступам
     const doorAbove = door && door.y - 20 < p.y - 40;
-    if (doorAbove) {
+    if (doorAbove && !dropToDoor) {
       const dxd = door.x - p.x;
       if (dxd > 12) {
         acts.add("right");
@@ -247,7 +258,7 @@
       if (wallAhead || (edgeAhead <= 30 && edgeAhead < reach)) {
         if (m.jumpHold <= 0) m.jumpHold = 20;
       }
-    } else if (wallAhead && p.vy > -40 && m.wallCd <= 0) {
+    } else if (wallAhead && p.vy > -40 && m.wallCd <= 0 && !dropToDoor) {
       // карабкаемся по стене ямы
       m.wallCd = 8;
       m.jumpHold = 10;
