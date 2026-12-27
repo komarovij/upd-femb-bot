@@ -228,38 +228,64 @@ async def heartbeat_worker() -> None:
         await asyncio.sleep(30)
 
 
-async def main() -> None:
+async def prepare() -> list[asyncio.Task]:
+    """Поднимает базу и фоновые задачи. Возвращает их, чтобы потом погасить."""
     # Каталог базы может не существовать на свежем диске контейнера.
     Path(config.DATABASE_PATH).parent.mkdir(parents=True, exist_ok=True)
     # На эфемерном диске база пропадает при деплое: поднимаем её из канала.
     if config.BACKUP_CHAT_ID and not Path(config.DATABASE_PATH).exists():
         await backup.restore_snapshot(bot, config.BACKUP_CHAT_ID, Path(config.DATABASE_PATH))
     await init_db()
-    cleanup_task = asyncio.create_task(cleanup_worker(), name="cleanup_worker")
-    inactivity_task = asyncio.create_task(
-        inactivity_worker(),
-        name="inactivity_worker",
-    )
     start_scheduler(bot)
-    restore_task = asyncio.create_task(
-        permission_restore_worker(bot),
-        name="permission_restore_worker",
-    )
-    warmup_task = asyncio.create_task(warmup_models(), name="ai_warmup")
-    health_task = asyncio.create_task(model_health_worker(), name="ai_health")
-    beat_task = asyncio.create_task(heartbeat_worker(), name="heartbeat")
-    backup_task = None
+    tasks = [
+        asyncio.create_task(cleanup_worker(), name="cleanup_worker"),
+        asyncio.create_task(inactivity_worker(), name="inactivity_worker"),
+        asyncio.create_task(
+            permission_restore_worker(bot),
+            name="permission_restore_worker",
+        ),
+        asyncio.create_task(warmup_models(), name="ai_warmup"),
+        asyncio.create_task(model_health_worker(), name="ai_health"),
+        asyncio.create_task(heartbeat_worker(), name="heartbeat"),
+    ]
     if config.BACKUP_CHAT_ID:
-        backup_task = asyncio.create_task(
-            backup.backup_loop(
-                bot,
-                config.BACKUP_CHAT_ID,
-                Path(config.DATABASE_PATH),
-                config.BACKUP_EVERY_MIN,
-            ),
-            name="db_backup",
+        tasks.append(
+            asyncio.create_task(
+                backup.backup_loop(
+                    bot,
+                    config.BACKUP_CHAT_ID,
+                    Path(config.DATABASE_PATH),
+                    config.BACKUP_EVERY_MIN,
+                ),
+                name="db_backup",
+            )
         )
+    return tasks
 
+
+async def shutdown(tasks: list[asyncio.Task]) -> None:
+    await stop_scheduler()
+    for task in tasks:
+        task.cancel()
+    await asyncio.gather(*tasks, return_exceptions=True)
+
+
+async def start_webhook() -> None:
+    await bot.set_webhook(
+        config.WEBHOOK_URL,
+        secret_token=config.WEBHOOK_SECRET or None,
+        allowed_updates=dp.resolve_used_update_types(),
+        drop_pending_updates=False,
+    )
+    logger.info("Bot started successfully! вебхук: %s", config.WEBHOOK_URL)
+
+
+async def main() -> None:
+    if config.BOT_MODE == "webhook":
+        raise RuntimeError(
+            "BOT_MODE=webhook: бота держит API-процесс, отдельный поллер запускать нельзя"
+        )
+    tasks = await prepare()
     try:
         await bot.delete_webhook(drop_pending_updates=True)
         logger.info("Bot started successfully!")
@@ -268,21 +294,7 @@ async def main() -> None:
             allowed_updates=dp.resolve_used_update_types(),
         )
     finally:
-        await stop_scheduler()
-        restore_task.cancel()
-        warmup_task.cancel()
-        health_task.cancel()
-        beat_task.cancel()
-        cleanup_task.cancel()
-        inactivity_task.cancel()
-        if backup_task is not None:
-            backup_task.cancel()
-        await asyncio.gather(
-            cleanup_task,
-            inactivity_task,
-            restore_task,
-            return_exceptions=True,
-        )
+        await shutdown(tasks)
         await bot.session.close()
 
 

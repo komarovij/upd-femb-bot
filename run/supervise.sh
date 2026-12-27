@@ -9,6 +9,8 @@ mkdir -p "$LOGS"
 PY="${PY:-.venv/bin/python}"
 PORT="${PORT:-8000}"
 SERVICES="${SERVICES:-api bot}"
+# В режиме вебхука бота держит API-процесс: второй поллер сломал бы доставку.
+[ "${BOT_MODE:-polling}" = "webhook" ] && SERVICES="api"
 RESTART_AT_MSK="${RESTART_AT_MSK:-00:00}"
 LOG_MAX_BYTES=$((5 * 1024 * 1024))
 

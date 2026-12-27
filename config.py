@@ -33,6 +33,14 @@ SECRET_MODERATOR_IDS = {
 }
 WEBAPP_URL = os.getenv("WEBAPP_URL", "").strip().rstrip("/")
 
+# Как бот получает апдейты. webhook нужен на бесплатном PaaS: спящий инстанс
+# будит сам Телеграм своим POST, а не внешний пингер.
+BOT_MODE = os.getenv("BOT_MODE", "polling").strip().lower()
+WEBHOOK_SECRET = _secret(os.getenv("WEBHOOK_SECRET", ""))
+WEBHOOK_URL = os.getenv("WEBHOOK_URL", "").strip() or (
+    f"{WEBAPP_URL}/telegram/webhook" if WEBAPP_URL else ""
+)
+
 # Нейросеть для /ai on: ключ живёт только в .env, в репозиторий не попадает.
 AI_API_KEY = os.getenv("AI_API_KEY", "").strip()
 AI_API_URL = os.getenv(

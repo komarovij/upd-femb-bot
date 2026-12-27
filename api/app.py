@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 import re
@@ -10,6 +11,7 @@ from pathlib import Path
 from aiogram import Bot
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
+from aiogram.types import Update
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -36,7 +38,22 @@ WEBAPP_DIR = BASE_DIR / "webapp"
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_db()
+    app.state.bot_module = None
+    app.state.bot_tasks = []
+    app.state.webhook_tasks = set()
+    if config.BOT_MODE == "webhook":
+        # Бот живёт в этом же процессе: спящий инстанс будит POST от Телеграма.
+        import bot as bot_module
+
+        app.state.bot_tasks = await bot_module.prepare()
+        await bot_module.start_webhook()
+        app.state.bot_module = bot_module
     yield
+    bot_module = app.state.bot_module
+    if bot_module is not None:
+        await bot_module.bot.delete_webhook()
+        await bot_module.shutdown(app.state.bot_tasks)
+        await bot_module.bot.session.close()
 
 
 app = FastAPI(title="Femboy Dungeon Mini App API", lifespan=lifespan)
@@ -109,6 +126,31 @@ async def status_probe(request: Request) -> dict[str, object]:
         "heartbeat_age_s": age,
         "bot_log_tail": lines,
     }
+
+
+@app.post("/telegram/webhook")
+async def telegram_webhook(request: Request) -> dict[str, bool]:
+    """Приём апдейтов от Телеграма в режиме BOT_MODE=webhook."""
+    bot_module = app.state.bot_module
+    if bot_module is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
+    if config.WEBHOOK_SECRET and request.headers.get(
+        "x-telegram-bot-api-secret-token"
+    ) != config.WEBHOOK_SECRET:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN)
+
+    payload = await request.json()
+    try:
+        update = Update.model_validate(payload)
+    except ValueError:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST) from None
+
+    # Отвечаем сразу: медленный обработчик не должен вызывать повторную доставку.
+    tasks: set[asyncio.Task] = app.state.webhook_tasks
+    task = asyncio.create_task(bot_module.dp.feed_update(bot_module.bot, update))
+    tasks.add(task)
+    task.add_done_callback(tasks.discard)
+    return {"ok": True}
 
 
 @app.get("/")
