@@ -94,7 +94,7 @@ async def health_check() -> dict[str, str]:
     return {"status": "ok"}
 
 
-BOT_LOG_PATH = Path(__file__).resolve().parents[1] / "run" / "logs" / "bot.log"
+LOG_DIR = Path(__file__).resolve().parents[1] / "run" / "logs"
 HEARTBEAT_PATH = Path("/tmp/femboy-bot.heartbeat")
 
 
@@ -111,9 +111,14 @@ async def status_probe(request: Request) -> dict[str, object]:
     except (OSError, ValueError):
         pass
 
+    # В режиме вебхука бот пишет в лог API-процесса, отдельного bot.log нет.
+    log_path = LOG_DIR / "bot.log"
+    if config.BOT_MODE == "webhook" or not log_path.exists():
+        log_path = LOG_DIR / "api.log"
+
     lines: list[str] = []
     try:
-        with BOT_LOG_PATH.open("rb") as fh:
+        with log_path.open("rb") as fh:
             fh.seek(0, os.SEEK_END)
             fh.seek(max(0, fh.tell() - 8000))
             lines = fh.read().decode("utf-8", "replace").splitlines()[-40:]
