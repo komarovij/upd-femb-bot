@@ -18,7 +18,7 @@ RUN pip install -r requirements.txt
 
 COPY . .
 
-RUN mkdir -p run/logs
+RUN mkdir -p run/logs data
 
 EXPOSE 12000
 

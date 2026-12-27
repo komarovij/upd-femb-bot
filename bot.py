@@ -229,6 +229,8 @@ async def heartbeat_worker() -> None:
 
 
 async def main() -> None:
+    # Каталог базы может не существовать на свежем диске контейнера.
+    Path(config.DATABASE_PATH).parent.mkdir(parents=True, exist_ok=True)
     # На эфемерном диске база пропадает при деплое: поднимаем её из канала.
     if config.BACKUP_CHAT_ID and not Path(config.DATABASE_PATH).exists():
         await backup.restore_snapshot(bot, config.BACKUP_CHAT_ID, Path(config.DATABASE_PATH))
