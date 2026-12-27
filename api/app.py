@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import re
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -9,7 +10,7 @@ from pathlib import Path
 from aiogram import Bot
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
-from fastapi import Depends, FastAPI, HTTPException, Query, status
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -74,6 +75,40 @@ async def control_panel() -> FileResponse:
 @app.get("/health")
 async def health_check() -> dict[str, str]:
     return {"status": "ok"}
+
+
+BOT_LOG_PATH = Path(__file__).resolve().parents[1] / "run" / "logs" / "bot.log"
+HEARTBEAT_PATH = Path("/tmp/femboy-bot.heartbeat")
+
+
+@app.get("/status")
+async def status_probe(request: Request) -> dict[str, object]:
+    """Пульс бота и хвост его лога: на PaaS иначе не видно, что с ботом."""
+    token = os.getenv("STATUS_TOKEN", "").strip()
+    if not token or request.headers.get("x-status-token") != token:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
+
+    heard = 0
+    try:
+        heard = int(HEARTBEAT_PATH.read_text().strip())
+    except (OSError, ValueError):
+        pass
+
+    lines: list[str] = []
+    try:
+        with BOT_LOG_PATH.open("rb") as fh:
+            fh.seek(0, os.SEEK_END)
+            fh.seek(max(0, fh.tell() - 8000))
+            lines = fh.read().decode("utf-8", "replace").splitlines()[-40:]
+    except OSError:
+        pass
+
+    age = int(now() - heard) if heard > 0 else None
+    return {
+        "bot_alive": age is not None and age < 90,
+        "heartbeat_age_s": age,
+        "bot_log_tail": lines,
+    }
 
 
 @app.get("/")

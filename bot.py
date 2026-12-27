@@ -216,6 +216,18 @@ async def inactivity_worker() -> None:
         await asyncio.sleep(60)
 
 
+HEARTBEAT_PATH = Path("/tmp/femboy-bot.heartbeat")
+
+
+async def heartbeat_worker() -> None:
+    while True:
+        try:
+            HEARTBEAT_PATH.write_text(str(int(now())))
+        except OSError:
+            logger.warning("не смог записать пульс", exc_info=True)
+        await asyncio.sleep(30)
+
+
 async def main() -> None:
     # На эфемерном диске база пропадает при деплое: поднимаем её из канала.
     if config.BACKUP_CHAT_ID and not Path(config.DATABASE_PATH).exists():
@@ -233,6 +245,7 @@ async def main() -> None:
     )
     warmup_task = asyncio.create_task(warmup_models(), name="ai_warmup")
     health_task = asyncio.create_task(model_health_worker(), name="ai_health")
+    beat_task = asyncio.create_task(heartbeat_worker(), name="heartbeat")
     backup_task = None
     if config.BACKUP_CHAT_ID:
         backup_task = asyncio.create_task(
@@ -257,6 +270,7 @@ async def main() -> None:
         restore_task.cancel()
         warmup_task.cancel()
         health_task.cancel()
+        beat_task.cancel()
         cleanup_task.cancel()
         inactivity_task.cancel()
         if backup_task is not None:

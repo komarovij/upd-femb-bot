@@ -82,12 +82,22 @@ stop_all() {
   API_PID=""
 }
 
+# Дочерние логи пишутся в файлы; на PaaS (Render) файлы никто не читает,
+# поэтому дублируем их в stdout — иначе в панели видно только «service is live».
+stream_logs() {
+  local name
+  for name in $SERVICES; do
+    ( tail -n 0 -F "$LOGS/$name.log" 2>/dev/null | sed -u "s/^/[$name] /" ) &
+  done
+}
+
 start_all() {
   case " $SERVICES " in *" bot "*) start_bot ;; esac
   case " $SERVICES " in *" api "*) start_api ;; esac
 }
 
 start_all
+stream_logs
 deadline=$(( $(date +%s) + $(seconds_until_restart) ))
 log "supervisor up, next restart at $RESTART_AT_MSK MSK (in $(( deadline - $(date +%s) ))s)"
 
