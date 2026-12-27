@@ -12,7 +12,13 @@ os.environ.setdefault("TZ", "Europe/Moscow")
 if hasattr(time, "tzset"):
     time.tzset()
 
-BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
+def _secret(value: str) -> str:
+    """Токен из панели PaaS приезжает с невидимым мусором: NBSP, zero-width,
+    перевод строки. Оставляем только ASCII без пробелов."""
+    return "".join(ch for ch in value if ch.isascii() and not ch.isspace())
+
+
+BOT_TOKEN = _secret(os.getenv("BOT_TOKEN", ""))
 SUPER_ADMIN_ID_RAW = os.getenv("SUPER_ADMIN_ID", "").strip()
 
 CHANNEL_USERNAME = os.getenv("CHANNEL_USERNAME", "@FM_femboy").strip()

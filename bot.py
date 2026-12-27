@@ -290,7 +290,12 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         logger.info("Bot stopped")
     except TelegramUnauthorizedError:
+        # Отпечаток нужен, чтобы сверить токен с оригиналом: глазом опечатку
+        # вида o/Q или l/1 в 46-символьной строке не поймать.
         logger.error(
-            "Telegram отклонил BOT_TOKEN: проверь значение в .env "
-            "(токен из @BotFather, без кавычек и пробелов)"
+            "Telegram отклонил BOT_TOKEN (длина %d, вид %s…%s): сверь с токеном "
+            "из @BotFather и вставляй копипастом, без набора руками",
+            len(BOT_TOKEN),
+            BOT_TOKEN[:10],
+            BOT_TOKEN[-4:],
         )
