@@ -484,22 +484,11 @@ async def env_set(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="нечего менять: принимаются только AI_-переменные",
         )
-    rows = await _render_call(f"/services/{service_id}/env-vars?limit=100") or []
-    existing = {
-        (row.get("envVar") or {}).get("key"): (row.get("envVar") or {}).get("key")
-        for row in rows
-    }
     for key, value in changes.items():
-        if key in existing:
-            answer = await _render_call(
-                f"/services/{service_id}/env-vars/{key}", "PUT", {"value": value}
-            )
-        else:
-            answer = await _render_call(
-                f"/services/{service_id}/env-vars",
-                "POST",
-                {"envVar": {"key": key, "value": value}},
-            )
+        # PUT по ключу и создаёт, и обновляет: отдельного POST у Render нет.
+        answer = await _render_call(
+            f"/services/{service_id}/env-vars/{key}", "PUT", {"value": value}
+        )
         if isinstance(answer, dict) and answer.get("error"):
             return {"ok": False, "error": answer["error"], "key": key}
     return {
