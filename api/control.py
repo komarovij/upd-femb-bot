@@ -436,6 +436,79 @@ async def _deploy_info() -> dict | None:
     }
 
 
+@router.get("/env")
+async def env_view(x_control_token: str | None = Header(default=None)) -> dict:
+    """Переменные моделей на хосте: что реально стоит в контейнере."""
+    _check(x_control_token)
+    service_id = os.getenv("RENDER_SERVICE_ID", "").strip()
+    if not service_id:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="нет RENDER_SERVICE_ID на хосте",
+        )
+    rows = await _render_call(f"/services/{service_id}/env-vars?limit=100")
+    if rows is None or isinstance(rows, dict) and rows.get("error"):
+        return {"ok": False, "error": (rows or {}).get("error", "Render недоступен")}
+    values = {}
+    for row in rows or []:
+        var = row.get("envVar") or {}
+        key = var.get("key") or ""
+        if not key.startswith("AI_"):
+            continue
+        value = var.get("value") or ""
+        values[key] = "задан" if "KEY" in key and value else value
+    return {"ok": True, "vars": values}
+
+
+@router.post("/env")
+async def env_set(
+    payload: dict,
+    request: Request,
+    x_control_token: str | None = Header(default=None),
+) -> dict:
+    """Меняет только AI_-переменные: остальное на стенде трогать нечего."""
+    _check(x_control_token)
+    service_id = os.getenv("RENDER_SERVICE_ID", "").strip()
+    if not service_id:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="нет RENDER_SERVICE_ID на хосте",
+        )
+    changes = {
+        str(key).strip(): str(value)
+        for key, value in (payload or {}).items()
+        if str(key).strip().startswith("AI_")
+    }
+    if not changes:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="нечего менять: принимаются только AI_-переменные",
+        )
+    rows = await _render_call(f"/services/{service_id}/env-vars?limit=100") or []
+    existing = {
+        (row.get("envVar") or {}).get("key"): (row.get("envVar") or {}).get("key")
+        for row in rows
+    }
+    for key, value in changes.items():
+        if key in existing:
+            answer = await _render_call(
+                f"/services/{service_id}/env-vars/{key}", "PUT", {"value": value}
+            )
+        else:
+            answer = await _render_call(
+                f"/services/{service_id}/env-vars",
+                "POST",
+                {"envVar": {"key": key, "value": value}},
+            )
+        if isinstance(answer, dict) and answer.get("error"):
+            return {"ok": False, "error": answer["error"], "key": key}
+    return {
+        "ok": True,
+        "changed": sorted(changes),
+        "note": "переменные применит следующий деплой — передеплой из пульта",
+    }
+
+
 @router.get("/host")
 async def host_view(x_control_token: str | None = Header(default=None)) -> dict:
     """Состояние бота на хостинге: то, что видно только снаружи контейнера."""
