@@ -944,7 +944,27 @@ def _is_google() -> bool:
     return "googleapis" in config.AI_API_URL
 
 
-def _google_payload(messages: list[dict], max_tokens: int, temperature: float) -> dict:
+# Какая запись «не думай» работает у модели: у старых бюджет, у новых уровень.
+# Запоминаем на модель, иначе каждый ответ начинается с холостого 400.
+_THINKING_STYLE: dict[str, str] = {}
+_THINKING_STYLES = ("budget", "level", "none")
+
+
+def _thinking_config(style: str) -> Optional[dict]:
+    if config.AI_THINKING == "off":
+        if style == "budget":
+            return {"thinkingBudget": 0}
+        if style == "level":
+            return {"thinkingLevel": "low"}
+        return None
+    if config.AI_THINKING in {"low", "medium", "high"}:
+        return {"thinkingLevel": config.AI_THINKING}
+    return None
+
+
+def _google_payload(
+    messages: list[dict], max_tokens: int, temperature: float, style: str = "budget"
+) -> dict:
     """Сообщения OpenAI превращаем в contents/parts нативного Gemini."""
     system_parts = [m["content"] for m in messages if m.get("role") == "system"]
     contents: list[dict] = []
@@ -965,13 +985,11 @@ def _google_payload(messages: list[dict], max_tokens: int, temperature: float) -
             "topP": 0.9,
         },
     }
+    thinking = _thinking_config(style)
+    if thinking:
+        payload["generationConfig"]["thinkingConfig"] = thinking
     if system_parts:
         payload["systemInstruction"] = {"parts": [{"text": "\n\n".join(system_parts)}]}
-    if config.AI_THINKING == "off":
-        # У старых моделей бюджет размышлений, у новых уровень: возьмём свой на 400.
-        payload["generationConfig"]["thinkingConfig"] = {"thinkingBudget": 0}
-    elif config.AI_THINKING in {"low", "medium", "high"}:
-        payload["generationConfig"]["thinkingConfig"] = {"thinkingLevel": config.AI_THINKING}
     return payload
 
 
@@ -1000,25 +1018,31 @@ async def _google_stream(
         "Accept": "text/event-stream",
         "Content-Type": "application/json",
     }
+    style = _THINKING_STYLE.get(
+        model, "budget" if config.AI_THINKING == "off" else "none"
+    )
 
     for attempt in range(RETRIES):
-        payload = _google_payload(messages, max_tokens, temperature)
+        payload = _google_payload(messages, max_tokens, temperature, style)
         try:
             async with aiohttp.ClientSession(
                 timeout=aiohttp.ClientTimeout(total=timeout)
             ) as session:
                 for _ in range(3):
                     async with session.post(url, headers=headers, json=payload) as response:
-                        if response.status == 400 and payload["generationConfig"].get(
-                            "thinkingConfig"
-                        ):
-                            payload["generationConfig"]["thinkingConfig"] = {
-                                "thinkingLevel": "low"
-                            } if "thinkingBudget" in payload["generationConfig"][
-                                "thinkingConfig"
-                            ] else {}
-                            if not payload["generationConfig"]["thinkingConfig"]:
-                                payload["generationConfig"].pop("thinkingConfig")
+                        if response.status == 400 and config.AI_THINKING == "off":
+                            next_style = _THINKING_STYLES[_THINKING_STYLES.index(style) + 1]
+                            logger.info(
+                                "Модель %s не приняла стиль %s, перехожу на %s",
+                                model,
+                                style,
+                                next_style,
+                            )
+                            style = next_style
+                            _THINKING_STYLE[model] = style
+                            payload = _google_payload(
+                                messages, max_tokens, temperature, style
+                            )
                             continue
                         if response.status == 429:
                             # Квота на минуту: нет смысла ждать ту же модель,
@@ -1036,6 +1060,7 @@ async def _google_stream(
                                 return ""
                             break
 
+                        _THINKING_STYLE[model] = style
                         pieces: list[str] = []
                         async for raw in response.content:
                             line = raw.decode("utf-8", "ignore").strip()
