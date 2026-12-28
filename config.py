@@ -62,6 +62,11 @@ AI_MAX_TOKENS_DEEP = int(os.getenv("AI_MAX_TOKENS_DEEP", "1600") or 1600)
 AI_MODEL_FAST = os.getenv("AI_MODEL_FAST", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning").strip()
 AI_MODEL_FALLBACK = os.getenv("AI_MODEL_FALLBACK", "nvidia/nemotron-3.5-lightning-30b-a3b").strip()
 AI_REASONING_BUDGET = int(os.getenv("AI_REASONING_BUDGET", "2048") or 2048)
+# repetition_penalty и chat_template_kwargs понимают не все провайдеры: шлём их
+# всем, кроме Google, иначе каждый запрос начинается с лишнего круга на 400.
+AI_EXTRAS = os.getenv("AI_EXTRAS", "auto").strip().lower()
+# Для моделей с размышлениями: low отдаёт ответ быстро, high — точнее и дороже.
+AI_REASONING_EFFORT = os.getenv("AI_REASONING_EFFORT", "").strip().lower()
 AI_WEB_ENABLED = os.getenv("AI_WEB_ENABLED", "1").strip().lower() not in {
     "0", "false", "no", "off",
 }

@@ -955,9 +955,14 @@ async def _stream_answer(
         "top_p": 0.9,
     }
     if strict:
-        payload["repetition_penalty"] = 1.15
         # Размышления съедают весь бюджет токенов и ответ приходит пустым.
-        payload["chat_template_kwargs"] = {"enable_thinking": False}
+        if config.AI_EXTRAS in {"on", "1", "true"} or (
+            config.AI_EXTRAS == "auto" and "googleapis" not in config.AI_API_URL
+        ):
+            payload["repetition_penalty"] = 1.15
+            payload["chat_template_kwargs"] = {"enable_thinking": False}
+        if config.AI_REASONING_EFFORT:
+            payload["reasoning_effort"] = config.AI_REASONING_EFFORT
     headers = {
         "Authorization": f"Bearer {config.AI_API_KEY}",
         "Accept": "text/event-stream",
