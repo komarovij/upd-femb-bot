@@ -164,6 +164,20 @@ POST от Телеграма, внешний пингер не требуетс�
 (по умолчанию `WEBAPP_URL/telegram/webhook`), запросы проверяются заголовком
 `X-Telegram-Bot-Api-Secret-Token` со значением `WEBHOOK_SECRET`.
 
+## Пульт на хостинге
+`/control` — веб-пульт Helix (вкладки «Обзор», «Хост», «Приколы», «Журнал»),
+авторизация заголовком `X-Control-Token`. Вкладка «Хост» знает про Render:
+пульс бота, состояние вебхука, очередь апдейтов, счётчики базы, свежесть
+слепка, последний деплой. Действия — `POST /api/control/host/action?action=`
+(`restart`, `redeploy`, `backup`, `restore&confirm=1`, `alert`).
+
+`SELF_PING=1` держит бесплатный инстанс Render awake: раз в `SELF_PING_EVERY`
+секунд приложение дёргает свой `WEBAPP_URL/health`, отметка лежит в
+`/tmp/femboy-bot-last-ping`, наружу её отдаёт `GET /api/host/keepalive`.
+
+`backup.upload_snapshot` не заливает слепок с нулём юзеров: пустая база,
+закреплённая в канале, ломает следующее восстановление.
+
 ## Наблюдаемость (нужно на PaaS)
 `run/supervise.sh` пишет логи детей в `run/logs/*.log`; на Render эти файлы
 никто не читает, поэтому `stream_logs` дублирует их в stdout с префиксом
