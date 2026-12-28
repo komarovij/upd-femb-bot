@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import sqlite3
+import time
 from pathlib import Path
 
 from aiogram import Bot
@@ -21,6 +22,8 @@ import config
 logger = logging.getLogger("femboy_bot.backup")
 
 SNAPSHOT_PATH = Path("/tmp/fem_bot-snapshot.db")
+# Отметка для пульта: когда последний раз копия реально ушла в канал.
+LAST_UPLOAD_PATH = Path("/tmp/fem_bot-last-backup")
 
 
 def make_snapshot(source: Path, target: Path = SNAPSHOT_PATH) -> Path:
@@ -62,8 +65,19 @@ async def upload_snapshot(bot: Bot, chat_id: int, source: Path, target: Path = S
         logger.exception("Не смог залить резервную копию в канал %s", chat_id)
         return False
 
+    try:
+        LAST_UPLOAD_PATH.write_text(str(int(time.time())))
+    except OSError:
+        logger.warning("не смог записать отметку о копии", exc_info=True)
     logger.info("Резервная копия базы в канале %s (msg %s)", chat_id, message.message_id)
     return True
+
+
+def last_upload_age() -> int | None:
+    try:
+        return max(0, int(time.time() - float(LAST_UPLOAD_PATH.read_text().strip())))
+    except (OSError, ValueError):
+        return None
 
 
 async def restore_snapshot(bot: Bot, chat_id: int, destination: Path) -> bool:

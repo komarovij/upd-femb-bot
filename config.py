@@ -41,6 +41,11 @@ WEBHOOK_URL = os.getenv("WEBHOOK_URL", "").strip() or (
     f"{WEBAPP_URL}/telegram/webhook" if WEBAPP_URL else ""
 )
 
+# Бесплатный инстанс Render засыпает через 15 минут без запросов. Цикл самопинга
+# бьёт по своему же публичному /health и не даёт ему уснуть, пока процесс жив.
+SELF_PING = os.getenv("SELF_PING", "1").strip().lower() not in {"0", "false", "no", "off"}
+SELF_PING_EVERY = int(os.getenv("SELF_PING_EVERY", "300") or 300)
+
 # Нейросеть для /ai on: ключ живёт только в .env, в репозиторий не попадает.
 AI_API_KEY = os.getenv("AI_API_KEY", "").strip()
 AI_API_URL = os.getenv(

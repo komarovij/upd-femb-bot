@@ -5,9 +5,11 @@ import asyncio
 import logging
 import os
 import re
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+import aiohttp
 from aiogram import Bot
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
@@ -35,11 +37,33 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 WEBAPP_DIR = BASE_DIR / "webapp"
 
 
+PING_MARK = Path("/tmp/femboy-bot-last-ping")
+
+
+async def self_ping_worker(url: str, every: int) -> None:
+    """Трафик по своему публичному адресу не даёт бесплатному инстансу уснуть."""
+    while True:
+        await asyncio.sleep(every)
+        code = 0
+        try:
+            timeout = aiohttp.ClientTimeout(total=30)
+            async with aiohttp.ClientSession(timeout=timeout) as session:
+                async with session.get(url) as response:
+                    code = response.status
+        except Exception:
+            logger.warning("самопинг не прошёл", exc_info=True)
+        try:
+            PING_MARK.write_text(f"{int(time.time())} {code}")
+        except OSError:
+            pass
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_db()
     app.state.bot_module = None
     app.state.bot_tasks = []
+    app.state.ping_task = None
     app.state.webhook_tasks = set()
     if config.BOT_MODE == "webhook":
         # Бот живёт в этом же процессе: спящий инстанс будит POST от Телеграма.
@@ -48,7 +72,14 @@ async def lifespan(app: FastAPI):
         app.state.bot_tasks = await bot_module.prepare()
         await bot_module.start_webhook()
         app.state.bot_module = bot_module
+    if config.SELF_PING and config.WEBAPP_URL:
+        app.state.ping_task = asyncio.create_task(
+            self_ping_worker(f"{config.WEBAPP_URL}/health", config.SELF_PING_EVERY),
+            name="self_ping",
+        )
     yield
+    if app.state.ping_task is not None:
+        app.state.ping_task.cancel()
     bot_module = app.state.bot_module
     if bot_module is not None:
         await bot_module.bot.delete_webhook()
@@ -58,6 +89,25 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Femboy Dungeon Mini App API", lifespan=lifespan)
 app.include_router(control_router)
+
+@app.get("/api/host/keepalive")
+async def keepalive_state() -> dict:
+    """Наружу отдаём только факт самопинга: монитору и пульту этого хватает."""
+    try:
+        stamp, code = PING_MARK.read_text().split()
+        return {
+            "enabled": bool(config.SELF_PING and config.WEBAPP_URL),
+            "every_s": config.SELF_PING_EVERY,
+            "last_age_s": max(0, int(time.time() - int(stamp))),
+            "last_status": int(code),
+        }
+    except (OSError, ValueError):
+        return {
+            "enabled": bool(config.SELF_PING and config.WEBAPP_URL),
+            "every_s": config.SELF_PING_EVERY,
+            "last_age_s": None,
+            "last_status": None,
+        }
 
 if WEBAPP_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(WEBAPP_DIR)), name="static")

@@ -179,6 +179,64 @@
     </section>
   </div>
 
+  <div class="pane" id="pane-host" hidden>
+    <section class="card">
+      <p class="title">Хостинг</p>
+      <div class="row" id="hostPills"></div>
+      <div class="stat"><span>Режим</span><span id="hMode">—</span></div>
+      <div class="stat"><span>Пульс бота</span><span id="hBeat">—</span></div>
+      <div class="stat"><span>Вебхук Telegram</span><span id="hHook">—</span></div>
+      <div class="stat"><span>Апдейтов в очереди</span><span id="hPending">—</span></div>
+      <div class="stat"><span>Последний апдейт</span><span id="hLast">—</span></div>
+      <div class="stat"><span>Ошибка доставки</span><span id="hHookErr">—</span></div>
+      <div class="stat"><span>Самопинг (антисон)</span><span id="hPing">—</span></div>
+    </section>
+
+    <section class="card">
+      <p class="title">База и копии</p>
+      <div class="stat"><span>Юзеров / артефактов / чатов</span><span id="hDb">—</span></div>
+      <div class="stat"><span>Файл базы</span><span id="hDbFile">—</span></div>
+      <div class="stat"><span>Слепок в канале</span><span id="hBackup">—</span></div>
+      <div class="stat"><span>Копии каждые</span><span id="hEvery">—</span></div>
+    </section>
+
+    <section class="card">
+      <p class="title">Сборка</p>
+      <div class="stat"><span>Деплой</span><span id="hDeploy">—</span></div>
+      <div class="stat"><span>Коммит</span><span id="hCommit">—</span></div>
+      <div class="stat"><span>Когда</span><span id="hDeployed">—</span></div>
+      <div class="btns" style="margin-top:10px">
+        <button class="say" onclick="hostAct('redeploy')">ПЕРЕДЕПЛОЙ</button>
+        <button class="ghost" onclick="hostAct('restart')">РЕСТАРТ БОТА</button>
+      </div>
+      <p class="hint">Передеплой поднимает контейнер заново — помогает, когда бот молчит, а пульт открывается.</p>
+    </section>
+
+    <section class="card">
+      <p class="title">Действия</p>
+      <div class="btns">
+        <button class="ghost" onclick="hostAct('backup')">БЭКАП СЕЙЧАС</button>
+        <button class="ghost" onclick="hostAct('alert')">ТЕСТ УВЕДОМЛЕНИЯ</button>
+        <button class="restart wide" onclick="hostRestore()">ВОССТАНОВИТЬ ИЗ СЛЕПКА</button>
+      </div>
+      <p class="hint">Восстановление затирает текущую базу версией из канала. Делай копию перед ним.</p>
+    </section>
+
+    <section class="card">
+      <p class="title">Слежка</p>
+      <div class="stat"><span>Внутри пульта</span><span id="hWatch">вебхук и копии</span></div>
+      <p class="hint" id="hMonitorHint">Полное падение контейнера пульт увидеть не может: он живёт в нём же. Внешний монитор — единственный, кто напишет, что бот лёг.</p>
+      <div class="btns" style="margin-top:9px">
+        <button class="ghost wide" onclick="copyHealth()">СКОПИРОВАТЬ АДРЕС /health</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <p class="title">Консоль пульта</p>
+      <div class="console" id="hostConsole"><div class="empty">пока пусто</div></div>
+    </section>
+  </div>
+
   <div class="pane" id="pane-fun" hidden>
     <section class="card">
       <p class="title">Куда писать</p>
@@ -221,6 +279,8 @@
 <nav id="tabs" hidden>
   <button data-pane="overview" class="on">
     <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg></span>Обзор</button>
+  <button data-pane="host">
+    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3.5" y="4.5" width="17" height="6" rx="1.8"/><rect x="3.5" y="13.5" width="17" height="6" rx="1.8"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></span>Хост</button>
   <button data-pane="fun">
     <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 20l4.2-1.1 10-10a2.3 2.3 0 0 0-3.2-3.2l-10 10L4 20z"/><path d="M13.5 6.5l4 4"/></svg></span>Приколы</button>
   <button data-pane="log">
@@ -279,10 +339,10 @@ document.querySelectorAll("nav button").forEach((button) => {
   button.onclick = () => {
     document.querySelectorAll("nav button").forEach((other) => other.classList.remove("on"));
     button.classList.add("on");
-    ["overview", "fun", "log"].forEach((name) => {
+    ["overview", "host", "fun", "log"].forEach((name) => {
       $("pane-" + name).hidden = name !== button.dataset.pane;
     });
-    if (button.dataset.pane === "log") tick();
+    if (button.dataset.pane !== "overview") tick();
   };
 });
 
@@ -416,9 +476,7 @@ async function tick(){
     $("errbar").style.width = Math.min(100, errors * 8) + "%";
     $("log").textContent = (logs.lines || []).join("\n") || "пусто";
 
-    const healthy = status.alive && Object.values(status.alive).every(Boolean);
-    if (wasDown && healthy) notify("Helix", "Бот снова на связи");
-    wasDown = !healthy;
+    try { await loadHost(); } catch (error) { /* пульт хоста обновится на следующем тике */ }
   } catch (error) {
     $("dot").className = "dot bad";
     $("sub").textContent = error.message === "неверный ключ" ? "неверный ключ" : "нет связи";
@@ -480,6 +538,104 @@ async function sendSay(){
       logLine("не ушло: " + (result.error || "Telegram не ответил"), true);
     }
   } catch (error) { logLine("не ушло: " + error.message, true); }
+}
+
+
+function hostLog(text, bad){
+  const box = $("hostConsole");
+  if (box.querySelector(".empty")) box.innerHTML = "";
+  const row = document.createElement("div");
+  row.className = bad ? "bad" : "ok";
+  row.textContent = `${new Date().toLocaleTimeString("ru-RU", {hour12: false})}  ${text}`;
+  box.appendChild(row);
+  box.scrollTop = box.scrollHeight;
+}
+
+function pill(label, up, okText, badText){
+  return `<div class="pill ${up ? "up" : "down"}"><b>${label}</b><span class="state">${up ? okText : badText}</span></div>`;
+}
+
+async function loadHost(){
+  const host = await api("/api/control/host");
+  const hook = host.telegram || {};
+  const db = host.db || {};
+  const dep = host.deploy || null;
+  const hookOk = !hook.error && !hook.last_error;
+
+  $("hostPills").innerHTML = [
+    pill("бот", host.bot_alive, "жив", "молчит"),
+    pill("вебхук", hookOk, "ок", "сбой"),
+    pill("база", db.users != null, db.users != null ? db.users + " юзеров" : "—", "нет"),
+    pill("копия", host.backup && host.backup.age != null, "есть", "нет"),
+    pill("деплой", dep ? dep.status === "live" : false, dep ? dep.status : "—", "—"),
+  ].join("");
+
+  $("hMode").textContent = host.mode === "webhook" ? "вебхук" : "поллинг";
+  $("hBeat").textContent = fmtAge(host.heartbeat_age);
+  $("hHook").textContent = hook.url ? hook.url.replace("https://", "") : (hook.error || "не задан");
+  $("hPending").textContent = hook.pending == null ? "—" : hook.pending;
+  $("hLast").textContent = fmtAge(host.last_update_age);
+  $("hHookErr").textContent = hook.last_error ? `${hook.last_error} (${fmtAge(hook.last_error_age)})` : "нет";
+
+  try {
+    const ping = await (await fetch("/api/host/keepalive")).json();
+    $("hPing").textContent = !ping.enabled
+      ? "выключен"
+      : ping.last_age_s == null
+        ? `ждёт первого пинга (каждые ${Math.round(ping.every_s / 60)} мин)`
+        : `${fmtAge(ping.last_age_s)} · HTTP ${ping.last_status}`;
+  } catch (error) { $("hPing").textContent = "нет данных"; }
+
+  $("hDb").textContent = [db.users, db.artifacts, db.chats].map((v) => v == null ? "—" : v).join(" / ");
+  $("hDbFile").textContent = db.size_mb == null ? "нет файла" : `${db.size_mb} МБ · ${db.path}`;
+  $("hBackup").textContent = host.backup && host.backup.age != null ? fmtAge(host.backup.age) : "ещё не было";
+  $("hEvery").textContent = host.backup && host.backup.every_min ? host.backup.every_min + " мин" : "—";
+
+  if (dep) {
+    $("hDeploy").textContent = dep.id ? `${dep.status} · ${String(dep.id).slice(-8)}` : "нет данных";
+    $("hCommit").textContent = dep.commit || "—";
+    $("hDeployed").textContent = dep.finished_at ? new Date(dep.finished_at).toLocaleString("ru-RU") : "—";
+  } else {
+    $("hDeploy").textContent = "RENDER_API_KEY не задан";
+    $("hCommit").textContent = "—";
+    $("hDeployed").textContent = "—";
+  }
+
+  $("dot").className = host.bot_alive ? "dot ok" : "dot bad";
+  $("sub").textContent = host.bot_alive ? "бот на связи" : "бот молчит";
+  if (wasDown && host.bot_alive) notify("Helix", "Бот снова на связи");
+  wasDown = !host.bot_alive;
+  return host;
+}
+
+async function hostAct(action){
+  const names = {restart: "перезапускаю бота", redeploy: "запускаю передеплой", backup: "снимаю копию", alert: "шлю тестовое уведомление"};
+  hostLog(names[action] || action);
+  try {
+    const result = await api("/api/control/host/action?action=" + action, "POST");
+    if (result.ok) hostLog(`${action}: ок${result.how ? " (" + result.how + ")" : ""}`);
+    else hostLog(`${action}: ${result.error || "отказ"}`, true);
+    if (action !== "deploy") setTimeout(tick, 3000);
+  } catch (error) { hostLog(`${action}: ${error.message}`, true); }
+}
+
+async function hostRestore(){
+  const ok = confirm("Восстановить базу из слепка в канале? Текущая база будет затёрта.");
+  if (!ok) return;
+  hostLog("восстанавливаю базу из канала…");
+  try {
+    const result = await api("/api/control/host/action?action=restore&confirm=1", "POST");
+    hostLog(result.ok ? "база восстановлена" : (result.error || "не вышло"), !result.ok);
+    setTimeout(tick, 3000);
+  } catch (error) { hostLog("восстановление: " + error.message, true); }
+}
+
+function copyHealth(){
+  const url = location.origin + "/health";
+  navigator.clipboard?.writeText(url).then(
+    () => hostLog("адрес скопирован: " + url),
+    () => hostLog("адрес: " + url)
+  );
 }
 
 document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });

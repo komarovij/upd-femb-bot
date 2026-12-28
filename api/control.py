@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import re
 import subprocess
@@ -11,15 +12,27 @@ from pathlib import Path
 
 import aiohttp
 import psutil
-from fastapi import APIRouter, Header, HTTPException, Query, status
+from fastapi import APIRouter, Header, HTTPException, Query, Request, status
 
+import backup
+import config
 from config import BOT_TOKEN
+
+HEARTBEAT = Path("/tmp/femboy-bot.heartbeat")
+RENDER_API = "https://api.render.com/v1"
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 LOGS = BASE_DIR / "run" / "logs"
 DISABLED = BASE_DIR / "run" / "DISABLED"
 BOT_OFF = BASE_DIR / "run" / "BOT_OFF"
-BOT_LOG = LOGS / "bot.log"
+API_LOG = LOGS / "api.log"
+
+
+def _log_path() -> Path:
+    """В режиме вебхука бот пишет в лог API-процесса, отдельного bot.log нет."""
+    if config.BOT_MODE == "webhook" or not (LOGS / "bot.log").exists():
+        return API_LOG
+    return LOGS / "bot.log"
 
 router = APIRouter(prefix="/api/control", tags=["control"])
 
@@ -65,11 +78,12 @@ def _pids() -> dict[str, int | None]:
 
 def _last_update() -> float | None:
     """Время последнего обработанного апдейта Telegram."""
-    if not BOT_LOG.exists():
+    path = _log_path()
+    if not path.exists():
         return None
     stamp = None
-    with BOT_LOG.open("rb") as handle:
-        handle.seek(max(0, BOT_LOG.stat().st_size - 200_000))
+    with path.open("rb") as handle:
+        handle.seek(max(0, path.stat().st_size - 200_000))
         for raw in handle.read().decode("utf-8", "ignore").splitlines():
             if "Update id=" not in raw:
                 continue
@@ -85,10 +99,11 @@ def _last_update() -> float | None:
 
 
 def _tail_errors(lines: int = 300) -> int:
-    if not BOT_LOG.exists():
+    path = _log_path()
+    if not path.exists():
         return 0
-    with BOT_LOG.open("rb") as handle:
-        handle.seek(max(0, BOT_LOG.stat().st_size - 120_000))
+    with path.open("rb") as handle:
+        handle.seek(max(0, path.stat().st_size - 120_000))
         chunk = handle.read().decode("utf-8", "ignore").splitlines()[-lines:]
     return sum(1 for line in chunk if "Traceback" in line or "| ERROR" in line)
 
@@ -108,11 +123,23 @@ async def status_view(x_control_token: str | None = Header(default=None)) -> dic
     _check(x_control_token)
     pids = _pids()
     last = _last_update()
+    if config.BOT_MODE == "webhook":
+        # Бот живёт в этом процессе: о его здоровье говорит пульс, а не pgrep.
+        try:
+            beat = int(HEARTBEAT.read_text().strip())
+        except (OSError, ValueError):
+            beat = 0
+        alive = {"api": True, "bot": bool(beat) and time.time() - beat < 90}
+        healthy = alive["bot"]
+    else:
+        alive = {name: pid is not None for name, pid in pids.items()}
+        healthy = all(alive.values())
     return {
         "time": int(time.time()),
+        "mode": config.BOT_MODE,
         "pids": pids,
-        "alive": {name: pid is not None for name, pid in pids.items()},
-        "healthy": all(pid is not None for pid in pids.values()),
+        "alive": alive,
+        "healthy": healthy,
         "paused": BOT_OFF.exists(),
         "last_update": int(last) if last else None,
         "last_update_age": int(time.time() - last) if last else None,
@@ -172,10 +199,11 @@ async def logs_view(
     x_control_token: str | None = Header(default=None),
 ) -> dict:
     _check(x_control_token)
-    if not BOT_LOG.exists():
+    path = _log_path()
+    if not path.exists():
         return {"lines": []}
-    with BOT_LOG.open("rb") as handle:
-        handle.seek(max(0, BOT_LOG.stat().st_size - 200_000))
+    with path.open("rb") as handle:
+        handle.seek(max(0, path.stat().st_size - 200_000))
         chunk = handle.read().decode("utf-8", "ignore").splitlines()
     return {"lines": chunk[-lines:]}
 
@@ -330,3 +358,225 @@ async def say_view(
         "message_id": message.get("message_id"),
         "chat": chat.get("title") or chat.get("username") or str(chat_id),
     }
+
+
+async def _db_stats() -> dict:
+    from database import connect
+
+    stats: dict = {"users": None, "artifacts": None, "chats": None}
+    try:
+        async with connect() as db:
+            for table in ("users", "artifacts", "chats"):
+                async with db.execute(f"SELECT COUNT(*) FROM {table}") as cursor:
+                    row = await cursor.fetchone()
+                    stats[table] = row[0] if row else None
+    except Exception:
+        pass
+    path = Path(config.DATABASE_PATH)
+    stats["path"] = str(path)
+    stats["size_mb"] = round(path.stat().st_size / 1048576, 2) if path.exists() else None
+    return stats
+
+
+async def _telegram_info() -> dict:
+    if not BOT_TOKEN:
+        return {"error": "BOT_TOKEN не задан"}
+    url = f"https://api.telegram.org/bot{BOT_TOKEN}/getWebhookInfo"
+    timeout = aiohttp.ClientTimeout(total=15)
+    try:
+        async with aiohttp.ClientSession(timeout=timeout) as session:
+            async with session.get(url) as response:
+                data = await response.json(content_type=None)
+    except Exception as exc:
+        return {"error": str(exc)[:120]}
+    if not data.get("ok"):
+        return {"error": data.get("description", "Telegram отказал")}
+    info = data.get("result") or {}
+    error_at = info.get("last_error_date")
+    return {
+        "url": info.get("url") or "",
+        "pending": info.get("pending_update_count"),
+        "last_error": info.get("last_error_message") or "",
+        "last_error_age": int(time.time() - error_at) if error_at else None,
+    }
+
+
+async def _render_call(path: str, method: str = "GET", body: dict | None = None) -> dict | None:
+    key = os.getenv("RENDER_API_KEY", "").strip()
+    if not key:
+        return None
+    timeout = aiohttp.ClientTimeout(total=25)
+    headers = {"Authorization": f"Bearer {key}", "Accept": "application/json"}
+    async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
+        async with session.request(
+            method, f"{RENDER_API}{path}", json=body
+        ) as response:
+            raw = await response.text()
+            if response.status >= 400:
+                return {"error": f"Render ответил {response.status}: {raw[:120]}"}
+            return json.loads(raw) if raw.strip() else {}
+
+
+async def _deploy_info() -> dict | None:
+    service_id = os.getenv("RENDER_SERVICE_ID", "").strip()
+    if not service_id or not os.getenv("RENDER_API_KEY", "").strip():
+        return None
+    rows = await _render_call(f"/services/{service_id}/deploys?limit=1")
+    if not rows or isinstance(rows, dict) and rows.get("error"):
+        return rows if isinstance(rows, dict) else None
+    row = rows[0] if isinstance(rows, list) and rows else {}
+    deploy = row.get("deploy", row)
+    commit = deploy.get("commit") or {}
+    return {
+        "id": deploy.get("id"),
+        "status": deploy.get("status"),
+        "commit": (commit.get("id") or "")[:7],
+        "commit_message": (commit.get("message") or "").splitlines()[0][:80],
+        "finished_at": deploy.get("finishedAt") or deploy.get("createdAt"),
+    }
+
+
+@router.get("/host")
+async def host_view(x_control_token: str | None = Header(default=None)) -> dict:
+    """Состояние бота на хостинге: то, что видно только снаружи контейнера."""
+    _check(x_control_token)
+    beat = None
+    try:
+        beat = int(HEARTBEAT.read_text().strip())
+    except (OSError, ValueError):
+        pass
+    beat_age = int(time.time() - beat) if beat else None
+    last = _last_update()
+    return {
+        "time": int(time.time()),
+        "mode": config.BOT_MODE,
+        "bot_alive": beat_age is not None and beat_age < 90,
+        "heartbeat_age": beat_age,
+        "paused": BOT_OFF.exists(),
+        "last_update_age": int(time.time() - last) if last else None,
+        "errors_in_tail": _tail_errors(),
+        "telegram": await _telegram_info(),
+        "db": await _db_stats(),
+        "backup": {
+            "chat_id": config.BACKUP_CHAT_ID,
+            "age": backup.last_upload_age(),
+            "every_min": config.BACKUP_EVERY_MIN,
+        },
+        "deploy": await _deploy_info(),
+    }
+
+
+async def _restart_bot(request: Request) -> dict:
+    if config.BOT_MODE != "webhook":
+        for flag in (DISABLED, BOT_OFF):
+            if flag.exists():
+                flag.unlink()
+        await _run("bash run/ensure.sh")
+        return {"ok": True, "how": "process"}
+
+    bot_module = getattr(request.app.state, "bot_module", None)
+    if bot_module is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="бот живёт не в этом процессе",
+        )
+    await bot_module.bot.delete_webhook()
+    await bot_module.shutdown(request.app.state.bot_tasks)
+    request.app.state.bot_tasks = await bot_module.prepare()
+    await bot_module.start_webhook()
+    return {"ok": True, "how": "webhook"}
+
+
+async def _alert(text: str) -> dict:
+    url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
+    timeout = aiohttp.ClientTimeout(total=20)
+    body = {"chat_id": config.SUPER_ADMIN_ID, "text": text, "parse_mode": "HTML"}
+    try:
+        async with aiohttp.ClientSession(timeout=timeout) as session:
+            async with session.post(url, json=body) as response:
+                data = await response.json(content_type=None)
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)[:120]}
+    return {"ok": bool(data.get("ok")), "error": data.get("description")}
+
+
+@router.post("/host/action")
+async def host_action(
+    request: Request,
+    action: str = Query(...),
+    confirm: int = Query(default=0),
+    x_control_token: str | None = Header(default=None),
+) -> dict:
+    """Действия с ботом на хостинге: рестарт, передеплой, бэкап, восстановление."""
+    _check(x_control_token)
+    action = action.strip().lower()
+
+    if action == "restart":
+        return await _restart_bot(request)
+
+    if action == "redeploy":
+        service_id = os.getenv("RENDER_SERVICE_ID", "").strip()
+        if not service_id:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="нет RENDER_SERVICE_ID на хосте",
+            )
+        answer = await _render_call(
+            f"/services/{service_id}/deploys", "POST", {"clearCache": "do_not_clear"}
+        )
+        if answer is None or answer.get("error"):
+            return {"ok": False, "error": (answer or {}).get("error", "Render недоступен")}
+        deploy = (answer.get("deploy") or answer) if isinstance(answer, dict) else {}
+        return {"ok": True, "deploy_id": deploy.get("id"), "status": deploy.get("status")}
+
+    if action == "backup":
+        if not config.BACKUP_CHAT_ID:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="BACKUP_CHAT_ID не задан",
+            )
+        bot_module = getattr(request.app.state, "bot_module", None)
+        bot = bot_module.bot if bot_module is not None else None
+        if bot is None:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="бот живёт не в этом процессе",
+            )
+        ok = await backup.upload_snapshot(
+            bot, config.BACKUP_CHAT_ID, Path(config.DATABASE_PATH)
+        )
+        return {"ok": ok}
+
+    if action == "restore":
+        if not confirm:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="восстановление затрёт базу: нужен confirm=1",
+            )
+        if not config.BACKUP_CHAT_ID:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="BACKUP_CHAT_ID не задан",
+            )
+        bot_module = getattr(request.app.state, "bot_module", None)
+        bot = bot_module.bot if bot_module is not None else None
+        if bot is None:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="бот живёт не в этом процессе",
+            )
+        restored = await backup.restore_snapshot(
+            bot, config.BACKUP_CHAT_ID, Path(config.DATABASE_PATH)
+        )
+        if not restored:
+            return {"ok": False, "error": "не удалось скачать слепок"}
+        await _restart_bot(request)
+        return {"ok": True, "restored": True}
+
+    if action == "alert":
+        return await _alert("Helix: проверка уведомлений. Пульт на связи, бот под наблюдением.")
+
+    raise HTTPException(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        detail="Неизвестное действие",
+    )

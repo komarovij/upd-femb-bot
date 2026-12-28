@@ -217,6 +217,51 @@ async def inactivity_worker() -> None:
 
 
 HEARTBEAT_PATH = Path("/tmp/femboy-bot.heartbeat")
+LAST_ALERT: dict[str, float] = {}
+
+
+async def notify_owner(bot: Bot, text: str, key: str, cooldown: int = 3600) -> None:
+    """Пишет владельцу не чаще раза в cooldown секунд на каждую тему."""
+    if not config.SUPER_ADMIN_ID:
+        return
+    if now() - LAST_ALERT.get(key, 0.0) < cooldown:
+        return
+    try:
+        await bot.send_message(config.SUPER_ADMIN_ID, text)
+        LAST_ALERT[key] = now()
+    except Exception:
+        logger.warning("не смог отправить уведомление владельцу", exc_info=True)
+
+
+async def host_watch_worker(bot: Bot) -> None:
+    """Ловит поломки, которые видно только снаружи: сломанный вебхук и
+    засохшие резервные копии. Падение всего контейнера ловит внешний монитор."""
+    while True:
+        try:
+            if config.BOT_MODE == "webhook":
+                info = await bot.get_webhook_info()
+                error_at = info.last_error_date
+                if error_at and (now() - error_at.timestamp()) < 900:
+                    await notify_owner(
+                        bot,
+                        "Helix: Телеграм не может доставить апдейты на вебхук.\n"
+                        f"<code>{info.last_error_message or 'без текста ошибки'}</code>\n"
+                        "Открой пульт и нажми «Перезапустить бота».",
+                        key="webhook",
+                    )
+            if config.BACKUP_CHAT_ID:
+                age = backup.last_upload_age()
+                limit = max(1800, config.BACKUP_EVERY_MIN * 60 * 3)
+                if age is not None and age > limit:
+                    await notify_owner(
+                        bot,
+                        "Helix: резервная копия базы не уходит в канал "
+                        f"{age // 60} мин. Проверь BACKUP_CHAT_ID и права бота в чате.",
+                        key="backup",
+                    )
+        except Exception:
+            logger.exception("host_watch_worker")
+        await asyncio.sleep(300)
 
 
 async def heartbeat_worker() -> None:
@@ -247,6 +292,7 @@ async def prepare() -> list[asyncio.Task]:
         asyncio.create_task(warmup_models(), name="ai_warmup"),
         asyncio.create_task(model_health_worker(), name="ai_health"),
         asyncio.create_task(heartbeat_worker(), name="heartbeat"),
+        asyncio.create_task(host_watch_worker(bot), name="host_watch"),
     ]
     if config.BACKUP_CHAT_ID:
         tasks.append(
