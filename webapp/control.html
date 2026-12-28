@@ -565,7 +565,7 @@ async function loadHost(){
   $("hostPills").innerHTML = [
     pill("бот", host.bot_alive, "жив", "молчит"),
     pill("вебхук", hookOk, "ок", "сбой"),
-    pill("база", db.users != null, db.users != null ? db.users + " юзеров" : "—", "нет"),
+    pill("база", db.users != null, db.users != null ? String(db.users) : "—", "нет"),
     pill("копия", host.backup && host.backup.age != null, "есть", "нет"),
     pill("деплой", dep ? dep.status === "live" : false, dep ? dep.status : "—", "—"),
   ].join("");
