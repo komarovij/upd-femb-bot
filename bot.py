@@ -279,7 +279,23 @@ async def prepare() -> list[asyncio.Task]:
     Path(config.DATABASE_PATH).parent.mkdir(parents=True, exist_ok=True)
     # На эфемерном диске база пропадает при деплое: поднимаем её из канала.
     if config.BACKUP_CHAT_ID and not Path(config.DATABASE_PATH).exists():
-        await backup.restore_snapshot(bot, config.BACKUP_CHAT_ID, Path(config.DATABASE_PATH))
+        restored = await backup.restore_snapshot(
+            bot, config.BACKUP_CHAT_ID, Path(config.DATABASE_PATH)
+        )
+        if not restored:
+            logger.error(
+                "База не восстановилась из канала %s: стартую с пустой, "
+                "слепок закреплён в чате",
+                config.BACKUP_CHAT_ID,
+            )
+            await notify_owner(
+                bot,
+                "Helix: база не восстановилась из канала, бот стартовал с пустой. "
+                "Закреплённый слепок на месте — открой пульт и нажми "
+                "«Восстановить из слепка».",
+                key="restore_failed",
+                cooldown=600,
+            )
     await init_db()
     start_scheduler(bot)
     tasks = [

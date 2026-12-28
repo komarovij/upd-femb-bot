@@ -34,6 +34,15 @@ def make_snapshot(source: Path, target: Path = SNAPSHOT_PATH) -> Path:
     return target
 
 
+def user_count(path: Path) -> int | None:
+    try:
+        with sqlite3.connect(path) as conn:
+            row = conn.execute("SELECT COUNT(*) FROM users").fetchone()
+    except sqlite3.Error:
+        return None
+    return row[0] if row else None
+
+
 def is_valid_db(path: Path) -> bool:
     try:
         with sqlite3.connect(path) as conn:
@@ -48,6 +57,13 @@ async def upload_snapshot(bot: Bot, chat_id: int, source: Path, target: Path = S
         snapshot = await asyncio.to_thread(make_snapshot, source, target)
     except (sqlite3.Error, OSError):
         logger.exception("Не смог сделать слепок базы")
+        return False
+
+    # Пустую базу заливать нельзя: она закрепится поверх рабочего слепка,
+    # и следующее восстановление поднимет пустоту вместо данных.
+    count = await asyncio.to_thread(user_count, snapshot)
+    if not count:
+        logger.error("Слепок пустой (юзеров: %s) — не заливаю его в канал", count)
         return False
 
     try:
@@ -69,7 +85,12 @@ async def upload_snapshot(bot: Bot, chat_id: int, source: Path, target: Path = S
         LAST_UPLOAD_PATH.write_text(str(int(time.time())))
     except OSError:
         logger.warning("не смог записать отметку о копии", exc_info=True)
-    logger.info("Резервная копия базы в канале %s (msg %s)", chat_id, message.message_id)
+    logger.info(
+        "Резервная копия базы в канале %s (msg %s, юзеров: %s)",
+        chat_id,
+        message.message_id,
+        count,
+    )
     return True
 
 
