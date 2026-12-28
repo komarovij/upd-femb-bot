@@ -24,6 +24,7 @@ logger = logging.getLogger("femboy_bot.backup")
 SNAPSHOT_PATH = Path("/tmp/fem_bot-snapshot.db")
 # Отметка для пульта: когда последний раз копия реально ушла в канал.
 LAST_UPLOAD_PATH = Path("/tmp/fem_bot-last-backup")
+LAST_COUNT_PATH = Path("/tmp/fem_bot-last-count")
 
 
 def make_snapshot(source: Path, target: Path = SNAPSHOT_PATH) -> Path:
@@ -66,6 +67,20 @@ async def upload_snapshot(bot: Bot, chat_id: int, source: Path, target: Path = S
         logger.error("Слепок пустой (юзеров: %s) — не заливаю его в канал", count)
         return False
 
+    # Резкое усыхание базы — почти всегда авария, а не жизнь: такой слепок
+    # закрепится поверх рабочего и следующее восстановление поднимет обрубок.
+    try:
+        previous = int(LAST_COUNT_PATH.read_text().strip())
+    except (OSError, ValueError):
+        previous = 0
+    if previous >= 20 and count < previous * 0.5:
+        logger.error(
+            "Слепок усох с %s до %s юзеров — не заливаю, оставляю прежний",
+            previous,
+            count,
+        )
+        return False
+
     try:
         message = await bot.send_document(
             chat_id,
@@ -81,10 +96,11 @@ async def upload_snapshot(bot: Bot, chat_id: int, source: Path, target: Path = S
         logger.exception("Не смог залить резервную копию в канал %s", chat_id)
         return False
 
-    try:
-        LAST_UPLOAD_PATH.write_text(str(int(time.time())))
-    except OSError:
-        logger.warning("не смог записать отметку о копии", exc_info=True)
+    for marker, value in ((LAST_COUNT_PATH, count), (LAST_UPLOAD_PATH, int(time.time()))):
+        try:
+            marker.write_text(str(value))
+        except OSError:
+            logger.warning("не смог записать отметку %s", marker.name, exc_info=True)
     logger.info(
         "Резервная копия базы в канале %s (msg %s, юзеров: %s)",
         chat_id,
@@ -92,6 +108,12 @@ async def upload_snapshot(bot: Bot, chat_id: int, source: Path, target: Path = S
         count,
     )
     return True
+
+
+def _drop_wal(path: Path) -> None:
+    """Дорезервный -wal от прошлой базы вернёт старые страницы поверх новой."""
+    for suffix in ("-wal", "-shm"):
+        Path(str(path) + suffix).unlink(missing_ok=True)
 
 
 def last_upload_age() -> int | None:
@@ -130,7 +152,11 @@ async def restore_snapshot(bot: Bot, chat_id: int, destination: Path) -> bool:
         temp.unlink(missing_ok=True)
         return False
 
+    # Остатки WAL прошлой базы SQLite применит поверх новой и вернёт старые
+    # страницы: подменяем файл только вместе с журналами.
+    await asyncio.to_thread(_drop_wal, destination)
     temp.replace(destination)
+    await asyncio.to_thread(_drop_wal, destination)
     logger.info("База восстановлена из канала %s (%s байт)", chat_id, destination.stat().st_size)
     return True
 

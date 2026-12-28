@@ -565,12 +565,17 @@ async def host_action(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail="бот живёт не в этом процессе",
             )
+        # Сначала гасим бота: живое соединение SQLite дописывает WAL, и подмена
+        # файла под ним вернёт старые страницы при следующем старте.
+        await bot_module.bot.delete_webhook()
+        await bot_module.shutdown(request.app.state.bot_tasks)
         restored = await backup.restore_snapshot(
             bot, config.BACKUP_CHAT_ID, Path(config.DATABASE_PATH)
         )
+        request.app.state.bot_tasks = await bot_module.prepare()
+        await bot_module.start_webhook()
         if not restored:
             return {"ok": False, "error": "не удалось скачать слепок"}
-        await _restart_bot(request)
         return {"ok": True, "restored": True}
 
     if action == "alert":
