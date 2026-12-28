@@ -193,6 +193,30 @@ def to_plain(text: str) -> str:
     return _outside_fences(text, _plain_text)
 
 
+CODE_FENCE = re.compile(r"```[a-zA-Z0-9_+.#-]*[ \t]*\n?(.*?)```", re.S)
+
+
+def render_html(text: str) -> str:
+    """Код из ответа уходит в <pre>, остальное — экранированным текстом.
+
+    split_message режет по строкам с учётом заборов, поэтому в каждом куске
+    заборы парные и разметка не рвётся между сообщениями."""
+    parts: list[str] = []
+    position = 0
+    for match in CODE_FENCE.finditer(text):
+        plain = text[position : match.start()].strip()
+        if plain:
+            parts.append(esc(plain))
+        code = match.group(1).strip("\n")
+        if code:
+            parts.append(f"<pre>{esc(code)}</pre>")
+        position = match.end()
+    tail = text[position:].strip()
+    if tail:
+        parts.append(esc(tail))
+    return "\n".join(part for part in parts if part.strip())
+
+
 def _plain_text(text: str) -> str:
     # Модели с обучением на скриншотах иногда начинают ответ подписями кнопок.
     text = re.sub(
@@ -1845,4 +1869,4 @@ async def ai_reply(message: Message) -> None:
 
     for index, chunk in enumerate(split_message(answer)):
         send = message.answer if index else message.reply
-        await _send_with_retry(send, esc(chunk))
+        await _send_with_retry(send, render_html(chunk), parse_mode="HTML")
