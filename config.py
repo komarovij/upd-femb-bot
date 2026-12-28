@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 from __future__ import annotations
 
+import hashlib
+import hmac
 import os
 import time
 from dotenv import load_dotenv
@@ -36,7 +38,22 @@ WEBAPP_URL = os.getenv("WEBAPP_URL", "").strip().rstrip("/")
 # Как бот получает апдейты. webhook нужен на бесплатном PaaS: спящий инстанс
 # будит сам Телеграм своим POST, а не внешний пингер.
 BOT_MODE = os.getenv("BOT_MODE", "polling").strip().lower()
-WEBHOOK_SECRET = _secret(os.getenv("WEBHOOK_SECRET", ""))
+def _webhook_secret() -> str:
+    """Без секрета эндпоинт вебхука принимает чужие апдейты: любой может
+    прислать сообщение от имени владельца и выполнить админские команды.
+    Поэтому по умолчанию секрет выводится из токена бота — его знают только
+    Телеграм и наш процесс, отдельная переменная не нужна."""
+    explicit = _secret(os.getenv("WEBHOOK_SECRET", ""))
+    if explicit:
+        return explicit
+    if not BOT_TOKEN:
+        return ""
+    return hmac.new(
+        BOT_TOKEN.encode("utf-8"), b"helix-webhook", hashlib.sha256
+    ).hexdigest()[:40]
+
+
+WEBHOOK_SECRET = _webhook_secret()
 WEBHOOK_URL = os.getenv("WEBHOOK_URL", "").strip() or (
     f"{WEBAPP_URL}/telegram/webhook" if WEBAPP_URL else ""
 )

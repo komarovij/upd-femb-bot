@@ -551,8 +551,15 @@ function hostLog(text, bad){
   box.scrollTop = box.scrollHeight;
 }
 
+function esc(value){
+  // Статусы деплоя приезжают от Render как текст: в разметку их только экранированными.
+  return String(value == null ? "" : value).replace(/[&<>"']/g, (ch) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[ch]));
+}
+
 function pill(label, up, okText, badText){
-  return `<div class="pill ${up ? "up" : "down"}"><b>${label}</b><span class="state">${up ? okText : badText}</span></div>`;
+  return `<div class="pill ${up ? "up" : "down"}"><b>${esc(label)}</b><span class="state">${esc(up ? okText : badText)}</span></div>`;
 }
 
 async function loadHost(){

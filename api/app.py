@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import hmac
 import logging
 import os
 import re
@@ -192,9 +193,17 @@ async def telegram_webhook(request: Request) -> dict[str, bool]:
     bot_module = app.state.bot_module
     if bot_module is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
-    if config.WEBHOOK_SECRET and request.headers.get(
-        "x-telegram-bot-api-secret-token"
-    ) != config.WEBHOOK_SECRET:
+    # Раньше пустой секрет означал «принимай всех»: поддельный апдейт от имени
+    # владельца проходил в админские команды. Теперь без секрета — отказ.
+    if not config.WEBHOOK_SECRET:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="секрет вебхука не настроен",
+        )
+    if not hmac.compare_digest(
+        request.headers.get("x-telegram-bot-api-secret-token", ""),
+        config.WEBHOOK_SECRET,
+    ):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN)
 
     payload = await request.json()
