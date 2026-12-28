@@ -27,3 +27,4 @@ webapp/*.exe
 control/rust/target/
 android/build/
 webapp/*.apk
+run/*.json
