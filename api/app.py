@@ -60,7 +60,6 @@ async def self_ping_worker(url: str, every: int) -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    await init_db()
     app.state.bot_module = None
     app.state.bot_tasks = []
     app.state.ping_task = None
@@ -72,6 +71,10 @@ async def lifespan(app: FastAPI):
         app.state.bot_tasks = await bot_module.prepare()
         await bot_module.start_webhook()
         app.state.bot_module = bot_module
+    else:
+        # В поллинге бот живёт отдельным процессом, здесь нужна только схема базы.
+        # Восстановление из канала делает уже сам бот.
+        await init_db()
     if config.SELF_PING and config.WEBAPP_URL:
         app.state.ping_task = asyncio.create_task(
             self_ping_worker(f"{config.WEBAPP_URL}/health", config.SELF_PING_EVERY),
