@@ -437,6 +437,16 @@ async def _deploy_info() -> dict | None:
     }
 
 
+# Пульт правит переменные моделей и расписание резервных копий: остальное
+# на стенде трогать нечего.
+ENV_PREFIXES = ("AI_",)
+ENV_KEYS = {"BACKUP_EVERY_MIN"}
+
+
+def _env_allowed(key: str) -> bool:
+    return key.startswith(ENV_PREFIXES) or key in ENV_KEYS
+
+
 @router.get("/env")
 async def env_view(x_control_token: str | None = Header(default=None)) -> dict:
     """Переменные моделей на хосте: что реально стоит в контейнере."""
@@ -454,7 +464,7 @@ async def env_view(x_control_token: str | None = Header(default=None)) -> dict:
     for row in rows or []:
         var = row.get("envVar") or {}
         key = var.get("key") or ""
-        if not key.startswith("AI_"):
+        if not _env_allowed(key):
             continue
         value = var.get("value") or ""
         values[key] = "задан" if "KEY" in key and value else value
@@ -478,12 +488,12 @@ async def env_set(
     changes = {
         str(key).strip(): str(value)
         for key, value in (payload or {}).items()
-        if str(key).strip().startswith("AI_")
+        if _env_allowed(str(key).strip())
     }
     if not changes:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="нечего менять: принимаются только AI_-переменные",
+            detail="нечего менять: принимаются только AI_-переменные и BACKUP_EVERY_MIN",
         )
     for key, value in changes.items():
         # PUT по ключу и создаёт, и обновляет: отдельного POST у Render нет.
