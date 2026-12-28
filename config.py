@@ -62,6 +62,10 @@ AI_MAX_TOKENS_DEEP = int(os.getenv("AI_MAX_TOKENS_DEEP", "1600") or 1600)
 AI_MODEL_FAST = os.getenv("AI_MODEL_FAST", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning").strip()
 AI_MODEL_FALLBACK = os.getenv("AI_MODEL_FALLBACK", "nvidia/nemotron-3.5-lightning-30b-a3b").strip()
 AI_REASONING_BUDGET = int(os.getenv("AI_REASONING_BUDGET", "2048") or 2048)
+# auto — понять по URL: googleapis идёт нативным протоколом, остальное OpenAI-совместимым.
+AI_API_KIND = os.getenv("AI_API_KIND", "auto").strip().lower()
+# off — не думать перед ответом: в чате важна секунда, а не рассуждение.
+AI_THINKING = os.getenv("AI_THINKING", "off").strip().lower()
 # repetition_penalty и chat_template_kwargs понимают не все провайдеры: шлём их
 # всем, кроме Google, иначе каждый запрос начинается с лишнего круга на 400.
 AI_EXTRAS = os.getenv("AI_EXTRAS", "auto").strip().lower()

@@ -27,6 +27,7 @@ logger = logging.getLogger("femboy_bot.ai")
 _dead_models: dict[str, float] = {}
 
 REQUEST_TIMEOUT = 60
+RATE_LIMIT_COOLDOWN = 90
 RETRIES = 2
 MODEL_DEAD_TTL = 3600
 MODEL_HEALTH_INTERVAL = 600
@@ -201,6 +202,10 @@ def _plain_text(text: str) -> str:
         flags=re.M,
     )
     text = re.sub(r"\*\*(.+?)\*\*", r"\1", text)
+    # Формулы в телеграме выглядят мусором: $O(N^2 \log N)$ → O(N^2 log N).
+    text = re.sub(r"\$([^$\n]+)\$", lambda m: m.group(1).replace("\\", ""), text)
+    text = re.sub(r"\\[()\[\]]", "", text)
+    text = re.sub(r"\\([a-zA-Z]+)", r"\1", text)
     text = re.sub(r"`([^`]+)`", r"\1", text)
     text = re.sub(r"^#{1,6}\s*", "", text, flags=re.M)
 
@@ -931,6 +936,134 @@ def _latin_slips(text: str) -> list[str]:
     return [word for word in words if word.lower() not in ALLOWED_LATIN]
 
 
+def _is_google() -> bool:
+    if config.AI_API_KIND == "google":
+        return True
+    if config.AI_API_KIND == "openai":
+        return False
+    return "googleapis" in config.AI_API_URL
+
+
+def _google_payload(messages: list[dict], max_tokens: int, temperature: float) -> dict:
+    """Сообщения OpenAI превращаем в contents/parts нативного Gemini."""
+    system_parts = [m["content"] for m in messages if m.get("role") == "system"]
+    contents: list[dict] = []
+    for message in messages:
+        role = "model" if message.get("role") == "assistant" else "user"
+        if message.get("role") == "system":
+            continue
+        if contents and contents[-1]["role"] == role:
+            contents[-1]["parts"][0]["text"] += "\n\n" + str(message["content"])
+        else:
+            contents.append({"role": role, "parts": [{"text": str(message["content"])}]})
+
+    payload: dict = {
+        "contents": contents,
+        "generationConfig": {
+            "maxOutputTokens": max_tokens,
+            "temperature": temperature,
+            "topP": 0.9,
+        },
+    }
+    if system_parts:
+        payload["systemInstruction"] = {"parts": [{"text": "\n\n".join(system_parts)}]}
+    if config.AI_THINKING == "off":
+        # У старых моделей бюджет размышлений, у новых уровень: возьмём свой на 400.
+        payload["generationConfig"]["thinkingConfig"] = {"thinkingBudget": 0}
+    elif config.AI_THINKING in {"low", "medium", "high"}:
+        payload["generationConfig"]["thinkingConfig"] = {"thinkingLevel": config.AI_THINKING}
+    return payload
+
+
+def _google_text(chunk: dict) -> str:
+    pieces = []
+    for candidate in chunk.get("candidates", []):
+        for part in candidate.get("content", {}).get("parts", []):
+            # Размышления приходят отдельными частями с пометкой thought.
+            if part.get("text") and not part.get("thought"):
+                pieces.append(part["text"])
+    return "".join(pieces)
+
+
+async def _google_stream(
+    messages: list[dict],
+    *,
+    max_tokens: int,
+    temperature: float,
+    model: str,
+    timeout: int,
+) -> str:
+    base = config.AI_API_URL.split("/models/")[0].rstrip("/")
+    url = f"{base}/models/{model}:streamGenerateContent?alt=sse"
+    headers = {
+        "x-goog-api-key": config.AI_API_KEY,
+        "Accept": "text/event-stream",
+        "Content-Type": "application/json",
+    }
+
+    for attempt in range(RETRIES):
+        payload = _google_payload(messages, max_tokens, temperature)
+        try:
+            async with aiohttp.ClientSession(
+                timeout=aiohttp.ClientTimeout(total=timeout)
+            ) as session:
+                for _ in range(3):
+                    async with session.post(url, headers=headers, json=payload) as response:
+                        if response.status == 400 and payload["generationConfig"].get(
+                            "thinkingConfig"
+                        ):
+                            payload["generationConfig"]["thinkingConfig"] = {
+                                "thinkingLevel": "low"
+                            } if "thinkingBudget" in payload["generationConfig"][
+                                "thinkingConfig"
+                            ] else {}
+                            if not payload["generationConfig"]["thinkingConfig"]:
+                                payload["generationConfig"].pop("thinkingConfig")
+                            continue
+                        if response.status == 429:
+                            # Квота на минуту: нет смысла ждать ту же модель,
+                            # пусть цепочка возьмёт следующую.
+                            _dead_models[model] = time.time() + RATE_LIMIT_COOLDOWN
+                            logger.warning("Модель %s упёрлась в квоту, уступаю следующей", model)
+                            return ""
+                        if response.status != 200:
+                            body = await response.text(errors="ignore")
+                            logger.warning("ИИ ответил %s: %s", response.status, body[:200])
+                            if response.status in DEAD_STATUSES:
+                                _dead_models[model] = time.time() + MODEL_DEAD_TTL
+                                return ""
+                            if response.status not in RETRY_STATUSES:
+                                return ""
+                            break
+
+                        pieces: list[str] = []
+                        async for raw in response.content:
+                            line = raw.decode("utf-8", "ignore").strip()
+                            if not line.startswith("data:"):
+                                continue
+                            chunk = line[5:].strip()
+                            try:
+                                data = json.loads(chunk)
+                            except ValueError:
+                                continue
+                            pieces.append(_google_text(data))
+                        text = "".join(pieces).strip()
+                        if text:
+                            return text
+                        logger.warning("Модель %s вернула пустой ответ", model)
+                        break
+        except TimeoutError:
+            logger.warning("Модель %s не ответила за %s с", model, timeout)
+            _dead_models[model] = time.time() + MODEL_DEAD_TTL
+            return ""
+        except Exception:
+            logger.warning("Обрыв связи с моделью (попытка %d)", attempt + 1, exc_info=True)
+
+        await asyncio.sleep(1.5 * (attempt + 1))
+
+    return ""
+
+
 async def _stream_answer(
     messages: list[dict],
     *,
@@ -945,6 +1078,15 @@ async def _stream_answer(
     target = model or config.AI_MODEL
     if not force and _dead_models.get(target, 0.0) > time.time():
         return ""
+
+    if _is_google():
+        return await _google_stream(
+            messages,
+            max_tokens=max_tokens,
+            temperature=temperature,
+            model=target,
+            timeout=timeout or REQUEST_TIMEOUT,
+        )
 
     payload = {
         "model": target,

@@ -228,6 +228,8 @@ async def run_model(base: str, key: str, model: str, reasoning_effort: str = "")
     rows = []
     for case in CASES:
         result = await ask(base, key, model, case, reasoning_effort=reasoning_effort)
+        # Бесплатные тарифы режут по запросам в минуту: пауза дешевле, чем 429.
+        await asyncio.sleep(1.5)
         ok, notes = score(case, result)
         rows.append(
             {
