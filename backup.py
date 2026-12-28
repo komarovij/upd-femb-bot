@@ -25,6 +25,9 @@ SNAPSHOT_PATH = Path("/tmp/fem_bot-snapshot.db")
 # Отметка для пульта: когда последний раз копия реально ушла в канал.
 LAST_UPLOAD_PATH = Path("/tmp/fem_bot-last-backup")
 LAST_COUNT_PATH = Path("/tmp/fem_bot-last-count")
+# Номер прошлой копии: свежую закрепляем, старую удаляем, иначе канал
+# превращается в свалку одинаковых файлов.
+LAST_MESSAGE_PATH = Path("/tmp/fem_bot-last-message")
 
 
 def make_snapshot(source: Path, target: Path = SNAPSHOT_PATH) -> Path:
@@ -82,6 +85,11 @@ async def upload_snapshot(bot: Bot, chat_id: int, source: Path, target: Path = S
         return False
 
     try:
+        previous_message = int(LAST_MESSAGE_PATH.read_text().strip())
+    except (OSError, ValueError):
+        previous_message = 0
+
+    try:
         message = await bot.send_document(
             chat_id,
             FSInputFile(snapshot, filename="fem_bot.db"),
@@ -96,7 +104,17 @@ async def upload_snapshot(bot: Bot, chat_id: int, source: Path, target: Path = S
         logger.exception("Не смог залить резервную копию в канал %s", chat_id)
         return False
 
-    for marker, value in ((LAST_COUNT_PATH, count), (LAST_UPLOAD_PATH, int(time.time()))):
+    if previous_message and previous_message != message.message_id:
+        try:
+            await bot.delete_message(chat_id, previous_message)
+        except Exception:
+            logger.warning("не смог удалить прошлую копию %s", previous_message, exc_info=True)
+
+    for marker, value in (
+        (LAST_COUNT_PATH, count),
+        (LAST_UPLOAD_PATH, int(time.time())),
+        (LAST_MESSAGE_PATH, message.message_id),
+    ):
         try:
             marker.write_text(str(value))
         except OSError:

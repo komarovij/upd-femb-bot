@@ -95,7 +95,7 @@ AI_WEB_ENABLED = os.getenv("AI_WEB_ENABLED", "1").strip().lower() not in {
 # Приватный канал для резервных копий базы: на бесплатном хостинге диск
 # стирается при деплое, и без этого юзеры, кланы и промокоды обнуляются.
 BACKUP_CHAT_ID = int(os.getenv("BACKUP_CHAT_ID", "0") or 0)
-BACKUP_EVERY_MIN = int(os.getenv("BACKUP_EVERY_MIN", "20") or 20)
+BACKUP_EVERY_MIN = int(os.getenv("BACKUP_EVERY_MIN", "60") or 60)
 
 # Куда уходят карточки жалоб: приватный канал модерации, иначе — в личку админам.
 MOD_CHANNEL_ID = int(os.getenv("MOD_CHANNEL_ID", "0") or 0)

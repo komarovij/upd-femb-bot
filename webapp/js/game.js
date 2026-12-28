@@ -119,17 +119,48 @@
   }
 
   async function api(path, options = {}) {
-    const res = await fetch(path, {
-      ...options,
-      headers: {
-        "Content-Type": "application/json",
-        "X-Telegram-Init-Data": initData,
-        ...(options.headers || {}),
-      },
-    });
+    // Без таймаута зависший запрос оставляет экран загрузки навсегда:
+    // в мини-аппе это выглядит как пустая страница.
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20000);
+    let res;
+    try {
+      res = await fetch(path, {
+        ...options,
+        signal: controller.signal,
+        headers: {
+          "Content-Type": "application/json",
+          "X-Telegram-Init-Data": initData,
+          ...(options.headers || {}),
+        },
+      });
+    } catch (err) {
+      if (err.name === "AbortError") {
+        throw new Error("Сервер не ответил за 20 секунд — проверь связь и нажми «Повторить»");
+      }
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.detail || `Ошибка сервера (${res.status})`);
     return data;
+  }
+
+  function withTimeout(promise, ms, message) {
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error(message)), ms);
+      promise.then(
+        (value) => {
+          clearTimeout(timer);
+          resolve(value);
+        },
+        (err) => {
+          clearTimeout(timer);
+          reject(err);
+        },
+      );
+    });
   }
 
   // ------------------------------------------------------------- загрузка
@@ -140,7 +171,11 @@
       return;
     }
     try {
-      await Promise.all([Assets.load(), document.fonts ? document.fonts.ready : Promise.resolve()]);
+      await withTimeout(
+        Promise.all([Assets.load(), document.fonts ? document.fonts.ready : Promise.resolve()]),
+        25000,
+        "Ассеты не догрузились за 25 секунд — проверь связь и нажми «Повторить»",
+      );
       const data = await api(`/api/dungeon/state?dungeon_id=${encodeURIComponent(dungeonId)}`);
       state.server = data;
       state.code = data.dungeon.code in Dungeons.THEMES ? data.dungeon.code : "C";
@@ -150,8 +185,11 @@
       renderPrep();
       show(ui.prep);
     } catch (err) {
+      const expired = /не найдено|не найден/i.test(err.message || "");
       ui.loadingTitle.textContent = "Не удалось войти";
-      ui.loadingDesc.textContent = err.message;
+      ui.loadingDesc.textContent = expired
+        ? "Лобби живёт 30 минут — открой свежую карточку данжа в чате."
+        : err.message;
       ui.retry.classList.remove("hidden");
     }
   }
