@@ -420,6 +420,13 @@ async def init_db() -> None:
                 expires_at REAL NOT NULL
             );
 
+            CREATE TABLE IF NOT EXISTS ai_memory (
+                user_id INTEGER PRIMARY KEY,
+                chat_id INTEGER NOT NULL DEFAULT 0,
+                facts TEXT NOT NULL DEFAULT '',
+                updated_at REAL NOT NULL DEFAULT 0
+            );
+
             CREATE TABLE IF NOT EXISTS dungeon_runs (
                 dungeon_id TEXT PRIMARY KEY,
                 chat_id INTEGER NOT NULL,

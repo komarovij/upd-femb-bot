@@ -7,8 +7,9 @@ import logging
 import re
 import time
 from collections import deque
+from datetime import datetime
 from pathlib import Path
-from typing import Optional
+from typing import Awaitable, Callable, Optional
 
 import aiohttp
 from aiogram import Bot, F, Router
@@ -18,7 +19,7 @@ from aiogram.types import FSInputFile, Message
 import config
 from config import SECRET_MODERATOR_IDS
 from database import connect, now, transaction
-from handlers import ai_media
+from handlers import ai_context, ai_media, ai_memory
 from utils import command_is, esc
 
 router = Router()
@@ -36,7 +37,7 @@ PROBE_TIMEOUT = 20
 DEAD_STATUSES = {403, 404}
 RETRY_STATUSES = {408, 429, 500, 502, 503, 504}
 WEB_TIMEOUT = 8
-HISTORY_SIZE = 8
+HISTORY_SIZE = 12
 MESSAGE_LIMIT = 3800
 CHAT_COOLDOWN = 2.0
 TRIGGER_WORDS = ("helix", "хеликс", "хеликс1", "хеликс 1")
@@ -125,6 +126,15 @@ SENSE_PROMPT = (
     "но без грубости и без разбора «это был сарказм»;\n"
     "- если фраза двусмысленная, опираешься на предыдущие сообщения чата, "
     "а не на буквальный смысл.\n\n"
+    "Чат:\n"
+    "- в истории реплики подписаны именем перед двоеточием: это разные люди, "
+    "не смешивай их и обращайся к тому, кто пишет сейчас;\n"
+    "- если человек вернулся к прошлой теме, подхватывай её по истории, "
+    "а не начинай с нуля.\n\n"
+    "Цифры:\n"
+    "- монеты, уровни, опыт, цены, время и проценты пиши цифрами: 39, 1500, 22 ч;\n"
+    "- не округляй и не заменяй на слова вроде «косарь», «полтора», «десятка»;\n"
+    "- если точной цифры нет в данных, так и скажи, а не подставляй примерную.\n\n"
     "Картинки и стикеры:\n"
     "- ты видишь присланные картинки, стикеры и кадры гифок: если в сообщении есть "
     "изображение, отвечаешь с его учётом, а не как будто его нет;\n"
@@ -833,7 +843,27 @@ def _needs_web(text: str) -> bool:
     return "?" in text and any(word in lowered.split() for word in question_words)
 
 
+_web_cache: dict[str, tuple[float, str]] = {}
+WEB_CACHE_TTL = 600
+WEB_CACHE_SIZE = 40
+
+
 async def web_context(query: str) -> str:
+    """Свежие данные из сети: одинаковые вопросы не гоняем дважды."""
+    key = " ".join((query or "").lower().split())[:120]
+    cached = _web_cache.get(key) if key else None
+    if cached and time.time() - cached[0] < WEB_CACHE_TTL:
+        return cached[1]
+    text = await _web_context(query)
+    if key:
+        if len(_web_cache) >= WEB_CACHE_SIZE:
+            oldest = min(_web_cache, key=lambda item: _web_cache[item][0])
+            _web_cache.pop(oldest, None)
+        _web_cache[key] = (time.time(), text)
+    return text
+
+
+async def _web_context(query: str) -> str:
     if not config.AI_WEB_ENABLED or len(query) < 4:
         return ""
 
@@ -1003,9 +1033,14 @@ def _fix_homoglyphs(text: str) -> str:
     return re.sub(r"[\w\-]+", fix, text)
 
 
-def _latin_slips(text: str) -> list[str]:
+def _latin_slips(text: str, extra: set[str] | None = None) -> list[str]:
     words = re.findall(r"[A-Za-z][A-Za-z\-]{1,}", text)
-    return [word for word in words if word.lower() not in ALLOWED_LATIN]
+    return [
+        word
+        for word in words
+        if word.lower() not in ALLOWED_LATIN
+        and not (extra and any(word.lower() in name for name in extra))
+    ]
 
 
 def _is_google() -> bool:
@@ -1113,6 +1148,7 @@ async def _google_stream(
     temperature: float,
     model: str,
     timeout: int,
+    on_partial: Optional[Callable[[str], Awaitable[None]]] = None,
 ) -> str:
     base = config.AI_API_URL.split("/models/")[0].rstrip("/")
     url = f"{base}/models/{model}:streamGenerateContent?alt=sse"
@@ -1175,6 +1211,11 @@ async def _google_stream(
                             except ValueError:
                                 continue
                             pieces.append(_google_text(data))
+                            if on_partial is not None:
+                                try:
+                                    await on_partial("".join(pieces).strip())
+                                except Exception:
+                                    logger.warning("не вышло показать часть ответа", exc_info=True)
                         text = "".join(pieces).strip()
                         if text:
                             return text
@@ -1202,6 +1243,7 @@ async def _stream_answer(
     strict: bool = True,
     timeout: int = 0,
     force: bool = False,
+    on_partial: Optional[Callable[[str], Awaitable[None]]] = None,
 ) -> str:
     target = model or config.AI_MODEL
     if not force and _dead_models.get(target, 0.0) > time.time():
@@ -1209,7 +1251,8 @@ async def _stream_answer(
 
     if _is_google():
         return await _google_stream(
-            messages,
+            on_partial=on_partial,
+            messages=messages,
             max_tokens=max_tokens,
             temperature=temperature,
             model=target,
@@ -1387,6 +1430,8 @@ async def ask_model(
     user_text: str,
     author: str,
     media: dict | None = None,
+    user_id: int | None = None,
+    on_partial: Optional[Callable[[str], Awaitable[None]]] = None,
 ) -> str:
     history = HISTORY.setdefault(chat_id, deque(maxlen=HISTORY_SIZE))
 
@@ -1401,8 +1446,13 @@ async def ask_model(
         query = own_answers[-1][:200]
 
     # Бриф и свежие данные друг от друга не зависят — гоним их вместе.
+    personal = bool(user_id) and ai_context.is_about_data(user_text or query)
     plan_job = asyncio.ensure_future(_plan(author, user_text))
-    web_job = asyncio.ensure_future(web_context(query)) if _needs_web(query) else None
+    web_job = (
+        asyncio.ensure_future(web_context(query))
+        if _needs_web(query) and not personal
+        else None
+    )
 
     plan = await plan_job
 
@@ -1417,6 +1467,16 @@ async def ask_model(
 
     persona = load_persona()
     system_prompt = NAME_PROMPT + BOT_PROMPT + SENSE_PROMPT
+    system_prompt += f"\n\nСегодня {datetime.now():%d.%m.%Y}."
+    data_block = ""
+    if user_id:
+        system_prompt += ai_memory.block(await ai_memory.facts(user_id))
+        data_block = await ai_context.build(user_text or query, user_id)
+        system_prompt += data_block
+    # Ники в данных бота — латиница по делу, её нельзя вычищать как опечатку.
+    extra_latin = {
+        word.lower() for word in re.findall(r"[A-Za-z][A-Za-z0-9_\-]{1,}", data_block)
+    }
     if persona:
         system_prompt += (
             "\n\nТвоя личность, которая сложилась из общения в этих чатах "
@@ -1469,6 +1529,7 @@ async def ask_model(
             content = f"{content}\n\nПометка к картинке: {media['note']}."
             turn["content"] = content
     messages.append(turn)
+    history.append({"role": "user", "content": content})
     logger.info(
         "Подготовка ответа %.1f с, веб %s%s",
         time.monotonic() - started,
@@ -1482,6 +1543,7 @@ async def ask_model(
         thinking=False,
         max_tokens=limit,
         model=model_used,
+        on_partial=on_partial,
     )
 
     if text and conflict:
@@ -1527,7 +1589,7 @@ async def ask_model(
         )
 
     # В блоках кода латиница — норма, там её не трогаем.
-    slips = _latin_slips(text) if text and "```" not in text else []
+    slips = _latin_slips(text, extra_latin) if text and "```" not in text else []
     if len(slips) == 1:
         # Одно чужое слово дешевле убрать, чем ждать перезапрос.
         text = re.sub(rf"[^\s]*{re.escape(slips[0])}[^\s]*", "", text)
@@ -1550,7 +1612,7 @@ async def ask_model(
             temperature=0.3,
             model=config.AI_MODEL_EXECUTOR,
         )
-        if retry and len(_latin_slips(retry)) < len(slips):
+        if retry and len(_latin_slips(retry, extra_latin)) < len(slips):
             text = retry
 
     if text and _has_foreign(text):
@@ -1566,7 +1628,7 @@ async def ask_model(
         text = _fix_homoglyphs(text)
 
     if text and "```" not in text:
-        leftover = _latin_slips(text)
+        leftover = _latin_slips(text, extra_latin)
         if leftover:
             for word in leftover:
                 text = re.sub(rf"[^\s]*{re.escape(word)}[^\s]*", "", text)
@@ -1579,6 +1641,8 @@ async def ask_model(
 
     if text:
         history.append({"role": "assistant", "content": text})
+        if user_id:
+            _memory_tick(chat_id, user_id)
 
     return text
 
@@ -1883,9 +1947,156 @@ async def _send_with_retry(send, *args, **kwargs):
     return None
 
 
+@router.message(lambda message: command_is(message, "забудь", "forget"))
+async def forget_command(message: Message) -> None:
+    if message.from_user is not None:
+        await ai_memory.forget(message.from_user.id)
+    await message.reply("Стёр, что помнил о тебе. Начнём с чистого листа.")
+
+
+_memory_calls: dict[int, int] = {}
+_last_reaction: dict[int, float] = {}
+REACTION_COOLDOWN = 90
+REACTIONS = (
+    (("ахах", "хаха", "лол", "рофл", "кек", "ору", "ржал", "ржака"), "😂"),
+    (("жиза", "база", "имба", "плюсую", "согласен"), "💯"),
+    (("кринж", "фу", "ужас", "стыд"), "🗿"),
+    (("люблю", "обожаю", "милый", "милая", "няш"), "❤️"),
+    (("спасибо", "спс", "благодар"), "🙏"),
+    (("привет", "прив", "хай", "здравствуй"), "👋"),
+    (("груст", "устал", "тяжело", "плохо мне", "депресс"), "🤗"),
+    (("победил", "выиграл", "топ", "рекорд", "легенда"), "🏆"),
+    (("думаю", "интересно", "почему", "как так"), "🤔"),
+)
+
+
+def _reaction_for(text: str) -> str:
+    lowered = (text or "").lower()
+    for words, emoji in REACTIONS:
+        if any(word in lowered for word in words):
+            return emoji
+    return ""
+
+
+async def _maybe_react(message: Message, text: str) -> None:
+    """На стикер или шутку хватает реакции: это быстрее ответа и не спамит."""
+    sticker = getattr(message, "sticker", None)
+    emoji = getattr(sticker, "emoji", "") or _reaction_for(text)
+    if not emoji:
+        return
+    chat_id = message.chat.id
+    if time.time() - _last_reaction.get(chat_id, 0.0) < REACTION_COOLDOWN:
+        return
+    _last_reaction[chat_id] = time.time()
+    try:
+        from aiogram.types import ReactionTypeEmoji
+
+        await message.react([ReactionTypeEmoji(emoji=emoji)])
+    except Exception:
+        logger.info("реакция не поставилась", exc_info=True)
+
+
+def _memory_tick(chat_id: int, user_id: int) -> None:
+    count = _memory_calls.get(user_id, 0) + 1
+    if count < ai_memory.EXTRACT_EVERY:
+        _memory_calls[user_id] = count
+        return
+    _memory_calls[user_id] = 0
+    asyncio.ensure_future(_update_memory(chat_id, user_id))
+
+
+async def _update_memory(chat_id: int, user_id: int) -> None:
+    """Раз в несколько реплик просим дешёвую модель выписать факты о человеке."""
+    try:
+        turns = list(HISTORY.get(chat_id, ()))[-6:]
+        if not turns:
+            return
+        dialogue = "\n".join(
+            f"{'бот' if turn['role'] == 'assistant' else 'человек'}: "
+            f"{str(turn.get('content'))[:300]}"
+            for turn in turns
+        )
+        known = await ai_memory.facts(user_id)
+        text = await _stream_answer(
+            [
+                {"role": "system", "content": ai_memory.EXTRACT_PROMPT},
+                {
+                    "role": "user",
+                    "content": f"Что уже известно:\n{known or 'ничего'}\n\n"
+                    f"Диалог:\n{dialogue}\n\nОбнови память о человеке.",
+                },
+            ],
+            thinking=False,
+            max_tokens=160,
+            temperature=0.2,
+            model=config.AI_MODEL_FAST or config.AI_MODEL,
+        )
+        if not text or "UNCHANGED" in text.upper():
+            return
+        lines = [
+            line.strip(" -•\t")
+            for line in text.splitlines()
+            if line.strip() and "UNCHANGED" not in line.upper()
+        ]
+        cleaned = "\n".join(f"- {line}" for line in lines if line)[: ai_memory.FACTS_LIMIT]
+        if cleaned:
+            await ai_memory.remember(user_id, chat_id, cleaned)
+    except Exception:
+        logger.warning("память не обновилась", exc_info=True)
+
+
+class _LiveAnswer:
+    """Показывает ответ по мере генерации: первая порция — сообщением, дальше правки."""
+
+    def __init__(self, message: Message) -> None:
+        self.message = message
+        self.sent: Optional[Message] = None
+        self.text = ""
+        self.shown_at = 0.0
+
+    async def update(self, text: str) -> None:
+        if len(text) < 24 or text == self.text:
+            return
+        moment = time.time()
+        if moment - self.shown_at < 1.1:
+            return
+        if text.count("```") % 2:
+            return
+        self.text = text
+        self.shown_at = moment
+        try:
+            if self.sent is None:
+                self.sent = await self.message.reply(render_html(text), parse_mode="HTML")
+            else:
+                await self.sent.edit_text(render_html(text), parse_mode="HTML")
+        except Exception:
+            logger.info("правка ответа не прошла", exc_info=True)
+
+    async def drop(self) -> None:
+        if self.sent is None:
+            return
+        try:
+            await self.sent.delete()
+        except Exception:
+            logger.info("промежуточный ответ не удалился", exc_info=True)
+        self.sent = None
+
+    @property
+    def shown(self) -> bool:
+        return self.sent is not None
+
+
 def has_media(message: Message) -> bool:
-    """Картинка, стикер, гифка или видео — всё, что модель умеет смотреть."""
-    if message.photo or message.sticker or message.animation or message.video:
+    """Картинка, стикер, гифка, видео или голосовое — всё, что модель понимает."""
+    if (
+        message.photo
+        or message.sticker
+        or message.animation
+        or message.video
+        or message.video_note
+        or message.voice
+        or message.audio
+    ):
         return True
     return bool(
         message.document
@@ -1910,9 +2121,14 @@ async def ai_reply(message: Message) -> None:
         return
 
     author_name = message.from_user.first_name or "кто-то"
+    lowered = text.lower()
+
+    if "забудь меня" in lowered or lowered.strip() in {"забудь", "forget me"}:
+        await ai_memory.forget(message.from_user.id)
+        await message.reply("Стёр, что помнил о тебе. Начнём с чистого листа.")
+        return
 
     username = await bot_username(message.bot)
-    lowered = text.lower()
 
     mentioned = bool(username) and f"@{username.lower()}" in lowered
     replied_to_bot = bool(
@@ -1953,7 +2169,19 @@ async def ai_reply(message: Message) -> None:
 
     media = await ai_media.message_media(message) if with_media else None
 
-    task = asyncio.create_task(ask_model(message.chat.id, question, author, media))
+    await _maybe_react(message, question or text)
+    live = _LiveAnswer(message)
+
+    task = asyncio.create_task(
+        ask_model(
+            message.chat.id,
+            question,
+            author,
+            media,
+            user_id=message.from_user.id,
+            on_partial=live.update,
+        )
+    )
     typing = asyncio.create_task(_typing_until(message.bot, message.chat.id, task))
 
     try:
@@ -1968,9 +2196,10 @@ async def ai_reply(message: Message) -> None:
         return
 
     if not answer:
+        await live.drop()
         await _send_with_retry(
             message.reply,
-            "\u26a0\ufe0f Helix \u0437\u0430\u0442\u0443\u043f\u0438\u043b, \u043f\u043e\u043f\u0440\u043e\u0431\u0443\u0439 \u0435\u0449\u0451 \u0440\u0430\u0437.",
+            "⚠️ Helix затупил, попробуй ещё раз.",
         )
         return
 
@@ -1978,13 +2207,25 @@ async def ai_reply(message: Message) -> None:
     answer = strip_questions(to_plain(answer))
 
     if chart:
+        await live.drop()
         await _send_chart(message, chart, answer)
         return
 
     if not answer:
+        await live.drop()
         return
 
-    for index, chunk in enumerate(split_message(answer)):
+    chunks = split_message(answer)
+    if live.shown and len(chunks) == 1:
+        # Ответ уже виден: правим его до финального вида, не плодя сообщений.
+        try:
+            await live.sent.edit_text(render_html(chunks[0]), parse_mode="HTML")
+            return
+        except Exception:
+            logger.info("финальная правка не прошла", exc_info=True)
+
+    await live.drop()
+    for index, chunk in enumerate(chunks):
         send = message.answer if index else message.reply
         await _send_with_retry(send, render_html(chunk), parse_mode="HTML")
 

@@ -108,7 +108,13 @@ def _video_frames(data: bytes) -> list[bytes]:
 
 
 def _thumbnail(message) -> object | None:
-    for holder in (message.animation, message.video, message.sticker, message.document):
+    for holder in (
+        message.animation,
+        message.video,
+        message.video_note,
+        message.sticker,
+        message.document,
+    ):
         if holder is not None and getattr(holder, "thumbnail", None):
             return holder.thumbnail[-1]
     return None
@@ -164,6 +170,18 @@ async def message_media(message) -> dict | None:
             if data:
                 parts.append({"mime": "image/jpeg", "data": data})
                 note = "это видео, на картинке один его кадр"
+    elif message.voice or message.audio:
+        source = message.voice or message.audio
+        data = await _download(bot, source)
+        if data:
+            mime = (getattr(source, "mime_type", None) or "audio/ogg")
+            parts.append({"mime": mime, "data": data})
+            note = "это голосовое сообщение, речь в нём"
+    elif message.video_note:
+        data = await _download(bot, _thumbnail(message))
+        if data:
+            parts.append({"mime": "image/jpeg", "data": data})
+            note = "это видео-кружок, на картинке один его кадр"
     elif message.document and (message.document.mime_type or "").startswith("image/"):
         document = message.document
         data = await _download(bot, document)
