@@ -42,6 +42,8 @@ MESSAGE_LIMIT = 3800
 CHAT_COOLDOWN = 2.0
 # Бриф оркестратора полезен, но ответ важнее: дольше ждать его нет смысла.
 PLAN_WAIT = 4.0
+# Когда модель упирается в дневную квоту, честнее сказать об этом, чем «затупил».
+_last_quota_at = 0.0
 TRIGGER_WORDS = ("helix", "хеликс", "хеликс1", "хеликс 1")
 NAME_PROMPT = (
     "Тебя зовут Helix 1.6 — если спрашивают имя, отвечай именно «Helix 1.6».\n"
@@ -1186,8 +1188,10 @@ async def _google_stream(
                             )
                             continue
                         if response.status == 429:
-                            # Квота на минуту: нет смысла ждать ту же модель,
+                            # Квота: нет смысла ждать ту же модель,
                             # пусть цепочка возьмёт следующую.
+                            global _last_quota_at
+                            _last_quota_at = time.time()
                             _dead_models[model] = time.time() + RATE_LIMIT_COOLDOWN
                             logger.warning("Модель %s упёрлась в квоту, уступаю следующей", model)
                             return ""
@@ -2112,6 +2116,10 @@ class _LiveAnswer:
         return self.sent is not None
 
 
+def quota_recent(window: float = 300.0) -> bool:
+    return time.time() - _last_quota_at < window
+
+
 def has_media(message: Message) -> bool:
     """Картинка, стикер, гифка, видео или голосовое — всё, что модель понимает."""
     if (
@@ -2223,10 +2231,12 @@ async def ai_reply(message: Message) -> None:
 
     if not answer:
         await live.drop()
-        await _send_with_retry(
-            message.reply,
-            "⚠️ Helix затупил, попробуй ещё раз.",
+        note = (
+            "⚠️ У модели кончился лимит запросов, отвечу, когда он обновится."
+            if quota_recent()
+            else "⚠️ Helix затупил, попробуй ещё раз."
         )
+        await _send_with_retry(message.reply, note)
         return
 
     answer, chart = ai_media.take_chart(answer)
