@@ -195,6 +195,7 @@ async def main() -> int:
     await database.init_db()
     only = [name for name in sys.argv[1:] if not name.startswith("-")]
     failures = 0
+    empty_streak = 0
     for index, case in enumerate(CASES, 1):
         if only and not any(word in case["name"] for word in only):
             continue
@@ -207,6 +208,13 @@ async def main() -> int:
             answer = await ai_chat.ask_model(
                 EVAL_CHAT, case["ask"], "Никита", user_id=EVAL_USER
             )
+        empty_streak = empty_streak + 1 if not answer else 0
+        if empty_streak >= 3:
+            print(
+                "\nмодель перестала отвечать совсем — похоже, квота. "
+                "Прогон остановлен, повтори позже."
+            )
+            return 2
         problems = check(case, answer or "")
         mark = "ok  " if not problems else "FAIL"
         print(f"{mark} {index:02d} {case['name']}: {case['ask'][:60]}")

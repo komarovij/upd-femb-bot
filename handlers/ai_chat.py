@@ -40,6 +40,8 @@ WEB_TIMEOUT = 8
 HISTORY_SIZE = 12
 MESSAGE_LIMIT = 3800
 CHAT_COOLDOWN = 2.0
+# Бриф оркестратора полезен, но ответ важнее: дольше ждать его нет смысла.
+PLAN_WAIT = 4.0
 TRIGGER_WORDS = ("helix", "хеликс", "хеликс1", "хеликс 1")
 NAME_PROMPT = (
     "Тебя зовут Helix 1.6 — если спрашивают имя, отвечай именно «Helix 1.6».\n"
@@ -1454,7 +1456,11 @@ async def ask_model(
         else None
     )
 
-    plan = await plan_job
+    try:
+        plan = await asyncio.wait_for(asyncio.shield(plan_job), timeout=PLAN_WAIT)
+    except asyncio.TimeoutError:
+        logger.info("Оркестратор думает дольше %.0f с, отвечаю без брифа", PLAN_WAIT)
+        plan = ""
 
     conflict = bool(
         (plan and re.search(r"срач|агресс|конфликт|оскорб|руга", plan, re.IGNORECASE))
@@ -2052,6 +2058,7 @@ class _LiveAnswer:
         self.message = message
         self.sent: Optional[Message] = None
         self.text = ""
+        self.shown_html = ""
         self.shown_at = 0.0
 
     async def update(self, text: str) -> None:
@@ -2064,13 +2071,32 @@ class _LiveAnswer:
             return
         self.text = text
         self.shown_at = moment
+        html = render_html(text)
         try:
             if self.sent is None:
-                self.sent = await self.message.reply(render_html(text), parse_mode="HTML")
+                self.sent = await self.message.reply(html, parse_mode="HTML")
             else:
-                await self.sent.edit_text(render_html(text), parse_mode="HTML")
+                await self.sent.edit_text(html, parse_mode="HTML")
+            self.shown_html = html
         except Exception:
             logger.info("правка ответа не прошла", exc_info=True)
+
+    async def finish(self, html: str) -> bool:
+        """Доводит показанный ответ до финального вида. False — нужен новый."""
+        if self.sent is None:
+            return False
+        if html == self.shown_html:
+            return True
+        try:
+            await self.sent.edit_text(html, parse_mode="HTML")
+            self.shown_html = html
+            return True
+        except Exception as error:
+            # «message is not modified» — текст уже такой, повтор не нужен.
+            if "not modified" in str(error).lower():
+                return True
+            logger.info("финальная правка не прошла", exc_info=True)
+            return False
 
     async def drop(self) -> None:
         if self.sent is None:
@@ -2216,13 +2242,9 @@ async def ai_reply(message: Message) -> None:
         return
 
     chunks = split_message(answer)
-    if live.shown and len(chunks) == 1:
-        # Ответ уже виден: правим его до финального вида, не плодя сообщений.
-        try:
-            await live.sent.edit_text(render_html(chunks[0]), parse_mode="HTML")
-            return
-        except Exception:
-            logger.info("финальная правка не прошла", exc_info=True)
+    if live.shown and len(chunks) == 1 and await live.finish(render_html(chunks[0])):
+        # Ответ уже виден и совпал с финальным: второе сообщение не нужно.
+        return
 
     await live.drop()
     for index, chunk in enumerate(chunks):
