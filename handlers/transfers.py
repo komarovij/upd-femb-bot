@@ -164,7 +164,11 @@ async def transfer_command(message: Message) -> None:
         return
 
     _last_transfer[sender.id] = moment
-    await update_quest_progress(sender.id, "transfer", amount)
+    try:
+        await update_quest_progress(sender.id, "transfer", amount)
+    except Exception:
+        # Деньги уже переведены: сбой квеста не должен съесть подтверждение.
+        logger.warning("квест перевода не обновился", exc_info=True)
 
     fee_line = (
         "Комиссия: <b>0</b> 🪙 — ВИП, переводишь без потерь ✨"
