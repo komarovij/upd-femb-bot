@@ -6,3 +6,5 @@ uvicorn[standard]==0.57.0
 ddgs
 psutil==7.2.2
 Pillow==11.3.0
+matplotlib==3.10.6
+imageio-ffmpeg==0.8.2

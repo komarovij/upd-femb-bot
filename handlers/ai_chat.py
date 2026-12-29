@@ -11,13 +11,14 @@ from pathlib import Path
 from typing import Optional
 
 import aiohttp
-from aiogram import Bot, Router
+from aiogram import Bot, F, Router
 from aiogram.exceptions import TelegramNetworkError
-from aiogram.types import Message
+from aiogram.types import FSInputFile, Message
 
 import config
 from config import SECRET_MODERATOR_IDS
 from database import connect, now, transaction
+from handlers import ai_media
 from utils import command_is, esc
 
 router = Router()
@@ -111,6 +112,36 @@ BOT_PROMPT = (
     "в хардкоре), добыча падает в инвентарь;\n"
     "- меня в чате включает и выключает «/ai on» и «/ai off».\n"
     "Если точной цифры не помнишь — так и скажи и предложи посмотреть в боте."
+)
+
+SENSE_PROMPT = (
+    "\n\nСарказм и живая речь:\n"
+    "- ты различаешь сарказм, иронию, подколы, гиперболу и мемные обороты "
+    "(«ну да, конечно», «ага, размечтался», «сейчас всё бросил»): понимаешь их "
+    "по контексту, а не буквально;\n"
+    "- понимаешь сленг и сокращения (крч, мб, лол, кек, рофл, кринж, база, имба, жиза) "
+    "и отвечаешь на них как на обычную речь, без пояснений, что это значит;\n"
+    "- на сарказм отвечаешь в тон: коротко подхватываешь иронию, можешь поддеть в ответ, "
+    "но без грубости и без разбора «это был сарказм»;\n"
+    "- если фраза двусмысленная, опираешься на предыдущие сообщения чата, "
+    "а не на буквальный смысл.\n\n"
+    "Картинки и стикеры:\n"
+    "- ты видишь присланные картинки, стикеры и кадры гифок: если в сообщении есть "
+    "изображение, отвечаешь с его учётом, а не как будто его нет;\n"
+    "- про картинку говоришь по делу: что на ней и как это связано с вопросом, "
+    "подробно описываешь только если просят;\n"
+    "- на стикер без текста реагируешь коротко и в тон стикеру, без «вижу стикер».\n\n"
+    "Графики:\n"
+    "- если просят график, диаграмму или визуализацию данных, в конце ответа добавь блок:\n"
+    "```chart\n"
+    '{"kind":"line","title":"Название","labels":["янв","фев"],'
+    '"series":[{"name":"Ряд","values":[1,2]}]}\n'
+    "```\n"
+    "- kind бывает line, bar, pie, scatter или hist; в series до четырёх рядов, "
+    "в scatter values — пары [x, y]; числа бери настоящие, а не выдуманные;\n"
+    "- в тексте рядом коротко скажи, что видно на графике, сам блок не пересказывай;\n"
+    "- если просят именно код для графика, а не картинку, пиши код matplotlib "
+    "в блоке ```python."
 )
 
 PERSONA_PATH = Path(__file__).resolve().parent.parent / "run" / "persona.txt"
@@ -1013,10 +1044,21 @@ def _google_payload(
         role = "model" if message.get("role") == "assistant" else "user"
         if message.get("role") == "system":
             continue
-        if contents and contents[-1]["role"] == role:
+        media = message.get("media") or []
+        if contents and contents[-1]["role"] == role and not media:
             contents[-1]["parts"][0]["text"] += "\n\n" + str(message["content"])
         else:
-            contents.append({"role": role, "parts": [{"text": str(message["content"])}]})
+            parts: list[dict] = [{"text": str(message["content"])}]
+            for part in media:
+                parts.append(
+                    {
+                        "inline_data": {
+                            "mime_type": part["mime"],
+                            "data": part["data"],
+                        }
+                    }
+                )
+            contents.append({"role": role, "parts": parts})
 
     payload: dict = {
         "contents": contents,
@@ -1032,6 +1074,26 @@ def _google_payload(
     if system_parts:
         payload["systemInstruction"] = {"parts": [{"text": "\n\n".join(system_parts)}]}
     return payload
+
+
+def _openai_messages(messages: list[dict]) -> list[dict]:
+    """Медиа для OpenAI-совместимого слоя: data-URL картинкой в content."""
+    result: list[dict] = []
+    for message in messages:
+        media = message.get("media") or []
+        if not media:
+            result.append({"role": message["role"], "content": message["content"]})
+            continue
+        parts: list[dict] = [{"type": "text", "text": str(message["content"])}]
+        for part in media:
+            parts.append(
+                {
+                    "type": "image_url",
+                    "image_url": {"url": f"data:{part['mime']};base64,{part['data']}"},
+                }
+            )
+        result.append({"role": message["role"], "content": parts})
+    return result
 
 
 def _google_text(chunk: dict) -> str:
@@ -1156,7 +1218,7 @@ async def _stream_answer(
 
     payload = {
         "model": target,
-        "messages": messages,
+        "messages": _openai_messages(messages),
         "max_tokens": max_tokens,
         "stream": True,
         "temperature": temperature,
@@ -1320,7 +1382,12 @@ async def _plan(author: str, user_text: str) -> str:
     return _trim(_clean_brief(plan), 300)
 
 
-async def ask_model(chat_id: int, user_text: str, author: str) -> str:
+async def ask_model(
+    chat_id: int,
+    user_text: str,
+    author: str,
+    media: dict | None = None,
+) -> str:
     history = HISTORY.setdefault(chat_id, deque(maxlen=HISTORY_SIZE))
 
     own_answers = [
@@ -1349,7 +1416,7 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
     )
 
     persona = load_persona()
-    system_prompt = NAME_PROMPT + BOT_PROMPT
+    system_prompt = NAME_PROMPT + BOT_PROMPT + SENSE_PROMPT
     if persona:
         system_prompt += (
             "\n\nТвоя личность, которая сложилась из общения в этих чатах "
@@ -1377,6 +1444,8 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
 
     if user_text:
         content = f"{author}: {user_text}"
+    elif media:
+        content = f"{author} прислал {'картинку' if not media.get('note') else media['note']}."
     else:
         content = (
             f"{author} пинганул тебя без вопроса. Ответь на последнее сообщение "
@@ -1393,7 +1462,13 @@ async def ask_model(chat_id: int, user_text: str, author: str) -> str:
             "Ответь по этим свежим данным и не говори, что твои знания ограничены."
         )
 
-    messages.append({"role": "user", "content": content})
+    turn: dict = {"role": "user", "content": content}
+    if media and media.get("parts"):
+        turn["media"] = media["parts"]
+        if media.get("note"):
+            content = f"{content}\n\nПометка к картинке: {media['note']}."
+            turn["content"] = content
+    messages.append(turn)
     logger.info(
         "Подготовка ответа %.1f с, веб %s%s",
         time.monotonic() - started,
@@ -1807,11 +1882,27 @@ async def _send_with_retry(send, *args, **kwargs):
     return None
 
 
-@router.message(lambda message: message.text is not None)
-async def ai_reply(message: Message) -> None:
-    text = (message.text or "").strip()
+def has_media(message: Message) -> bool:
+    """Картинка, стикер, гифка или видео — всё, что модель умеет смотреть."""
+    if message.photo or message.sticker or message.animation or message.video:
+        return True
+    return bool(
+        message.document
+        and (message.document.mime_type or "").startswith(("image/", "video/"))
+    )
 
-    if not text or text.startswith("/"):
+
+@router.message(lambda message: message.text is not None or has_media(message))
+async def ai_reply(message: Message) -> None:
+    text = (message.text or message.caption or "").strip()
+    with_media = has_media(message)
+    if not text and (message.entities or message.caption_entities):
+        # Премиум-эмодзи в тексте не видны, модели нужна хотя бы пометка.
+        text = "(кастомные эмодзи)"
+
+    if not text and not with_media:
+        return
+    if text.startswith("/") and not with_media:
         return
 
     if message.from_user is None or message.from_user.is_bot:
@@ -1859,7 +1950,9 @@ async def ai_reply(message: Message) -> None:
         question = ""
     author = author_name
 
-    task = asyncio.create_task(ask_model(message.chat.id, question, author))
+    media = await ai_media.message_media(message) if with_media else None
+
+    task = asyncio.create_task(ask_model(message.chat.id, question, author, media))
     typing = asyncio.create_task(_typing_until(message.bot, message.chat.id, task))
 
     try:
@@ -1880,10 +1973,43 @@ async def ai_reply(message: Message) -> None:
         )
         return
 
+    answer, chart = ai_media.take_chart(answer)
     answer = strip_questions(to_plain(answer))
+
+    if chart:
+        await _send_chart(message, chart, answer)
+        return
+
     if not answer:
         return
 
     for index, chunk in enumerate(split_message(answer)):
         send = message.answer if index else message.reply
         await _send_with_retry(send, render_html(chunk), parse_mode="HTML")
+
+
+async def _send_chart(message: Message, spec: dict, caption: str) -> None:
+    """График уходит картинкой, текст ответа — подписью или следующим сообщением."""
+    try:
+        path = await asyncio.to_thread(ai_media.render_chart, spec)
+    except Exception:
+        logger.warning("график не нарисовался", exc_info=True)
+        if caption:
+            for index, chunk in enumerate(split_message(caption)):
+                send = message.answer if index else message.reply
+                await _send_with_retry(send, render_html(chunk), parse_mode="HTML")
+        return
+
+    try:
+        short = len(caption) <= 900
+        await message.reply_photo(
+            FSInputFile(path),
+            caption=caption if short else None,
+        )
+        if not short:
+            for chunk in split_message(caption):
+                await _send_with_retry(message.answer, render_html(chunk), parse_mode="HTML")
+    except Exception:
+        logger.warning("график не отправился", exc_info=True)
+    finally:
+        path.unlink(missing_ok=True)
