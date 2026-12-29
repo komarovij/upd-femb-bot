@@ -19,7 +19,7 @@ from aiogram.types import FSInputFile, Message
 import config
 from config import SECRET_MODERATOR_IDS
 from database import connect, now, transaction
-from handlers import ai_context, ai_media, ai_memory
+from handlers import ai_context, ai_dialog, ai_media, ai_memory
 from utils import command_is, esc
 
 router = Router()
@@ -135,6 +135,11 @@ SENSE_PROMPT = (
     "не смешивай их и обращайся к тому, кто пишет сейчас;\n"
     "- если человек вернулся к прошлой теме, подхватывай её по истории, "
     "а не начинай с нуля.\n\n"
+    "Источники:\n"
+    "- если в данных есть «Свежие данные из интернета» и ты на них опираешься, "
+    "добавь в конец одну-две ссылки из этих данных простым текстом;\n"
+    "- ссылки бери только оттуда, не придумывай адреса;\n"
+    "- если ссылок в данных нет, просто не ссылайся.\n\n"
     "Цифры:\n"
     "- монеты, уровни, опыт, цены, время и проценты пиши цифрами: 39, 1500, 22 ч;\n"
     "- не округляй и не заменяй на слова вроде «косарь», «полтора», «десятка»;\n"
@@ -549,10 +554,16 @@ def _ddg_search_sync(query: str, limit: int) -> list[str]:
     for row in rows:
         title = _strip_tags(str(row.get("title") or "")).strip()
         body = _strip_tags(str(row.get("body") or "")).strip()
+        href = str(row.get("href") or "").strip()
         if title and body:
-            found.append(f"{title}: {_trim(body, 200)}")
+            line = f"{title}: {_trim(body, 200)}"
         elif title:
-            found.append(title)
+            line = title
+        else:
+            continue
+        if href:
+            line += f" — {href}"
+        found.append(line)
 
     return found
 
@@ -574,7 +585,7 @@ async def _top_page(query: str) -> str:
         return ""
 
     text = await _page_text(url)
-    return f"{text}" if text else ""
+    return f"{url}\n{text}" if text else ""
 
 
 def _ddg_news_sync(query: str, limit: int) -> list[str]:
@@ -1037,8 +1048,11 @@ def _fix_homoglyphs(text: str) -> str:
     return re.sub(r"[\w\-]+", fix, text)
 
 
+URL_RE = re.compile(r"https?://\S+|www\.\S+")
+
+
 def _latin_slips(text: str, extra: set[str] | None = None) -> list[str]:
-    words = re.findall(r"[A-Za-z][A-Za-z\-]{1,}", text)
+    words = re.findall(r"[A-Za-z][A-Za-z\-]{1,}", URL_RE.sub(" ", text))
     return [
         word
         for word in words
@@ -1440,6 +1454,11 @@ async def ask_model(
     on_partial: Optional[Callable[[str], Awaitable[None]]] = None,
 ) -> str:
     history = HISTORY.setdefault(chat_id, deque(maxlen=HISTORY_SIZE))
+    if not history and chat_id not in _history_loaded:
+        # После перезапуска поднимаем хвост прошлого разговора из базы.
+        _history_loaded.add(chat_id)
+        for turn in await ai_dialog.recent(chat_id):
+            history.append(turn)
 
     own_answers = [
         turn["content"] for turn in history if turn.get("role") == "assistant"
@@ -1521,6 +1540,9 @@ async def ask_model(
             f"{author} пинганул тебя без вопроса. Ответь на последнее сообщение "
             "чата по существу, коротко."
         )
+    # В историю и в базу идёт чистая реплика, без брифа и свежих новостей:
+    # они нужны только для текущего ответа и через день уже мусор.
+    spoken = content
     if plan:
         content = (
             f"{content}\n\nБриф от оркестратора (используй как опору для ответа, "
@@ -1539,7 +1561,8 @@ async def ask_model(
             content = f"{content}\n\nПометка к картинке: {media['note']}."
             turn["content"] = content
     messages.append(turn)
-    history.append({"role": "user", "content": content})
+    history.append({"role": "user", "content": spoken})
+    await ai_dialog.remember(chat_id, user_id or 0, "user", spoken)
     logger.info(
         "Подготовка ответа %.1f с, веб %s%s",
         time.monotonic() - started,
@@ -1651,6 +1674,7 @@ async def ask_model(
 
     if text:
         history.append({"role": "assistant", "content": text})
+        await ai_dialog.remember(chat_id, user_id or 0, "assistant", text)
         if user_id:
             _memory_tick(chat_id, user_id)
 
@@ -1961,9 +1985,13 @@ async def _send_with_retry(send, *args, **kwargs):
 async def forget_command(message: Message) -> None:
     if message.from_user is not None:
         await ai_memory.forget(message.from_user.id)
+        await ai_dialog.forget(message.from_user.id)
+        HISTORY.pop(message.chat.id, None)
+        _history_loaded.discard(message.chat.id)
     await message.reply("Стёр, что помнил о тебе. Начнём с чистого листа.")
 
 
+_history_loaded: set[int] = set()
 _memory_calls: dict[int, int] = {}
 _last_reaction: dict[int, float] = {}
 REACTION_COOLDOWN = 90
@@ -2159,6 +2187,9 @@ async def ai_reply(message: Message) -> None:
 
     if "забудь меня" in lowered or lowered.strip() in {"забудь", "forget me"}:
         await ai_memory.forget(message.from_user.id)
+        await ai_dialog.forget(message.from_user.id)
+        HISTORY.pop(message.chat.id, None)
+        _history_loaded.discard(message.chat.id)
         await message.reply("Стёр, что помнил о тебе. Начнём с чистого листа.")
         return
 

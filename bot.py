@@ -43,6 +43,7 @@ from handlers.secret_moderation import (
     router as secret_moderation_router,
 )
 from handlers.trading import router as trading_router
+from handlers.transfers import router as transfers_router
 from utils import esc, remember_activity
 
 logging.basicConfig(
@@ -112,6 +113,7 @@ dp.include_router(quests_router)
 dp.include_router(clans_router)
 dp.include_router(clan_shop_router)
 dp.include_router(trading_router)
+dp.include_router(transfers_router)
 dp.include_router(casino_router)
 dp.include_router(chests_router)
 dp.include_router(admin_router)

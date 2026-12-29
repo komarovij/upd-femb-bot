@@ -1,7 +1,7 @@
 {
   "mode": "orient",
   "tag": "portrait",
-  "startedAt": "2026-12-26T16:24:23.447Z",
+  "startedAt": "2026-12-29T19:18:17.925Z",
   "viewport": "390×844",
   "errors": [],
   "notes": [
@@ -58,12 +58,12 @@
   },
   "perf": {
     "frames": 120,
-    "avgMs": 0.113,
+    "avgMs": 0.151,
     "p95Ms": 0.4,
-    "maxMs": 3.9
+    "maxMs": 7.2
   },
   "ok": true,
   "failures": [],
-  "finishedAt": "2026-12-26T16:24:24.342Z",
-  "durationMs": 895
+  "finishedAt": "2026-12-29T19:18:18.841Z",
+  "durationMs": 916
 }

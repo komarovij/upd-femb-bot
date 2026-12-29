@@ -420,6 +420,15 @@ async def init_db() -> None:
                 expires_at REAL NOT NULL
             );
 
+            CREATE TABLE IF NOT EXISTS ai_dialog (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                chat_id INTEGER NOT NULL,
+                user_id INTEGER NOT NULL DEFAULT 0,
+                role TEXT NOT NULL,
+                content TEXT NOT NULL,
+                created_at REAL NOT NULL DEFAULT 0
+            );
+
             CREATE TABLE IF NOT EXISTS ai_memory (
                 user_id INTEGER PRIMARY KEY,
                 chat_id INTEGER NOT NULL DEFAULT 0,
@@ -542,6 +551,7 @@ async def init_db() -> None:
             CREATE INDEX IF NOT EXISTS idx_artifacts_user ON artifacts(user_id);
             CREATE INDEX IF NOT EXISTS idx_clan_members_clan ON clan_members(clan_id);
             CREATE INDEX IF NOT EXISTS idx_quests_user_date ON clan_quests(user_id, quest_date);
+            CREATE INDEX IF NOT EXISTS idx_ai_dialog_chat ON ai_dialog(chat_id, id);
             CREATE INDEX IF NOT EXISTS idx_logs_timestamp ON logs(timestamp);
             CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
             CREATE INDEX IF NOT EXISTS idx_dungeon_chat_status
