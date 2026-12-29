@@ -39,7 +39,7 @@ def capabilities() -> str:
         video = "ffmpeg ок"
     except Exception:
         video = "ffmpeg нет"
-    return f"{charts}, {video}"
+    return f"{charts}, {video}, голосовые и кружки"
 
 
 async def _download(bot, file) -> bytes:
@@ -178,10 +178,19 @@ async def message_media(message) -> dict | None:
             parts.append({"mime": mime, "data": data})
             note = "это голосовое сообщение, речь в нём"
     elif message.video_note:
-        data = await _download(bot, _thumbnail(message))
+        # Кружок — это mp4 со звуком: целиком полезнее, чем один кадр.
+        circle = message.video_note
+        data = None
+        if (circle.file_size or 0) <= 12 * 1024 * 1024:
+            data = await _download(bot, circle)
         if data:
-            parts.append({"mime": "image/jpeg", "data": data})
-            note = "это видео-кружок, на картинке один его кадр"
+            parts.append({"mime": "video/mp4", "data": data})
+            note = "это видео-кружок, в нём есть звук"
+        else:
+            data = await _download(bot, _thumbnail(message))
+            if data:
+                parts.append({"mime": "image/jpeg", "data": data})
+                note = "это видео-кружок, на картинке один его кадр"
     elif message.document and (message.document.mime_type or "").startswith("image/"):
         document = message.document
         data = await _download(bot, document)
