@@ -1733,6 +1733,7 @@ def toggle_report(enabled: bool, titles: list[str], skipped: int) -> str:
 
 async def warmup_models() -> None:
     """Проверяет модели в фоне: первый живой запрос не должен ждать молчащую."""
+    logger.info("Картинки и графики: %s", ai_media.capabilities())
     if not config.AI_API_KEY:
         return
 

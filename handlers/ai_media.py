@@ -24,6 +24,24 @@ CHART_LOCK = threading.Lock()
 CHART_BLOCK = re.compile(r"```chart[ \t]*\n?(\{.*\})\s*```", re.DOTALL)
 
 
+def capabilities() -> str:
+    """Что доступно для картинок и графиков: пишем в лог при старте."""
+    try:
+        import matplotlib
+
+        charts = f"matplotlib {matplotlib.__version__}"
+    except Exception:
+        charts = "matplotlib нет"
+    try:
+        import imageio_ffmpeg
+
+        imageio_ffmpeg.get_ffmpeg_exe()
+        video = "ffmpeg ок"
+    except Exception:
+        video = "ffmpeg нет"
+    return f"{charts}, {video}"
+
+
 async def _download(bot, file) -> bytes:
     if file is None or (file.file_size or 0) > MAX_MEDIA_BYTES:
         return b""
