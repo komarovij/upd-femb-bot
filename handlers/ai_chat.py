@@ -30,6 +30,8 @@ _dead_models: dict[str, float] = {}
 
 REQUEST_TIMEOUT = 60
 RATE_LIMIT_COOLDOWN = 90
+# 402 значит «на счету провайдера пусто»: пробуем снова раз в 10 минут.
+NO_CREDITS_COOLDOWN = 600
 RETRIES = 2
 MODEL_DEAD_TTL = 3600
 MODEL_HEALTH_INTERVAL = 600
@@ -1268,6 +1270,7 @@ async def _stream_answer(
     timeout: int = 0,
     force: bool = False,
     on_partial: Optional[Callable[[str], Awaitable[None]]] = None,
+    allow_backup: bool = False,
 ) -> str:
     text = await _stream_once(
         messages,
@@ -1280,7 +1283,7 @@ async def _stream_answer(
         force=force,
         on_partial=on_partial,
     )
-    if text or not _backup_ready():
+    if text or not allow_backup or not _backup_ready():
         return text
 
     logger.warning("Основной провайдер молчит, пробую резерв %s", config.AI_BACKUP_MODEL)
@@ -1399,6 +1402,16 @@ async def _stream_once(
                                 api_url=api_url,
                                 kind=kind,
                             )
+                        if response.status == 402:
+                            # Платной модели нечем платить: не дёргаем её каждым
+                            # сообщением, но и не хороним на час — деньги могут появиться.
+                            _dead_models[target] = time.time() + NO_CREDITS_COOLDOWN
+                            logger.warning(
+                                "У модели %s нет денег на счету, %s с не трогаю",
+                                target,
+                                NO_CREDITS_COOLDOWN,
+                            )
+                            return ""
                         if response.status in DEAD_STATUSES:
                             # Модель не выдана аккаунту — не тратим на неё время.
                             _dead_models[target] = time.time() + MODEL_DEAD_TTL
@@ -1676,6 +1689,7 @@ async def ask_model(
             max_tokens=limit,
             temperature=0.85,
             model=model_used,
+            allow_backup=True,
         )
 
     if text:

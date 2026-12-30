@@ -298,15 +298,16 @@ SQLite применит журнал старой базы поверх ново
 
 ## Провайдеры ИИ и дневной лимит
 
-Основной провайдер — OpenRouter (`AI_API_URL`, `AI_API_KIND=openai`), модель
-`z-ai/glm-latest:free`. Ключ без кредитов умеет только `:free`-варианты; чтобы
-перейти на платную `z-ai/glm-latest`, достаточно пополнить счёт и убрать `:free`
-в `AI_MODEL`, `AI_MODEL_EXECUTOR`, `AI_MODEL_FAST`. `AI_EXTRAS=off`, потому что
-OpenRouter не любит `repetition_penalty` и `chat_template_kwargs`.
+Основной провайдер — OpenRouter (`AI_API_URL`, `AI_API_KIND=openai`), модели
+`z-ai/glm-5.3-flash` (оркестратор и исполнитель) и `z-ai/glm-5.3:free` в резерве.
+Flash стоит копейки, но не ноль: без кредитов OpenRouter отвечает 402, и модель
+уходит в карантин на 10 минут (`NO_CREDITS_COOLDOWN`), а ответ даёт бесплатная
+`glm-5.3:free`. Пополнишь счёт — Flash включится сам, без правок. `AI_EXTRAS=off`,
+потому что OpenRouter не любит `repetition_penalty` и `chat_template_kwargs`.
 
-Резервный провайдер — `AI_BACKUP_*` (сейчас Gemini): `_stream_answer` сначала
-пробует основной, а если тот молчит — сам повторяет запрос к резерву своим ключом
-и адресом. Так смена основного ключа не оставляет бота без ответов.
+Резервный провайдер — `AI_BACKUP_*` (сейчас Gemini): включается только когда вся
+цепочка моделей промолчала (`allow_backup=True` в последней попытке `ask_model`),
+иначе он перебивал бы бесплатную модель из цепочки. У резерва свой ключ и адрес.
 
 Лимит запросов к ИИ (`handlers/ai_limits.py`, таблица `ai_usage`): 20 в день
 обычному, 100 с ВИПом (`AI_LIMIT_FREE`, `AI_LIMIT_VIP`). Списание атомарное —
