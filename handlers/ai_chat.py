@@ -19,7 +19,7 @@ from aiogram.types import FSInputFile, Message
 import config
 from config import SECRET_MODERATOR_IDS
 from database import connect, now, transaction
-from handlers import ai_context, ai_dialog, ai_media, ai_memory
+from handlers import ai_context, ai_dialog, ai_limits, ai_media, ai_memory
 from utils import command_is, esc
 
 router = Router()
@@ -1061,12 +1061,14 @@ def _latin_slips(text: str, extra: set[str] | None = None) -> list[str]:
     ]
 
 
-def _is_google() -> bool:
-    if config.AI_API_KIND == "google":
+def _is_google(kind: str = "", url: str = "") -> bool:
+    kind = kind or config.AI_API_KIND
+    url = url or config.AI_API_URL
+    if kind == "google":
         return True
-    if config.AI_API_KIND == "openai":
+    if kind == "openai":
         return False
-    return "googleapis" in config.AI_API_URL
+    return "googleapis" in url
 
 
 # Какая запись «не думай» работает у модели: у старых бюджет, у новых уровень.
@@ -1167,11 +1169,13 @@ async def _google_stream(
     model: str,
     timeout: int,
     on_partial: Optional[Callable[[str], Awaitable[None]]] = None,
+    api_key: str = "",
+    api_url: str = "",
 ) -> str:
-    base = config.AI_API_URL.split("/models/")[0].rstrip("/")
+    base = (api_url or config.AI_API_URL).split("/models/")[0].rstrip("/")
     url = f"{base}/models/{model}:streamGenerateContent?alt=sse"
     headers = {
-        "x-goog-api-key": config.AI_API_KEY,
+        "x-goog-api-key": api_key or config.AI_API_KEY,
         "Accept": "text/event-stream",
         "Content-Type": "application/json",
     }
@@ -1265,11 +1269,63 @@ async def _stream_answer(
     force: bool = False,
     on_partial: Optional[Callable[[str], Awaitable[None]]] = None,
 ) -> str:
+    text = await _stream_once(
+        messages,
+        thinking=thinking,
+        max_tokens=max_tokens,
+        temperature=temperature,
+        model=model,
+        strict=strict,
+        timeout=timeout,
+        force=force,
+        on_partial=on_partial,
+    )
+    if text or not _backup_ready():
+        return text
+
+    logger.warning("Основной провайдер молчит, пробую резерв %s", config.AI_BACKUP_MODEL)
+    return await _stream_once(
+        messages,
+        thinking=thinking,
+        max_tokens=max_tokens,
+        temperature=temperature,
+        model=config.AI_BACKUP_MODEL,
+        strict=strict,
+        timeout=timeout,
+        force=True,
+        on_partial=on_partial,
+        api_key=config.AI_BACKUP_API_KEY,
+        api_url=config.AI_BACKUP_API_URL,
+        kind=config.AI_BACKUP_API_KIND,
+    )
+
+
+def _backup_ready() -> bool:
+    return bool(
+        config.AI_BACKUP_API_KEY and config.AI_BACKUP_API_URL and config.AI_BACKUP_MODEL
+    )
+
+
+async def _stream_once(
+    messages: list[dict],
+    *,
+    thinking: bool = False,
+    max_tokens: int,
+    temperature: float = 0.55,
+    model: str = "",
+    strict: bool = True,
+    timeout: int = 0,
+    force: bool = False,
+    on_partial: Optional[Callable[[str], Awaitable[None]]] = None,
+    api_key: str = "",
+    api_url: str = "",
+    kind: str = "",
+) -> str:
     target = model or config.AI_MODEL
     if not force and _dead_models.get(target, 0.0) > time.time():
         return ""
 
-    if _is_google():
+    if _is_google(kind, api_url):
         return await _google_stream(
             on_partial=on_partial,
             messages=messages,
@@ -1277,6 +1333,8 @@ async def _stream_answer(
             temperature=temperature,
             model=target,
             timeout=timeout or REQUEST_TIMEOUT,
+            api_key=api_key,
+            api_url=api_url,
         )
 
     payload = {
@@ -1290,14 +1348,16 @@ async def _stream_answer(
     if strict:
         # Размышления съедают весь бюджет токенов и ответ приходит пустым.
         if config.AI_EXTRAS in {"on", "1", "true"} or (
-            config.AI_EXTRAS == "auto" and "googleapis" not in config.AI_API_URL
+            config.AI_EXTRAS == "auto"
+            and "googleapis" not in (api_url or config.AI_API_URL)
+            and "openrouter.ai" not in (api_url or config.AI_API_URL)
         ):
             payload["repetition_penalty"] = 1.15
             payload["chat_template_kwargs"] = {"enable_thinking": False}
         if config.AI_REASONING_EFFORT:
             payload["reasoning_effort"] = config.AI_REASONING_EFFORT
     headers = {
-        "Authorization": f"Bearer {config.AI_API_KEY}",
+        "Authorization": f"Bearer {api_key or config.AI_API_KEY}",
         "Accept": "text/event-stream",
         "Content-Type": "application/json",
     }
@@ -1310,7 +1370,7 @@ async def _stream_answer(
         try:
             async with aiohttp.ClientSession(timeout=timeout) as session:
                 async with session.post(
-                    config.AI_API_URL, headers=headers, json=payload
+                    api_url or config.AI_API_URL, headers=headers, json=payload
                 ) as response:
                     if response.status != 200:
                         body = await response.text(errors="ignore")
@@ -1325,7 +1385,7 @@ async def _stream_answer(
                                 "Модель %s не приняла лишние поля запроса, повторяю без них",
                                 payload["model"],
                             )
-                            return await _stream_answer(
+                            return await _stream_once(
                                 messages,
                                 thinking=thinking,
                                 max_tokens=max_tokens,
@@ -1334,6 +1394,10 @@ async def _stream_answer(
                                 strict=False,
                                 timeout=timeout,
                                 force=force,
+                                on_partial=on_partial,
+                                api_key=api_key,
+                                api_url=api_url,
+                                kind=kind,
                             )
                         if response.status in DEAD_STATUSES:
                             # Модель не выдана аккаунту — не тратим на неё время.
@@ -1991,6 +2055,26 @@ async def forget_command(message: Message) -> None:
     await message.reply("Стёр, что помнил о тебе. Начнём с чистого листа.")
 
 
+@router.message(lambda message: command_is(message, "лимит", "лимиты", "limit", "limits"))
+async def limit_command(message: Message) -> None:
+    if message.from_user is None:
+        return
+
+    limit, vip = await ai_limits.limit_for(message.from_user.id)
+    used = await ai_limits.used_today(message.from_user.id)
+    left = max(0, limit - used)
+    if vip:
+        note = "У тебя ВИП, поэтому лимит <b>100</b> в день ✨"
+    else:
+        note = "Обычный лимит — <b>20</b> в день. С ВИПом будет <b>100</b>: /vip"
+
+    await message.reply(
+        "🧠 <b>Запросы к ИИ</b>\n\n"
+        f"Осталось сегодня: <b>{left}</b> из <b>{limit}</b>\n"
+        f"{note}"
+    )
+
+
 _history_loaded: set[int] = set()
 _memory_calls: dict[int, int] = {}
 _last_reaction: dict[int, float] = {}
@@ -2225,6 +2309,16 @@ async def ai_reply(message: Message) -> None:
     current = time.time()
     if current - _last_answer_at.get(message.chat.id, 0.0) < CHAT_COOLDOWN:
         return
+
+    allowed, used, limit = await ai_limits.take(message.from_user.id)
+    if not allowed:
+        await _send_with_retry(
+            message.reply,
+            "🚫 <b>Лимит на сегодня</b>\n\n"
+            f"Ты израсходовал все <b>{limit}</b> запросов к ИИ.\n"
+            "Обычным хватает 20 в день, с ВИПом — 100. Новые будут после полуночи.",
+        )
+        return
     _last_answer_at[message.chat.id] = current
 
     question = _clean_incoming(text, username) if username else text
@@ -2262,6 +2356,7 @@ async def ai_reply(message: Message) -> None:
 
     if not answer:
         await live.drop()
+        await ai_limits.refund(message.from_user.id)
         note = (
             "⚠️ У модели кончился лимит запросов, отвечу, когда он обновится."
             if quota_recent()

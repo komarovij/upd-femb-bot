@@ -69,15 +69,25 @@ AI_API_URL = os.getenv(
     "AI_API_URL",
     "https://integrate.api.nvidia.com/v1/chat/completions",
 ).strip()
-AI_MODEL = os.getenv("AI_MODEL", "nvidia/nemotron-3.5-super-vl-120b-a12b").strip()
+AI_MODEL = os.getenv("AI_MODEL", "z-ai/glm-latest:free").strip()
 AI_MODEL_EXECUTOR = os.getenv(
     "AI_MODEL_EXECUTOR",
-    "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "z-ai/glm-latest:free",
 ).strip()
 AI_MAX_TOKENS = int(os.getenv("AI_MAX_TOKENS", "900") or 900)
 AI_MAX_TOKENS_DEEP = int(os.getenv("AI_MAX_TOKENS_DEEP", "1600") or 1600)
-AI_MODEL_FAST = os.getenv("AI_MODEL_FAST", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning").strip()
-AI_MODEL_FALLBACK = os.getenv("AI_MODEL_FALLBACK", "nvidia/nemotron-3.5-lightning-30b-a3b").strip()
+AI_MODEL_FAST = os.getenv("AI_MODEL_FAST", "z-ai/glm-5.3-flash").strip()
+AI_MODEL_FALLBACK = os.getenv("AI_MODEL_FALLBACK", "z-ai/glm-5.3").strip()
+# Резервный провайдер: свой адрес и ключ, включается, когда основной молчит.
+# Нужен, чтобы смена основного ключа не оставляла бота без ответов.
+AI_BACKUP_API_KEY = os.getenv("AI_BACKUP_API_KEY", "").strip()
+AI_BACKUP_API_URL = os.getenv("AI_BACKUP_API_URL", "").strip()
+AI_BACKUP_MODEL = os.getenv("AI_BACKUP_MODEL", "").strip()
+AI_BACKUP_API_KIND = os.getenv("AI_BACKUP_API_KIND", "auto").strip().lower()
+
+# Сколько запросов к ИИ в день даёт один человек и что добавляет ВИП.
+AI_LIMIT_FREE = int(os.getenv("AI_LIMIT_FREE", "20") or 20)
+AI_LIMIT_VIP = int(os.getenv("AI_LIMIT_VIP", "100") or 100)
 AI_REASONING_BUDGET = int(os.getenv("AI_REASONING_BUDGET", "2048") or 2048)
 # auto — понять по URL: googleapis идёт нативным протоколом, остальное OpenAI-совместимым.
 AI_API_KIND = os.getenv("AI_API_KIND", "auto").strip().lower()
