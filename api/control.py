@@ -379,6 +379,28 @@ async def _db_stats() -> dict:
     return stats
 
 
+async def _ai_stats() -> dict:
+    """Сколько запросов к ИИ ушло сегодня и сколько людей в них участвовало."""
+    from database import connect
+
+    from handlers.ai_limits import today
+
+    stats: dict = {"requests": None, "people": None, "limit_free": config.AI_LIMIT_FREE, "limit_vip": config.AI_LIMIT_VIP}
+    try:
+        async with connect() as db:
+            async with db.execute(
+                "SELECT COALESCE(SUM(used), 0), COUNT(*) FROM ai_usage WHERE day = ?",
+                (today(),),
+            ) as cursor:
+                row = await cursor.fetchone()
+        if row:
+            stats["requests"] = row[0]
+            stats["people"] = row[1]
+    except Exception:
+        pass
+    return stats
+
+
 async def _telegram_info() -> dict:
     if not BOT_TOKEN:
         return {"error": "BOT_TOKEN не задан"}
@@ -530,6 +552,7 @@ async def host_view(x_control_token: str | None = Header(default=None)) -> dict:
         "errors_in_tail": _tail_errors(),
         "telegram": await _telegram_info(),
         "db": await _db_stats(),
+        "ai": await _ai_stats(),
         "backup": {
             "chat_id": config.BACKUP_CHAT_ID,
             "age": backup.last_upload_age(),
