@@ -78,6 +78,8 @@ AI_MAX_TOKENS = int(os.getenv("AI_MAX_TOKENS", "900") or 900)
 AI_MAX_TOKENS_DEEP = int(os.getenv("AI_MAX_TOKENS_DEEP", "1600") or 1600)
 AI_MODEL_FAST = os.getenv("AI_MODEL_FAST", "z-ai/glm-5.3-flash").strip()
 AI_MODEL_FALLBACK = os.getenv("AI_MODEL_FALLBACK", "z-ai/glm-5.3").strip()
+# Зрячая модель для фото и стикеров: текстовая картинку не разберёт.
+AI_MODEL_VISION = os.getenv("AI_MODEL_VISION", "").strip()
 # Резервный провайдер: свой адрес и ключ, включается, когда основной молчит.
 # Нужен, чтобы смена основного ключа не оставляла бота без ответов.
 AI_BACKUP_API_KEY = os.getenv("AI_BACKUP_API_KEY", "").strip()

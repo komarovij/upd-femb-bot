@@ -1522,6 +1522,38 @@ async def _plan(author: str, user_text: str) -> str:
     return _trim(_clean_brief(plan), 300)
 
 
+async def _vision_answer(
+    messages: list[dict],
+    *,
+    max_tokens: int,
+    on_partial: Optional[Callable[[str], Awaitable[None]]] = None,
+) -> str:
+    """Картинку понимает не каждая модель: сначала зрячая, потом резервный провайдер."""
+    if config.AI_MODEL_VISION:
+        text = await _stream_answer(
+            messages,
+            max_tokens=max_tokens,
+            model=config.AI_MODEL_VISION,
+            on_partial=on_partial,
+        )
+        if text:
+            return text
+
+    if not _backup_ready():
+        return ""
+
+    return await _stream_once(
+        messages,
+        max_tokens=max_tokens,
+        model=config.AI_BACKUP_MODEL,
+        force=True,
+        on_partial=on_partial,
+        api_key=config.AI_BACKUP_API_KEY,
+        api_url=config.AI_BACKUP_API_URL,
+        kind=config.AI_BACKUP_API_KIND,
+    )
+
+
 async def ask_model(
     chat_id: int,
     user_text: str,
@@ -1647,19 +1679,30 @@ async def ask_model(
         " (развёрнутый)" if deep else "",
     )
 
-    model_used = config.AI_MODEL_EXECUTOR
-    text = await _stream_answer(
-        messages,
-        thinking=False,
-        max_tokens=limit,
-        model=model_used,
-        on_partial=on_partial,
-    )
+    has_image = bool(media and media.get("parts"))
+    if has_image:
+        # Текстовые модели на фото отвечают 404 и уходят в карантин на час,
+        # поэтому картинки сразу идут зрячей модели, минуя текстовую цепочку.
+        model_used = config.AI_MODEL_VISION or config.AI_BACKUP_MODEL or "резерв"
+        text = await _vision_answer(
+            messages,
+            max_tokens=limit,
+            on_partial=on_partial,
+        )
+    else:
+        model_used = config.AI_MODEL_EXECUTOR
+        text = await _stream_answer(
+            messages,
+            thinking=False,
+            max_tokens=limit,
+            model=model_used,
+            on_partial=on_partial,
+        )
 
     if text and conflict:
         text = soften_profanity(text)
 
-    if not text:
+    if not text and not has_image:
         # Исполнитель молчит — отвечаем тем, кто уже разобрал сообщение.
         logger.warning("Исполнитель %s молчит, отвечаю оркестратором", config.AI_MODEL_EXECUTOR)
         model_used = config.AI_MODEL
@@ -1670,7 +1713,7 @@ async def ask_model(
             model=model_used,
         )
 
-    if not text and config.AI_MODEL_FALLBACK:
+    if not text and not has_image and config.AI_MODEL_FALLBACK:
         # Оба молчат или упираются в лимит — резервная, чтобы не ждать ещё таймаут.
         logger.warning("Оркестратор не ответил, пробую резервную модель")
         model_used = config.AI_MODEL_FALLBACK
@@ -1681,7 +1724,7 @@ async def ask_model(
             model=model_used,
         )
 
-    if not text:
+    if not text and not has_image:
         model_used = config.AI_MODEL_EXECUTOR
         text = await _stream_answer(
             messages,
