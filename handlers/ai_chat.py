@@ -1359,6 +1359,9 @@ async def _stream_once(
             payload["chat_template_kwargs"] = {"enable_thinking": False}
         if config.AI_REASONING_EFFORT:
             payload["reasoning_effort"] = config.AI_REASONING_EFFORT
+        if config.AI_THINKING == "off" and "openrouter.ai" in (api_url or config.AI_API_URL):
+            # Иначе модель тратит бюджет на размышления и отвечает пустотой.
+            payload["reasoning"] = {"enabled": False}
     headers = {
         "Authorization": f"Bearer {api_key or config.AI_API_KEY}",
         "Accept": "text/event-stream",
@@ -1968,7 +1971,7 @@ async def warmup_models() -> None:
         started = time.monotonic()
         alive = await _stream_answer(
             [{"role": "user", "content": "ping"}],
-            max_tokens=8,
+            max_tokens=24,
             temperature=0.0,
             model=model,
             timeout=PROBE_TIMEOUT,
