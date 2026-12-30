@@ -1368,6 +1368,8 @@ async def _stream_once(
         "Content-Type": "application/json",
     }
 
+    if isinstance(timeout, aiohttp.ClientTimeout):
+        timeout = timeout.total or REQUEST_TIMEOUT
     limit_seconds = timeout or REQUEST_TIMEOUT
     timeout = aiohttp.ClientTimeout(total=limit_seconds)
 
@@ -1398,7 +1400,7 @@ async def _stream_once(
                                 temperature=temperature,
                                 model=model,
                                 strict=False,
-                                timeout=timeout,
+                                timeout=limit_seconds,
                                 force=force,
                                 on_partial=on_partial,
                                 api_key=api_key,
