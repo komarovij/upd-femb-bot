@@ -1,0 +1,62 @@
+# Положить в .github/workflows/watchdog.yml (нужен токен со scope workflow).
+# Сейчас в workflows лежит старый дозор: он стучится в мёртвую песочницу.
+name: bot-watchdog
+
+# Внешний дозор: живёт на GitHub, поэтому переживает и пересоздание песочницы,
+# и засыпание Render. Раз в 10 минут дёргает /health — это же и не даёт
+# бесплатному инстансу Render заснуть.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: bot-watchdog
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Проверить бота
+        id: check
+        env:
+          HEALTH_URL: ${{ secrets.BOT_HEALTH_URL }}
+        run: |
+          url="${HEALTH_URL:-https://femboy-bot-l4ii.onrender.com/health}"
+          # Холодный старт Render занимает до минуты, поэтому даём два шанса.
+          for attempt in 1 2 3; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -m 90 "$url" || echo 000)
+            echo "попытка $attempt: код $code"
+            [ "$code" = "200" ] && break
+            sleep 20
+          done
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Дозор"
+            echo ""
+            echo "- адрес: $url"
+            echo "- код ответа: $code"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Проверить самопинг
+        if: steps.check.outputs.code == '200'
+        run: |
+          base="${HEALTH_URL%/health}"
+          curl -s -m 60 "$base/api/host/keepalive" || echo "состояние самопинга недоступно"
+
+      - name: Разбудить бота
+        if: steps.check.outputs.code != '200'
+        env:
+          CONTROL_TOKEN: ${{ secrets.CONTROL_TOKEN }}
+        run: |
+          echo "бот не отвечает (код ${{ steps.check.outputs.code }})" >> "$GITHUB_STEP_SUMMARY"
+          if [ -z "$CONTROL_TOKEN" ]; then
+            echo "нет секрета CONTROL_TOKEN — поднимать нечем"
+            exit 1
+          fi
+          base="${HEALTH_URL%/health}"
+          curl -sS -m 120 -X POST -H "X-Control-Token: $CONTROL_TOKEN" \
+            "$base/api/control/action?action=start" || true
