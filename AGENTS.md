@@ -298,9 +298,11 @@ SQLite применит журнал старой базы поверх ново
 
 ## Провайдеры ИИ и дневной лимит
 
-Основной провайдер — Google (`AI_API_URL`, `AI_API_KIND=google`), модели
-`gemini-3.8-flash` (оркестратор, исполнитель, зрячая) и `gemini-3.7-flash` в
-резерве, `gemini-3.5-flash-lite` как последний провайдерский резерв. OpenRouter
+Основной провайдер — Google (`AI_API_URL`, `AI_API_KIND=google`), модель
+`gemini-3.1-flash-lite` (оркестратор, исполнитель, зрячая: 0.5 с, фото разбирает),
+`gemini-3.5-flash-lite` в резерве. Новее модели на бесплатном ключе не годятся:
+`gemini-3.8-flash` и `gemini-flash-latest` отдают 429 по квоте, `gemini-3.5-flash`
+и `gemini-3.7-flash` — 503, `gemini-2.5-*` вообще сняты с доступа. OpenRouter
 отвалился 2027-01-01: ключ стал отвечать `401 User not found`, поэтому бот
 переехал на ключ `GEMINI_API_KEY`. `AI_THINKING=off` обязателен — с размышлениями
 Gemini съедает весь `max_tokens` и обрывает ответ.
