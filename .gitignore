@@ -28,3 +28,7 @@ control/rust/target/
 android/build/
 webapp/*.apk
 run/*.json
+
+# Флаги пульта: живут только в контейнере, в git им нельзя
+run/BOT_OFF
+run/DISABLED
