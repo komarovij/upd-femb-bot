@@ -298,12 +298,16 @@ SQLite применит журнал старой базы поверх ново
 
 ## Провайдеры ИИ и дневной лимит
 
-Основной провайдер — OpenRouter (`AI_API_URL`, `AI_API_KIND=openai`). Текстовая
-модель — `nvidia/nemotron-3-ultra-550b-a55b:free`: на замерах 5/5 ответов, 0.8 с,
-чистый русский. В резерве `z-ai/glm-5.3:free` (его free-пул часто отдаёт 429).
-Платные модели (Flash, glm-latest) без кредитов отвечают 402 и уходят в карантин
-на 10 минут (`NO_CREDITS_COOLDOWN`). `AI_EXTRAS=off`, потому что OpenRouter не
-любит `repetition_penalty` и `chat_template_kwargs`.
+Основной провайдер — Google (`AI_API_URL`, `AI_API_KIND=google`), модели
+`gemini-3.8-flash` (оркестратор, исполнитель, зрячая) и `gemini-3.7-flash` в
+резерве, `gemini-3.5-flash-lite` как последний провайдерский резерв. OpenRouter
+отвалился 2027-01-01: ключ стал отвечать `401 User not found`, поэтому бот
+переехал на ключ `GEMINI_API_KEY`. `AI_THINKING=off` обязателен — с размышлениями
+Gemini съедает весь `max_tokens` и обрывает ответ.
+
+Для OpenRouter остались готовые ветки: 402 уводит модель в карантин на 10 минут
+(`NO_CREDITS_COOLDOWN`), `reasoning: {"enabled": false}` выключает размышления,
+а модель, отвергшая лишние поля (400), повторяется без них.
 
 Картинки идут отдельной дорогой: `AI_MODEL_VISION` (сейчас
 `google/gemma-4-31b-it:free`), а если он молчит — резервный провайдер. Текстовая
